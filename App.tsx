@@ -2,9 +2,78 @@ import React from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
+import { NavigationContainer } from '@react-navigation/native';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+
+// Import the new screens
+import { DashboardScreen } from './src/screens/DashboardScreen';
+import { MovementTrackingScreen } from './src/screens/MovementTrackingScreen';
+import { EventsScreen } from './src/screens/EventsScreen';
+import { WaitlistScreen } from './src/screens/WaitlistScreen';
+import { designSystem } from './src/styles/designSystem';
+
+const Tab = createBottomTabNavigator();
+
+function MainApp() {
+  return (
+    <Tab.Navigator
+      screenOptions={{
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: designSystem.colors.surface,
+          borderTopColor: 'rgba(255, 255, 255, 0.1)',
+          height: 80,
+          paddingBottom: 20,
+          paddingTop: 10,
+        },
+        tabBarActiveTintColor: designSystem.colors.primary,
+        tabBarInactiveTintColor: designSystem.colors.textSecondary,
+      }}
+    >
+      <Tab.Screen
+        name="Dashboard"
+        component={DashboardScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="home" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Dance"
+        component={MovementTrackingScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="dance" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Events"
+        component={EventsScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="calendar" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tab.Screen
+        name="Profile"
+        component={WaitlistScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person" size={size} color={color} />
+          ),
+        }}
+      />
+    </Tab.Navigator>
+  );
+}
 
 export default function App() {
   const [screen, setScreen] = React.useState('loading');
+  const [isAuthenticated, setIsAuthenticated] = React.useState(false);
 
   React.useEffect(() => {
     if (screen === 'loading') {
@@ -28,6 +97,15 @@ export default function App() {
     );
   }
 
+  // Show main app if authenticated, otherwise show onboarding
+  if (isAuthenticated) {
+    return (
+      <NavigationContainer>
+        <MainApp />
+      </NavigationContainer>
+    );
+  }
+
   return (
     <LinearGradient colors={['#1a1a2e', '#0f0f1e']} style={styles.container}>
       <StatusBar style="light" />
@@ -37,7 +115,7 @@ export default function App() {
         
         <TouchableOpacity 
           style={styles.button}
-          onPress={() => setScreen('loading')}
+          onPress={() => setIsAuthenticated(true)}
         >
           <LinearGradient
             colors={['#ff6ec7', '#b967ff']}
@@ -45,7 +123,7 @@ export default function App() {
             end={{ x: 1, y: 0 }}
             style={styles.buttonGradient}
           >
-            <Text style={styles.buttonText}>Join Waitlist</Text>
+            <Text style={styles.buttonText}>Explore Demo</Text>
           </LinearGradient>
         </TouchableOpacity>
 
