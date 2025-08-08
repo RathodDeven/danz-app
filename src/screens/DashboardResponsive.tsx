@@ -174,7 +174,7 @@ export const DashboardResponsive = () => {
               colors={designSystem.colors.gradients.primary}
               style={styles.actionGradient}
             >
-              <MaterialCommunityIcons name="dance" size={getIconSize(28)} color={designSystem.colors.text} />
+              <MaterialCommunityIcons name="run-fast" size={getIconSize(28)} color={designSystem.colors.text} />
               <Text style={styles.actionText}>Start Dancing</Text>
             </LinearGradient>
           </TouchableOpacity>
@@ -313,7 +313,7 @@ export const DashboardResponsive = () => {
 
       {/* Floating Action Button */}
       <FloatingActionButton
-        icon={<MaterialCommunityIcons name="dance" size={getIconSize(28)} color={designSystem.colors.text} />}
+        icon={<MaterialCommunityIcons name="run-fast" size={getIconSize(28)} color={designSystem.colors.text} />}
         onPress={() => console.log('Start dancing!')}
         style={styles.fab}
       />

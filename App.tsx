@@ -1,16 +1,20 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+
+// Context Provider
+import { AppProvider, useApp } from './src/contexts/AppContext';
 
 // Import the new screens
 import { DashboardResponsive } from './src/screens/DashboardResponsive';
 import { MovementTrackingScreen } from './src/screens/MovementTrackingScreen';
 import { EventsScreen } from './src/screens/EventsScreen';
 import { WaitlistScreen } from './src/screens/WaitlistScreen';
+import { AuthScreen } from './src/screens/AuthScreen';
 import { designSystem } from './src/styles/designSystem';
 
 const Tab = createBottomTabNavigator();
@@ -51,7 +55,7 @@ function MainApp() {
         component={MovementTrackingScreen}
         options={{
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="dance" size={size} color={color} />
+            <MaterialCommunityIcons name="run-fast" size={size} color={color} />
           ),
         }}
       />
@@ -77,18 +81,17 @@ function MainApp() {
   );
 }
 
-export default function App() {
-  const [screen, setScreen] = React.useState('loading');
-  const [isAuthenticated, setIsAuthenticated] = React.useState(false);
+function AppContent() {
+  const { state } = useApp();
+  const [showSplash, setShowSplash] = React.useState(true);
 
   React.useEffect(() => {
-    if (screen === 'loading') {
-      const timer = setTimeout(() => setScreen('waitlist'), 3000);
-      return () => clearTimeout(timer);
-    }
-  }, [screen]);
+    const timer = setTimeout(() => setShowSplash(false), 2000);
+    return () => clearTimeout(timer);
+  }, []);
 
-  if (screen === 'loading') {
+  // Show splash screen
+  if (showSplash) {
     return (
       <LinearGradient colors={['#1a1a2e', '#0f0f1e']} style={styles.container}>
         <StatusBar style="light" />
@@ -103,8 +106,21 @@ export default function App() {
     );
   }
 
-  // Show main app if authenticated, otherwise show onboarding
-  if (isAuthenticated) {
+  // Show loading state
+  if (state.isLoading && !state.isAuthenticated) {
+    return (
+      <LinearGradient colors={['#1a1a2e', '#0f0f1e']} style={styles.container}>
+        <StatusBar style="light" />
+        <View style={styles.loading}>
+          <ActivityIndicator size="large" color={designSystem.colors.primary} />
+          <Text style={styles.loadingText}>Loading...</Text>
+        </View>
+      </LinearGradient>
+    );
+  }
+
+  // Show main app if authenticated
+  if (state.isAuthenticated) {
     return (
       <NavigationContainer>
         <MainApp />
@@ -112,33 +128,15 @@ export default function App() {
     );
   }
 
-  return (
-    <LinearGradient colors={['#1a1a2e', '#0f0f1e']} style={styles.container}>
-      <StatusBar style="light" />
-      <View style={styles.content}>
-        <Text style={styles.title}>Join the Movement</Text>
-        <Text style={styles.subtitle}>Be among the first to earn rewards for dancing</Text>
-        
-        <TouchableOpacity 
-          style={styles.button}
-          onPress={() => setIsAuthenticated(true)}
-        >
-          <LinearGradient
-            colors={['#ff6ec7', '#b967ff']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.buttonGradient}
-          >
-            <Text style={styles.buttonText}>Explore Demo</Text>
-          </LinearGradient>
-        </TouchableOpacity>
+  // Show auth screen if not authenticated
+  return <AuthScreen />;
+}
 
-        <View style={styles.stats}>
-          <Text style={styles.statNumber}>5,234</Text>
-          <Text style={styles.statLabel}>People waiting</Text>
-        </View>
-      </View>
-    </LinearGradient>
+export default function App() {
+  return (
+    <AppProvider>
+      <AppContent />
+    </AppProvider>
   );
 }
 
@@ -175,6 +173,11 @@ const styles = StyleSheet.create({
   },
   tagline: {
     fontSize: 18,
+    color: '#94a3b8',
+    marginTop: 20,
+  },
+  loadingText: {
+    fontSize: 16,
     color: '#94a3b8',
     marginTop: 20,
   },

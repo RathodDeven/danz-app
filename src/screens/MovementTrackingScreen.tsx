@@ -1,4 +1,4 @@
-// Movement Tracking Screen with Live Dance Detection
+// Movement Tracking Screen - No Scroll Design
 import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
@@ -7,13 +7,15 @@ import {
   TouchableOpacity,
   Dimensions,
   Animated,
-  ScrollView,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import { designSystem } from '../styles/designSystem';
 import { GlassCard } from '../components/ui/AnimatedComponents';
+import { ProTipsModal } from '../components/ProTipsModal';
+import { MovementDetailsModal } from '../components/MovementDetailsModal';
+import { scale, verticalScale, moderateScale } from '../styles/responsive';
 
 const { width, height } = Dimensions.get('window');
 
@@ -25,6 +27,8 @@ export const MovementTrackingScreen = () => {
   const [duration, setDuration] = useState(0);
   const [currentSong, setCurrentSong] = useState('Waiting for music...');
   const [flowState, setFlowState] = useState('neutral');
+  const [showProTips, setShowProTips] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
   
   const pulseAnim = useRef(new Animated.Value(1)).current;
   const rotateAnim = useRef(new Animated.Value(0)).current;
@@ -146,180 +150,181 @@ export const MovementTrackingScreen = () => {
         ]}
       />
 
-      <ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-      >
-        {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color={designSystem.colors.text} />
+      {/* Header */}
+      <View style={styles.header}>
+        <TouchableOpacity style={styles.backButton}>
+          <Ionicons name="arrow-back" size={20} color={designSystem.colors.text} />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Movement Tracking</Text>
+        <View style={styles.headerRight}>
+          <TouchableOpacity 
+            style={styles.tipsButton}
+            onPress={() => setShowProTips(true)}
+          >
+            <MaterialCommunityIcons name="lightbulb-on" size={20} color={designSystem.colors.accentYellow} />
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Movement Tracking</Text>
           <TouchableOpacity style={styles.settingsButton}>
-            <Ionicons name="settings-outline" size={24} color={designSystem.colors.text} />
+            <Ionicons name="settings-outline" size={20} color={designSystem.colors.text} />
           </TouchableOpacity>
         </View>
+      </View>
 
-        {/* Main Tracking Circle */}
-        <View style={styles.trackingContainer}>
-          <Animated.View
-            style={[
-              styles.outerRing,
-              {
-                transform: [{ scale: pulseAnim }],
-                opacity: isTracking ? 1 : 0.3,
-              },
-            ]}
+      {/* Main Tracking Circle */}
+      <View style={styles.trackingContainer}>
+        <Animated.View
+          style={[
+            styles.outerRing,
+            {
+              transform: [{ scale: pulseAnim }],
+              opacity: isTracking ? 1 : 0.3,
+            },
+          ]}
+        >
+          <LinearGradient
+            colors={designSystem.colors.gradients.primary}
+            style={styles.ringGradient}
+          />
+        </Animated.View>
+        
+        <TouchableOpacity
+          onPress={toggleTracking}
+          style={styles.trackingButton}
+          activeOpacity={0.8}
+        >
+          <LinearGradient
+            colors={isTracking ? designSystem.colors.gradients.fire : designSystem.colors.gradients.primary}
+            style={styles.trackingButtonGradient}
+          >
+            {isTracking ? (
+              <View style={styles.trackingContent}>
+                <MaterialCommunityIcons name="pause" size={moderateScale(40)} color={designSystem.colors.text} />
+                <Text style={styles.trackingStatus}>Dancing</Text>
+                <Text style={styles.trackingBPM}>{bpm} BPM</Text>
+              </View>
+            ) : (
+              <View style={styles.trackingContent}>
+                <MaterialCommunityIcons name="dance" size={moderateScale(40)} color={designSystem.colors.text} />
+                <Text style={styles.trackingStatus}>Start Dancing</Text>
+                <Text style={styles.trackingHint}>Tap to begin</Text>
+              </View>
+            )}
+          </LinearGradient>
+        </TouchableOpacity>
+      </View>
+
+      {/* Current Song - Compact */}
+      {isTracking && (
+        <GlassCard style={styles.songCard}>
+          <View style={styles.songInfo}>
+            <MaterialCommunityIcons name="music-note" size={18} color={designSystem.colors.primary} />
+            <View style={styles.songText}>
+              <Text style={styles.songTitle}>{currentSong}</Text>
+            </View>
+          </View>
+        </GlassCard>
+      )}
+
+      {/* Live Stats - Compact Grid */}
+      <View style={styles.statsGrid}>
+        <GlassCard style={styles.statCard}>
+          <MaterialCommunityIcons name="fire" size={18} color={designSystem.colors.accentYellow} />
+          <Text style={styles.statValue}>{calories.toFixed(1)}</Text>
+          <Text style={styles.statLabel}>Cal</Text>
+        </GlassCard>
+        
+        <GlassCard style={styles.statCard}>
+          <Ionicons name="time-outline" size={18} color={designSystem.colors.accent} />
+          <Text style={styles.statValue}>{formatDuration(duration)}</Text>
+          <Text style={styles.statLabel}>Time</Text>
+        </GlassCard>
+        
+        <GlassCard style={styles.statCard}>
+          <MaterialCommunityIcons name="chart-line" size={18} color={getFlowStateColor()} />
+          <Text style={styles.statValue}>{movementScore.toFixed(0)}%</Text>
+          <Text style={styles.statLabel}>Flow</Text>
+        </GlassCard>
+      </View>
+
+      {/* Bottom Section - Rewards & Flow State */}
+      <View style={styles.bottomSection}>
+        {/* Rewards Preview - Compact */}
+        {isTracking ? (
+          <GlassCard style={styles.rewardsCardCompact} gradient>
+            <View style={styles.rewardsCompact}>
+              <View style={styles.rewardsLeft}>
+                <MaterialCommunityIcons name="trophy" size={18} color={designSystem.colors.accentYellow} />
+                <Text style={styles.rewardsValueCompact}>+{(movementScore * 0.1).toFixed(2)} $DANZ</Text>
+              </View>
+              <View style={styles.rewardsBonus}>
+                <MaterialCommunityIcons name="lightning-bolt" size={12} color={designSystem.colors.accentYellow} />
+                <Text style={styles.rewardsBonusTextCompact}>2x bonus</Text>
+              </View>
+            </View>
+          </GlassCard>
+        ) : (
+          <GlassCard style={styles.flowStateCardCompact}>
+            <View style={styles.flowStateCompact}>
+              <Text style={styles.flowStateTitleCompact}>Flow State</Text>
+              <View style={styles.flowIndicator}>
+                {['🔥', '⚡', '💫', '✨'].map((emoji, index) => (
+                  <Text
+                    key={index}
+                    style={[
+                      styles.flowEmoji,
+                      { opacity: movementScore > index * 25 ? 1 : 0.3 },
+                    ]}
+                  >
+                    {emoji}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          </GlassCard>
+        )}
+
+        {/* Quick Action Buttons */}
+        <View style={styles.quickActions}>
+          <TouchableOpacity 
+            style={styles.quickActionButton}
+            onPress={() => setShowDetails(!showDetails)}
           >
             <LinearGradient
-              colors={designSystem.colors.gradients.primary}
-              style={styles.ringGradient}
-            />
-          </Animated.View>
-          
-          <TouchableOpacity
-            onPress={toggleTracking}
-            style={styles.trackingButton}
-            activeOpacity={0.8}
-          >
-            <LinearGradient
-              colors={isTracking ? designSystem.colors.gradients.fire : designSystem.colors.gradients.primary}
-              style={styles.trackingButtonGradient}
+              colors={designSystem.colors.gradients.secondary}
+              style={styles.quickActionGradient}
             >
-              {isTracking ? (
-                <View style={styles.trackingContent}>
-                  <MaterialCommunityIcons name="pause" size={48} color={designSystem.colors.text} />
-                  <Text style={styles.trackingStatus}>Dancing</Text>
-                  <Text style={styles.trackingBPM}>{bpm} BPM</Text>
-                </View>
-              ) : (
-                <View style={styles.trackingContent}>
-                  <MaterialCommunityIcons name="dance" size={48} color={designSystem.colors.text} />
-                  <Text style={styles.trackingStatus}>Start Dancing</Text>
-                  <Text style={styles.trackingHint}>Tap to begin</Text>
-                </View>
-              )}
+              <MaterialCommunityIcons name="chart-line" size={16} color={designSystem.colors.text} />
+              <Text style={styles.quickActionText}>Details</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+          
+          <TouchableOpacity style={styles.quickActionButton}>
+            <LinearGradient
+              colors={designSystem.colors.gradients.accent}
+              style={styles.quickActionGradient}
+            >
+              <Ionicons name="share-outline" size={16} color={designSystem.colors.text} />
+              <Text style={styles.quickActionText}>Share</Text>
             </LinearGradient>
           </TouchableOpacity>
         </View>
+      </View>
 
-        {/* Current Song */}
-        {isTracking && (
-          <GlassCard style={styles.songCard}>
-            <View style={styles.songInfo}>
-              <MaterialCommunityIcons name="music-note" size={24} color={designSystem.colors.primary} />
-              <View style={styles.songText}>
-                <Text style={styles.songTitle}>{currentSong}</Text>
-                <Text style={styles.songArtist}>Detected from ambient</Text>
-              </View>
-            </View>
-          </GlassCard>
-        )}
-
-        {/* Live Stats */}
-        <View style={styles.statsGrid}>
-          <GlassCard style={styles.statCard}>
-            <View style={styles.statIcon}>
-              <MaterialCommunityIcons name="fire" size={24} color={designSystem.colors.accentYellow} />
-            </View>
-            <Text style={styles.statValue}>{calories.toFixed(1)}</Text>
-            <Text style={styles.statLabel}>Calories</Text>
-          </GlassCard>
-          
-          <GlassCard style={styles.statCard}>
-            <View style={styles.statIcon}>
-              <Ionicons name="time-outline" size={24} color={designSystem.colors.accent} />
-            </View>
-            <Text style={styles.statValue}>{formatDuration(duration)}</Text>
-            <Text style={styles.statLabel}>Duration</Text>
-          </GlassCard>
-          
-          <GlassCard style={styles.statCard}>
-            <View style={styles.statIcon}>
-              <MaterialCommunityIcons name="chart-line" size={24} color={getFlowStateColor()} />
-            </View>
-            <Text style={styles.statValue}>{movementScore.toFixed(0)}%</Text>
-            <Text style={styles.statLabel}>Flow Score</Text>
-          </GlassCard>
-        </View>
-
-        {/* Movement Intensity Chart */}
-        {isTracking && (
-          <GlassCard style={styles.chartCard}>
-            <Text style={styles.chartTitle}>Movement Intensity</Text>
-            <View style={styles.chart}>
-              {[...Array(20)].map((_, i) => (
-                <View
-                  key={i}
-                  style={[
-                    styles.chartBar,
-                    {
-                      height: Math.random() * 60 + 20,
-                      backgroundColor: i % 2 === 0 ? designSystem.colors.primary : designSystem.colors.secondary,
-                    },
-                  ]}
-                />
-              ))}
-            </View>
-          </GlassCard>
-        )}
-
-        {/* Rewards Preview */}
-        {isTracking && (
-          <GlassCard style={styles.rewardsCard} gradient>
-            <View style={styles.rewardsHeader}>
-              <Text style={styles.rewardsTitle}>Estimated Earnings</Text>
-              <View style={styles.rewardsAmount}>
-                <Text style={styles.rewardsValue}>+{(movementScore * 0.1).toFixed(2)}</Text>
-                <Text style={styles.rewardsCurrency}>$DANZ</Text>
-              </View>
-            </View>
-            <View style={styles.rewardsBonus}>
-              <MaterialCommunityIcons name="lightning-bolt" size={16} color={designSystem.colors.accentYellow} />
-              <Text style={styles.rewardsBonusText}>2x bonus active for 15 min</Text>
-            </View>
-          </GlassCard>
-        )}
-
-        {/* Flow State Indicator */}
-        <View style={styles.flowStateContainer}>
-          <Text style={styles.flowStateTitle}>Flow State</Text>
-          <View style={styles.flowStates}>
-            {['Warming Up', 'In Rhythm', 'Peak Flow', 'Transcendent'].map((state, index) => (
-              <View
-                key={state}
-                style={[
-                  styles.flowState,
-                  {
-                    opacity: movementScore > index * 25 ? 1 : 0.3,
-                    borderColor: movementScore > index * 25 ? getFlowStateColor() : designSystem.colors.surface,
-                  },
-                ]}
-              >
-                <Text style={styles.flowStateText}>{state}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-
-        {/* Tips */}
-        <GlassCard style={styles.tipsCard}>
-          <Text style={styles.tipsTitle}>Pro Tips</Text>
-          <View style={styles.tip}>
-            <Ionicons name="checkmark-circle" size={20} color={designSystem.colors.success} />
-            <Text style={styles.tipText}>Move to the beat for higher scores</Text>
-          </View>
-          <View style={styles.tip}>
-            <Ionicons name="checkmark-circle" size={20} color={designSystem.colors.success} />
-            <Text style={styles.tipText}>Sync with others for bonus rewards</Text>
-          </View>
-          <View style={styles.tip}>
-            <Ionicons name="checkmark-circle" size={20} color={designSystem.colors.success} />
-            <Text style={styles.tipText}>Longer sessions = multiplier bonuses</Text>
-          </View>
-        </GlassCard>
-      </ScrollView>
+      {/* Pro Tips Modal */}
+      <ProTipsModal
+        visible={showProTips}
+        onClose={() => setShowProTips(false)}
+      />
+      
+      {/* Movement Details Modal */}
+      <MovementDetailsModal
+        visible={showDetails}
+        onClose={() => setShowDetails(false)}
+        movementScore={movementScore}
+        duration={duration}
+        calories={calories}
+        bpm={bpm}
+        isTracking={isTracking}
+      />
     </View>
   );
 };
@@ -349,49 +354,55 @@ const styles = StyleSheet.create({
     top: -width * 0.25,
     left: -width * 0.25,
   },
-  scrollContent: {
-    paddingBottom: 100,
-  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: designSystem.layout.contentPadding,
-    paddingTop: height * 0.06,
-    paddingBottom: designSystem.spacing.lg,
+    paddingHorizontal: scale(20),
+    paddingTop: verticalScale(50),
+    paddingBottom: verticalScale(10),
   },
   backButton: {
-    padding: designSystem.spacing.sm,
+    padding: scale(8),
   },
   headerTitle: {
-    fontSize: designSystem.typography.fontSize.lg,
+    fontSize: moderateScale(18),
     color: designSystem.colors.text,
     fontWeight: 'bold',
+    flex: 1,
+    textAlign: 'center',
+  },
+  headerRight: {
+    flexDirection: 'row',
+  },
+  tipsButton: {
+    padding: scale(8),
+    marginRight: scale(8),
   },
   settingsButton: {
-    padding: designSystem.spacing.sm,
+    padding: scale(8),
   },
   trackingContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    height: width * 0.7,
-    marginVertical: designSystem.spacing.xl,
+    height: scale(200),
+    marginVertical: verticalScale(15),
   },
   outerRing: {
     position: 'absolute',
-    width: width * 0.65,
-    height: width * 0.65,
-    borderRadius: width * 0.325,
+    width: scale(180),
+    height: scale(180),
+    borderRadius: scale(90),
   },
   ringGradient: {
     flex: 1,
-    borderRadius: width * 0.325,
+    borderRadius: scale(90),
     opacity: 0.3,
   },
   trackingButton: {
-    width: width * 0.55,
-    height: width * 0.55,
-    borderRadius: width * 0.275,
+    width: scale(160),
+    height: scale(160),
+    borderRadius: scale(80),
     overflow: 'hidden',
     ...designSystem.shadows.xl,
   },
@@ -404,175 +415,143 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   trackingStatus: {
-    fontSize: designSystem.typography.fontSize.xl,
+    fontSize: moderateScale(16),
     color: designSystem.colors.text,
     fontWeight: 'bold',
-    marginTop: designSystem.spacing.md,
+    marginTop: verticalScale(8),
   },
   trackingBPM: {
-    fontSize: designSystem.typography.fontSize.lg,
+    fontSize: moderateScale(14),
     color: designSystem.colors.textSecondary,
-    marginTop: designSystem.spacing.xs,
+    marginTop: verticalScale(4),
   },
   trackingHint: {
-    fontSize: designSystem.typography.fontSize.sm,
+    fontSize: moderateScale(12),
     color: designSystem.colors.textSecondary,
-    marginTop: designSystem.spacing.xs,
+    marginTop: verticalScale(4),
   },
   songCard: {
-    marginHorizontal: designSystem.layout.contentPadding,
-    marginBottom: designSystem.spacing.lg,
+    marginHorizontal: scale(20),
+    marginBottom: verticalScale(12),
+    paddingVertical: verticalScale(8),
   },
   songInfo: {
     flexDirection: 'row',
     alignItems: 'center',
   },
   songText: {
-    marginLeft: designSystem.spacing.md,
+    marginLeft: scale(8),
     flex: 1,
   },
   songTitle: {
-    fontSize: designSystem.typography.fontSize.md,
+    fontSize: moderateScale(13),
     color: designSystem.colors.text,
     fontWeight: '600',
   },
-  songArtist: {
-    fontSize: designSystem.typography.fontSize.sm,
-    color: designSystem.colors.textSecondary,
-    marginTop: 2,
-  },
   statsGrid: {
     flexDirection: 'row',
-    paddingHorizontal: designSystem.layout.contentPadding,
-    gap: designSystem.spacing.md,
-    marginBottom: designSystem.spacing.lg,
+    paddingHorizontal: scale(20),
+    gap: scale(12),
+    marginBottom: verticalScale(15),
   },
   statCard: {
     flex: 1,
     alignItems: 'center',
-    paddingVertical: designSystem.spacing.lg,
-  },
-  statIcon: {
-    marginBottom: designSystem.spacing.sm,
+    paddingVertical: verticalScale(12),
   },
   statValue: {
-    fontSize: designSystem.typography.fontSize.xl,
+    fontSize: moderateScale(16),
     color: designSystem.colors.text,
     fontWeight: 'bold',
+    marginTop: verticalScale(4),
   },
   statLabel: {
-    fontSize: designSystem.typography.fontSize.xs,
+    fontSize: moderateScale(10),
     color: designSystem.colors.textSecondary,
-    marginTop: 4,
+    marginTop: verticalScale(2),
   },
-  chartCard: {
-    marginHorizontal: designSystem.layout.contentPadding,
-    marginBottom: designSystem.spacing.lg,
-  },
-  chartTitle: {
-    fontSize: designSystem.typography.fontSize.md,
-    color: designSystem.colors.text,
-    fontWeight: '600',
-    marginBottom: designSystem.spacing.md,
-  },
-  chart: {
-    flexDirection: 'row',
-    alignItems: 'flex-end',
-    height: 80,
-    gap: 4,
-  },
-  chartBar: {
+  bottomSection: {
     flex: 1,
-    borderRadius: 2,
+    justifyContent: 'flex-end',
+    paddingBottom: verticalScale(20),
   },
-  rewardsCard: {
-    marginHorizontal: designSystem.layout.contentPadding,
-    marginBottom: designSystem.spacing.lg,
+  rewardsCardCompact: {
+    marginHorizontal: scale(20),
+    marginBottom: verticalScale(12),
+    paddingVertical: verticalScale(10),
   },
-  rewardsHeader: {
+  rewardsCompact: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: designSystem.spacing.sm,
   },
-  rewardsTitle: {
-    fontSize: designSystem.typography.fontSize.md,
-    color: designSystem.colors.text,
-    fontWeight: '600',
-  },
-  rewardsAmount: {
+  rewardsLeft: {
     flexDirection: 'row',
-    alignItems: 'baseline',
+    alignItems: 'center',
   },
-  rewardsValue: {
-    fontSize: designSystem.typography.fontSize.xl,
+  rewardsValueCompact: {
+    fontSize: moderateScale(14),
     color: designSystem.colors.success,
     fontWeight: 'bold',
-  },
-  rewardsCurrency: {
-    fontSize: designSystem.typography.fontSize.sm,
-    color: designSystem.colors.success,
-    marginLeft: designSystem.spacing.xs,
+    marginLeft: scale(8),
   },
   rewardsBonus: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: `${designSystem.colors.accentYellow}20`,
-    paddingHorizontal: designSystem.spacing.md,
-    paddingVertical: designSystem.spacing.sm,
-    borderRadius: designSystem.borderRadius.full,
-    alignSelf: 'flex-start',
+    paddingHorizontal: scale(8),
+    paddingVertical: verticalScale(4),
+    borderRadius: scale(12),
   },
-  rewardsBonusText: {
-    fontSize: designSystem.typography.fontSize.sm,
+  rewardsBonusTextCompact: {
+    fontSize: moderateScale(10),
     color: designSystem.colors.accentYellow,
-    marginLeft: designSystem.spacing.xs,
+    marginLeft: scale(4),
     fontWeight: '600',
   },
-  flowStateContainer: {
-    marginHorizontal: designSystem.layout.contentPadding,
-    marginBottom: designSystem.spacing.lg,
+  flowStateCardCompact: {
+    marginHorizontal: scale(20),
+    marginBottom: verticalScale(12),
+    paddingVertical: verticalScale(10),
   },
-  flowStateTitle: {
-    fontSize: designSystem.typography.fontSize.md,
-    color: designSystem.colors.text,
-    fontWeight: '600',
-    marginBottom: designSystem.spacing.md,
-  },
-  flowStates: {
-    flexDirection: 'row',
-    gap: designSystem.spacing.sm,
-  },
-  flowState: {
-    flex: 1,
-    paddingVertical: designSystem.spacing.sm,
-    borderRadius: designSystem.borderRadius.md,
-    borderWidth: 1,
+  flowStateCompact: {
     alignItems: 'center',
   },
-  flowStateText: {
-    fontSize: designSystem.typography.fontSize.xs,
-    color: designSystem.colors.text,
-  },
-  tipsCard: {
-    marginHorizontal: designSystem.layout.contentPadding,
-    marginBottom: designSystem.spacing.lg,
-  },
-  tipsTitle: {
-    fontSize: designSystem.typography.fontSize.md,
+  flowStateTitleCompact: {
+    fontSize: moderateScale(12),
     color: designSystem.colors.text,
     fontWeight: '600',
-    marginBottom: designSystem.spacing.md,
+    marginBottom: verticalScale(8),
   },
-  tip: {
+  flowIndicator: {
+    flexDirection: 'row',
+    gap: scale(12),
+  },
+  flowEmoji: {
+    fontSize: moderateScale(18),
+  },
+  quickActions: {
+    flexDirection: 'row',
+    paddingHorizontal: scale(20),
+    gap: scale(12),
+  },
+  quickActionButton: {
+    flex: 1,
+    borderRadius: scale(12),
+    overflow: 'hidden',
+  },
+  quickActionGradient: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: designSystem.spacing.md,
+    justifyContent: 'center',
+    paddingVertical: verticalScale(12),
+    gap: scale(6),
   },
-  tipText: {
-    fontSize: designSystem.typography.fontSize.sm,
-    color: designSystem.colors.textSecondary,
-    marginLeft: designSystem.spacing.md,
-    flex: 1,
+  quickActionText: {
+    fontSize: moderateScale(12),
+    color: designSystem.colors.text,
+    fontWeight: '600',
   },
 });
+
+export default MovementTrackingScreen;

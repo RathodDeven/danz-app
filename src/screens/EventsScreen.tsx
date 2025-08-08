@@ -1,4 +1,4 @@
-// Events & Challenges Screen
+// Events & Challenges Screen with Collapsible Featured Event
 import React, { useState, useRef } from 'react';
 import {
   View,
@@ -16,6 +16,7 @@ import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import { designSystem } from '../styles/designSystem';
 import { GlassCard, GradientButton } from '../components/ui/AnimatedComponents';
+import { scale, verticalScale, moderateScale } from '../styles/responsive';
 
 const { width, height } = Dimensions.get('window');
 
@@ -38,6 +39,26 @@ export const EventsScreen = () => {
   
   const tabAnimation = useRef(new Animated.Value(0)).current;
   const fadeAnim = useRef(new Animated.Value(1)).current;
+  const scrollY = useRef(new Animated.Value(0)).current;
+  
+  // Animated values for featured event collapse
+  const featuredHeight = scrollY.interpolate({
+    inputRange: [0, 80],
+    outputRange: [verticalScale(80), verticalScale(40)], // Collapse from 80 to 40
+    extrapolate: 'clamp',
+  });
+  
+  const featuredOpacity = scrollY.interpolate({
+    inputRange: [0, 40],
+    outputRange: [1, 0.8],
+    extrapolate: 'clamp',
+  });
+  
+  const featuredScale = scrollY.interpolate({
+    inputRange: [0, 80],
+    outputRange: [1, 0.98],
+    extrapolate: 'clamp',
+  });
 
   const upcomingEvents: Event[] = [
     {
@@ -147,52 +168,40 @@ export const EventsScreen = () => {
           </View>
           <View style={styles.eventInfo}>
             <Text style={styles.eventTitle}>{item.title}</Text>
-            <View style={styles.eventMeta}>
-              <View style={styles.eventMetaItem}>
-                <Ionicons name="calendar-outline" size={14} color={designSystem.colors.textSecondary} />
-                <Text style={styles.eventMetaText}>{item.date}</Text>
-              </View>
-              {item.time && (
-                <View style={styles.eventMetaItem}>
-                  <Ionicons name="time-outline" size={14} color={designSystem.colors.textSecondary} />
-                  <Text style={styles.eventMetaText}>{item.time}</Text>
-                </View>
-              )}
-            </View>
-            <View style={styles.eventLocation}>
-              <Ionicons name="location-outline" size={14} color={designSystem.colors.textSecondary} />
-              <Text style={styles.eventLocationText}>{item.location}</Text>
+            <View style={styles.eventMetaRow}>
+              <Text style={styles.eventMetaText}>{item.date}</Text>
+              {item.time && <Text style={styles.eventMetaText}>• {item.time}</Text>}
+              <Text style={styles.eventLocationText}>• {item.location}</Text>
             </View>
           </View>
-        </View>
-        
-        <View style={styles.eventFooter}>
-          <View style={styles.eventStats}>
-            <View style={styles.eventStat}>
-              <Ionicons name="people" size={16} color={designSystem.colors.primary} />
-              <Text style={styles.eventStatText}>{item.participants}</Text>
-            </View>
-            <View style={styles.eventStat}>
-              <MaterialCommunityIcons name="trophy" size={16} color={designSystem.colors.accentYellow} />
-              <Text style={styles.eventStatText}>{item.reward} $DANZ</Text>
-            </View>
-            <View style={[styles.difficultyBadge, { backgroundColor: `${getDifficultyColor(item.difficulty)}20` }]}>
-              <Text style={[styles.difficultyText, { color: getDifficultyColor(item.difficulty) }]}>
-                {item.difficulty}
-              </Text>
-            </View>
-          </View>
-          
-          <TouchableOpacity style={styles.joinButton}>
+          <TouchableOpacity style={styles.joinButtonCompact}>
             <LinearGradient
               colors={designSystem.colors.gradients.primary}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
-              style={styles.joinButtonGradient}
+              style={styles.joinButtonGradientCompact}
             >
-              <Text style={styles.joinButtonText}>Join</Text>
+              <Text style={styles.joinButtonTextCompact}>Join</Text>
             </LinearGradient>
           </TouchableOpacity>
+        </View>
+        
+        <View style={styles.eventFooterCompact}>
+          <View style={styles.eventStatsCompact}>
+            <View style={styles.eventStatCompact}>
+              <Ionicons name="people" size={12} color={designSystem.colors.primary} />
+              <Text style={styles.eventStatTextCompact}>{item.participants}</Text>
+            </View>
+            <View style={styles.eventStatCompact}>
+              <MaterialCommunityIcons name="trophy" size={12} color={designSystem.colors.accentYellow} />
+              <Text style={styles.eventStatTextCompact}>{item.reward}</Text>
+            </View>
+            <View style={[styles.difficultyBadgeCompact, { backgroundColor: `${getDifficultyColor(item.difficulty)}20` }]}>
+              <Text style={[styles.difficultyTextCompact, { color: getDifficultyColor(item.difficulty) }]}>
+                {item.difficulty.charAt(0).toUpperCase()}
+              </Text>
+            </View>
+          </View>
         </View>
       </GlassCard>
     </TouchableOpacity>
@@ -209,16 +218,20 @@ export const EventsScreen = () => {
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Events & Challenges</Text>
         <TouchableOpacity style={styles.filterButton}>
-          <Ionicons name="filter" size={24} color={designSystem.colors.text} />
+          <Ionicons name="filter" size={20} color={designSystem.colors.text} />
         </TouchableOpacity>
       </View>
 
-      {/* Featured Event Banner - Compact */}
-      <ScrollView
-        horizontal
-        pagingEnabled
-        showsHorizontalScrollIndicator={false}
-        style={styles.featuredContainer}
+      {/* Animated Featured Event Banner - Ultra Compact */}
+      <Animated.View 
+        style={[
+          styles.featuredWrapper,
+          {
+            height: featuredHeight,
+            opacity: featuredOpacity,
+            transform: [{ scale: featuredScale }],
+          }
+        ]}
       >
         <TouchableOpacity activeOpacity={0.9} style={styles.featuredCard}>
           <LinearGradient
@@ -227,35 +240,28 @@ export const EventsScreen = () => {
             end={{ x: 1, y: 1 }}
             style={styles.featuredGradient}
           >
-            <View style={styles.featuredContent}>
-              <View style={styles.featuredTop}>
+            <View style={styles.featuredCompact}>
+              <View style={styles.featuredLeft}>
                 <View style={styles.featuredBadge}>
                   <Text style={styles.featuredBadgeText}>FEATURED</Text>
                 </View>
-                <View style={styles.featuredInfo}>
-                  <Text style={styles.featuredTitle}>New Year Dance Marathon</Text>
-                  <Text style={styles.featuredSubtitle}>24-hour global event</Text>
-                </View>
-              </View>
-              <View style={styles.featuredBottom}>
-                <View style={styles.featuredStats}>
-                  <View style={styles.featuredStat}>
-                    <MaterialCommunityIcons name="trophy" size={16} color={designSystem.colors.text} />
-                    <Text style={styles.featuredStatText}>10K $DANZ</Text>
-                  </View>
-                  <View style={styles.featuredStat}>
-                    <Ionicons name="people" size={16} color={designSystem.colors.text} />
-                    <Text style={styles.featuredStatText}>50K+</Text>
+                <View>
+                  <Text style={styles.featuredTitleCompact}>New Year Marathon</Text>
+                  <View style={styles.featuredStatsRow}>
+                    <MaterialCommunityIcons name="trophy" size={12} color={designSystem.colors.text} />
+                    <Text style={styles.featuredStatCompact}>10K</Text>
+                    <Ionicons name="people" size={12} color={designSystem.colors.text} />
+                    <Text style={styles.featuredStatCompact}>50K+</Text>
                   </View>
                 </View>
-                <TouchableOpacity style={styles.featuredButton}>
-                  <Text style={styles.featuredButtonText}>Join</Text>
-                </TouchableOpacity>
               </View>
+              <TouchableOpacity style={styles.featuredButtonCompact}>
+                <Text style={styles.featuredButtonTextCompact}>Join</Text>
+              </TouchableOpacity>
             </View>
           </LinearGradient>
         </TouchableOpacity>
-      </ScrollView>
+      </Animated.View>
 
       {/* Tabs */}
       <View style={styles.tabs}>
@@ -286,14 +292,22 @@ export const EventsScreen = () => {
         ))}
       </View>
 
-      {/* Events List */}
+      {/* Events List with Scroll Tracking - Compact */}
       <Animated.View style={[styles.listContainer, { opacity: fadeAnim }]}>
-        <FlatList
+        <Animated.FlatList
           data={selectedTab === 'challenges' ? challenges : upcomingEvents}
           renderItem={renderEventCard}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContent}
+          contentContainerStyle={styles.listContentCompact}
+          onScroll={Animated.event(
+            [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+            { useNativeDriver: false } // Height animation requires native driver false
+          )}
+          scrollEventThrottle={16}
+          getItemLayout={(data, index) => (
+            { length: verticalScale(65), offset: verticalScale(65) * index, index }
+          )}
         />
       </Animated.View>
 
@@ -331,111 +345,99 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: designSystem.layout.contentPadding,
-    paddingTop: height * 0.05, // Reduced from 0.06
-    paddingBottom: designSystem.spacing.sm, // Reduced from md
+    paddingHorizontal: scale(20),
+    paddingTop: verticalScale(40),
+    paddingBottom: verticalScale(10),
   },
   headerTitle: {
-    fontSize: designSystem.typography.fontSize.lg, // Reduced from xl
+    fontSize: moderateScale(18),
     color: designSystem.colors.text,
     fontWeight: 'bold',
   },
   filterButton: {
-    padding: designSystem.spacing.sm,
+    padding: scale(8),
   },
-  featuredContainer: {
-    height: 140, // Reduced from 200
-    marginBottom: designSystem.spacing.md, // Reduced from lg
+  
+  // New compact featured styles
+  featuredWrapper: {
+    marginHorizontal: scale(20),
+    marginBottom: verticalScale(10),
+    overflow: 'hidden',
   },
   featuredCard: {
-    width: width - (designSystem.layout.contentPadding * 2),
-    marginHorizontal: designSystem.layout.contentPadding,
-    borderRadius: designSystem.borderRadius.lg, // Reduced from xl
+    height: '100%',
+    borderRadius: scale(12),
     overflow: 'hidden',
   },
   featuredGradient: {
     flex: 1,
-    padding: designSystem.spacing.md, // Reduced from lg
+    padding: scale(10),
+    justifyContent: 'center',
   },
-  featuredContent: {
-    flex: 1,
+  featuredCompact: {
+    flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  featuredLeft: {
+    flex: 1,
+    gap: verticalScale(8),
   },
   featuredBadge: {
     backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: designSystem.spacing.sm, // Reduced from md
-    paddingVertical: 2, // Reduced from xs
-    borderRadius: designSystem.borderRadius.full,
+    paddingHorizontal: scale(8),
+    paddingVertical: verticalScale(2),
+    borderRadius: scale(10),
     alignSelf: 'flex-start',
   },
   featuredBadgeText: {
-    fontSize: 10, // Reduced from xs
+    fontSize: moderateScale(8),
     color: designSystem.colors.text,
     fontWeight: 'bold',
     letterSpacing: 0.5,
   },
-  featuredTitle: {
-    fontSize: designSystem.typography.fontSize.lg, // Reduced from xxl
+  featuredTitleCompact: {
+    fontSize: moderateScale(14),
     color: designSystem.colors.text,
     fontWeight: 'bold',
+    marginBottom: verticalScale(4),
   },
-  featuredSubtitle: {
-    fontSize: designSystem.typography.fontSize.sm, // Reduced from md
-    color: 'rgba(255,255,255,0.8)',
-  },
-  featuredTop: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: designSystem.spacing.md,
-  },
-  featuredInfo: {
-    flex: 1,
-  },
-  featuredBottom: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: designSystem.spacing.sm,
-  },
-  featuredStats: {
-    flexDirection: 'row',
-    gap: designSystem.spacing.md, // Reduced from lg
-  },
-  featuredStat: {
+  featuredStatsRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 4, // Reduced from xs
+    gap: scale(6),
   },
-  featuredStatText: {
-    fontSize: designSystem.typography.fontSize.xs, // Reduced from sm
+  featuredStatCompact: {
+    fontSize: moderateScale(10),
     color: designSystem.colors.text,
     fontWeight: '600',
+    marginRight: scale(8),
   },
-  featuredButton: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: designSystem.spacing.lg,
-    paddingVertical: designSystem.spacing.sm,
-    borderRadius: designSystem.borderRadius.full,
+  featuredButtonCompact: {
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    paddingHorizontal: scale(20),
+    paddingVertical: verticalScale(8),
+    borderRadius: scale(20),
   },
-  featuredButtonText: {
-    fontSize: designSystem.typography.fontSize.sm,
+  featuredButtonTextCompact: {
+    fontSize: moderateScale(12),
     color: designSystem.colors.text,
     fontWeight: 'bold',
   },
   tabs: {
     flexDirection: 'row',
-    paddingHorizontal: designSystem.layout.contentPadding,
-    marginBottom: designSystem.spacing.md, // Reduced from lg
+    paddingHorizontal: scale(20),
+    marginBottom: verticalScale(10),
   },
   tab: {
     flex: 1,
-    paddingVertical: designSystem.spacing.sm, // Reduced from md
+    paddingVertical: verticalScale(8),
     alignItems: 'center',
     position: 'relative',
   },
   activeTab: {},
   tabText: {
-    fontSize: designSystem.typography.fontSize.md,
+    fontSize: moderateScale(14),
     color: designSystem.colors.textSecondary,
     fontWeight: '600',
   },
@@ -453,102 +455,93 @@ const styles = StyleSheet.create({
   listContainer: {
     flex: 1,
   },
-  listContent: {
-    paddingHorizontal: designSystem.layout.contentPadding,
-    paddingBottom: 100,
+  listContentCompact: {
+    paddingHorizontal: scale(20),
+    paddingBottom: verticalScale(80),
   },
   eventCard: {
-    marginBottom: designSystem.spacing.sm, // Reduced from md
+    marginBottom: verticalScale(8),
+    paddingVertical: verticalScale(8),
   },
   eventHeader: {
     flexDirection: 'row',
-    marginBottom: designSystem.spacing.sm, // Reduced from md
+    alignItems: 'center',
+    marginBottom: verticalScale(6),
   },
   eventImageContainer: {
-    width: 48, // Reduced from 60
-    height: 48, // Reduced from 60
-    borderRadius: designSystem.borderRadius.md,
+    width: scale(36),
+    height: scale(36),
+    borderRadius: scale(8),
     backgroundColor: `${designSystem.colors.primary}20`,
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: designSystem.spacing.md,
+    marginRight: scale(10),
   },
   eventImage: {
-    fontSize: 24, // Reduced from 32
+    fontSize: moderateScale(18),
   },
   eventInfo: {
     flex: 1,
   },
   eventTitle: {
-    fontSize: designSystem.typography.fontSize.lg,
+    fontSize: moderateScale(14),
     color: designSystem.colors.text,
     fontWeight: 'bold',
-    marginBottom: designSystem.spacing.xs,
+    marginBottom: verticalScale(3),
   },
-  eventMeta: {
-    flexDirection: 'row',
-    gap: designSystem.spacing.md,
-    marginBottom: designSystem.spacing.xs,
-  },
-  eventMetaItem: {
+  eventMetaRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: designSystem.spacing.xs,
   },
   eventMetaText: {
-    fontSize: designSystem.typography.fontSize.sm,
+    fontSize: moderateScale(10),
     color: designSystem.colors.textSecondary,
-  },
-  eventLocation: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: designSystem.spacing.xs,
+    marginRight: scale(4),
   },
   eventLocationText: {
-    fontSize: designSystem.typography.fontSize.sm,
+    fontSize: moderateScale(10),
     color: designSystem.colors.textSecondary,
   },
-  eventFooter: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
+  joinButtonCompact: {
+    borderRadius: scale(12),
+    overflow: 'hidden',
   },
-  eventStats: {
+  joinButtonGradientCompact: {
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(6),
+  },
+  joinButtonTextCompact: {
+    fontSize: moderateScale(10),
+    color: designSystem.colors.text,
+    fontWeight: 'bold',
+  },
+  eventFooterCompact: {
+    marginTop: verticalScale(2),
+  },
+  eventStatsCompact: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: designSystem.spacing.md,
+    gap: scale(8),
   },
-  eventStat: {
+  eventStatCompact: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: designSystem.spacing.xs,
+    gap: scale(3),
   },
-  eventStatText: {
-    fontSize: designSystem.typography.fontSize.sm,
+  eventStatTextCompact: {
+    fontSize: moderateScale(9),
     color: designSystem.colors.text,
     fontWeight: '600',
   },
-  difficultyBadge: {
-    paddingHorizontal: designSystem.spacing.sm,
-    paddingVertical: 2,
-    borderRadius: designSystem.borderRadius.full,
+  difficultyBadgeCompact: {
+    width: scale(16),
+    height: scale(16),
+    borderRadius: scale(8),
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  difficultyText: {
-    fontSize: designSystem.typography.fontSize.xs,
-    fontWeight: 'bold',
-    textTransform: 'uppercase',
-  },
-  joinButton: {
-    borderRadius: designSystem.borderRadius.full,
-    overflow: 'hidden',
-  },
-  joinButtonGradient: {
-    paddingHorizontal: designSystem.spacing.lg,
-    paddingVertical: designSystem.spacing.sm,
-  },
-  joinButtonText: {
-    fontSize: designSystem.typography.fontSize.sm,
-    color: designSystem.colors.text,
+  difficultyTextCompact: {
+    fontSize: moderateScale(8),
     fontWeight: 'bold',
   },
   statsBar: {
@@ -558,7 +551,7 @@ const styles = StyleSheet.create({
     right: 0,
   },
   statsBlur: {
-    paddingVertical: designSystem.spacing.md,
+    paddingVertical: verticalScale(10),
   },
   statsContent: {
     flexDirection: 'row',
@@ -569,18 +562,18 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   quickStatValue: {
-    fontSize: designSystem.typography.fontSize.lg,
+    fontSize: moderateScale(14),
     color: designSystem.colors.text,
     fontWeight: 'bold',
   },
   quickStatLabel: {
-    fontSize: designSystem.typography.fontSize.xs,
+    fontSize: moderateScale(9),
     color: designSystem.colors.textSecondary,
-    marginTop: 2,
+    marginTop: verticalScale(1),
   },
   statsDivider: {
     width: 1,
-    height: 30,
+    height: verticalScale(20),
     backgroundColor: designSystem.colors.textTertiary,
     opacity: 0.3,
   },
