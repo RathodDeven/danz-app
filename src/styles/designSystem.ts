@@ -1,5 +1,13 @@
-// DANZ Design System - Beautiful, cohesive UI/UX
+// DANZ Design System - Beautiful, cohesive UI/UX with Responsive Scaling
 import { Dimensions } from 'react-native';
+import { 
+  responsiveFontSize, 
+  responsiveSpacing, 
+  componentSizes, 
+  layoutMetrics,
+  scale,
+  verticalScale 
+} from './responsive';
 
 const { width, height } = Dimensions.get('window');
 
@@ -53,7 +61,7 @@ export const designSystem = {
     overlayLight: 'rgba(255, 255, 255, 0.1)',
   },
   
-  // Typography
+  // Typography - Responsive
   typography: {
     fontFamily: {
       regular: 'System',
@@ -62,17 +70,7 @@ export const designSystem = {
       bold: 'System',
       black: 'System',
     },
-    fontSize: {
-      xxs: 10,
-      xs: 12,
-      sm: 14,
-      md: 16,
-      lg: 18,
-      xl: 24,
-      xxl: 32,
-      xxxl: 40,
-      display: 48,
-    },
+    fontSize: responsiveFontSize, // Now using responsive font sizes
     lineHeight: {
       tight: 1.2,
       normal: 1.5,
@@ -87,26 +85,17 @@ export const designSystem = {
     },
   },
   
-  // Spacing System
-  spacing: {
-    xxs: 2,
-    xs: 4,
-    sm: 8,
-    md: 16,
-    lg: 24,
-    xl: 32,
-    xxl: 48,
-    xxxl: 64,
-  },
+  // Spacing System - Responsive
+  spacing: responsiveSpacing, // Now using responsive spacing
   
-  // Border Radius
+  // Border Radius - Responsive
   borderRadius: {
-    xs: 4,
-    sm: 8,
-    md: 12,
-    lg: 16,
-    xl: 24,
-    xxl: 32,
+    xs: scale(4),
+    sm: scale(8),
+    md: scale(12),
+    lg: scale(16),
+    xl: scale(24),
+    xxl: scale(32),
     full: 999,
   },
   
@@ -167,13 +156,16 @@ export const designSystem = {
     },
   },
   
-  // Layout
+  // Layout - Responsive
   layout: {
     screenWidth: width,
     screenHeight: height,
-    isSmallDevice: width < 375,
-    contentPadding: 20,
-    cardPadding: 16,
+    isSmallDevice: layoutMetrics.isSmallDevice,
+    isProMax: layoutMetrics.isProMax,
+    contentPadding: layoutMetrics.contentPadding,
+    cardPadding: componentSizes.cardPadding,
+    tabBarHeight: componentSizes.tabBarHeight,
+    headerHeight: componentSizes.headerHeight,
   },
   
   // Z-Index
@@ -187,6 +179,9 @@ export const designSystem = {
     tooltip: 600,
     toast: 700,
   },
+  
+  // Component Sizes - Responsive
+  components: componentSizes,
 };
 
 // Helper functions for consistent styling

@@ -7,7 +7,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 // Import the new screens
-import { DashboardScreen } from './src/screens/DashboardScreen';
+import { DashboardResponsive } from './src/screens/DashboardResponsive';
 import { MovementTrackingScreen } from './src/screens/MovementTrackingScreen';
 import { EventsScreen } from './src/screens/EventsScreen';
 import { WaitlistScreen } from './src/screens/WaitlistScreen';
@@ -23,17 +23,23 @@ function MainApp() {
         tabBarStyle: {
           backgroundColor: designSystem.colors.surface,
           borderTopColor: 'rgba(255, 255, 255, 0.1)',
-          height: 80,
-          paddingBottom: 20,
-          paddingTop: 10,
+          height: designSystem.layout.tabBarHeight,
+          paddingBottom: designSystem.layout.isProMax ? 15 : 20,
+          paddingTop: designSystem.layout.isProMax ? 8 : 10,
         },
         tabBarActiveTintColor: designSystem.colors.primary,
         tabBarInactiveTintColor: designSystem.colors.textSecondary,
+        tabBarLabelStyle: {
+          fontSize: designSystem.layout.isProMax ? 11 : 12,
+        },
+        tabBarIconStyle: {
+          marginTop: designSystem.layout.isProMax ? 2 : 4,
+        },
       }}
     >
       <Tab.Screen
         name="Dashboard"
-        component={DashboardScreen}
+        component={DashboardResponsive}
         options={{
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="home" size={size} color={color} />
