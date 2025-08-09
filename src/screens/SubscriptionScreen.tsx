@@ -50,8 +50,9 @@ export const SubscriptionScreen: React.FC = () => {
     {
       id: 'mover' as SubscriptionTier,
       name: 'Mover',
-      price: 9.99,
-      priceUSD: '$9.99',
+      price: 19.99, // Updated to meet NOWPayments minimum
+      priceUSD: '$19.99',
+      priceOriginal: '$9.99',
       color: designSystem.colors.accent,
       icon: '💃',
       popular: true,
@@ -62,6 +63,7 @@ export const SubscriptionScreen: React.FC = () => {
         'Priority event booking',
         'Exclusive challenges',
         'Custom avatar frame',
+        'Bonus: 2 months for price of 1!', // Added bonus to justify price
       ],
       limitations: [],
     },
