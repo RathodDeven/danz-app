@@ -184,32 +184,36 @@ export const ExploreScreen: React.FC = () => {
       >
         {mockFacilitators.map((facilitator) => (
           <TouchableOpacity key={facilitator.id} style={styles.facilitatorCard}>
-            <View style={styles.facilitatorHeader}>
-              <Text style={styles.facilitatorAvatar}>{facilitator.avatar}</Text>
-              <View style={styles.facilitatorRating}>
-                <Ionicons name="star" size={12} color={designSystem.colors.accent} />
-                <Text style={styles.ratingText}>{facilitator.rating}</Text>
+            <View style={styles.facilitatorCardContent}>
+              <View>
+                <View style={styles.facilitatorHeader}>
+                  <Text style={styles.facilitatorAvatar}>{facilitator.avatar}</Text>
+                  <View style={styles.facilitatorRating}>
+                    <Ionicons name="star" size={12} color={designSystem.colors.accent} />
+                    <Text style={styles.ratingText}>{facilitator.rating}</Text>
+                  </View>
+                </View>
+                
+                <Text style={styles.facilitatorName}>{facilitator.name}</Text>
+                <Text style={styles.facilitatorSpecialties}>
+                  {facilitator.specialties.join(' • ')}
+                </Text>
+                
+                <View style={styles.facilitatorStats}>
+                  <Text style={styles.facilitatorStat}>{facilitator.events} events</Text>
+                  <Text style={styles.facilitatorStat}>{facilitator.followers} followers</Text>
+                </View>
               </View>
-            </View>
-            
-            <Text style={styles.facilitatorName}>{facilitator.name}</Text>
-            <Text style={styles.facilitatorSpecialties}>
-              {facilitator.specialties.join(' • ')}
-            </Text>
-            
-            <View style={styles.facilitatorStats}>
-              <Text style={styles.facilitatorStat}>{facilitator.events} events</Text>
-              <Text style={styles.facilitatorStat}>{facilitator.followers} followers</Text>
-            </View>
-            
-            <TouchableOpacity style={styles.followButton}>
+              
+              <TouchableOpacity style={styles.followButton}>
               <LinearGradient
                 colors={[designSystem.colors.primary, designSystem.colors.secondary]}
                 style={styles.followButtonGradient}
               >
                 <Text style={styles.followButtonText}>Follow</Text>
               </LinearGradient>
-            </TouchableOpacity>
+              </TouchableOpacity>
+            </View>
           </TouchableOpacity>
         ))}
       </ScrollView>
@@ -464,8 +468,13 @@ const styles = StyleSheet.create({
     width: 200,
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: 16,
-    padding: 20,
     marginRight: 16,
+  },
+  facilitatorCardContent: {
+    flex: 1,
+    padding: 20,
+    justifyContent: 'space-between',
+    minHeight: 240,
   },
   facilitatorHeader: {
     flexDirection: 'row',
@@ -513,6 +522,7 @@ const styles = StyleSheet.create({
   followButton: {
     borderRadius: 12,
     overflow: 'hidden',
+    marginTop: 12,
   },
   followButtonGradient: {
     paddingVertical: 10,
