@@ -2,291 +2,318 @@ import React, { useState } from 'react';
 import {
   View,
   Text,
-  TouchableOpacity,
   StyleSheet,
   ScrollView,
+  TouchableOpacity,
   Alert,
-  ActivityIndicator,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { theme } from '../styles/theme';
-import { useNavigation } from '@react-navigation/native';
-// Stripe will be added in future update
-// import { initStripe, presentPaymentSheet } from '@stripe/stripe-react-native';
+import { BlurView } from 'expo-blur';
+import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useApp } from '../contexts/AppContext';
+import { designSystem } from '../styles/designSystem';
 
-type PaymentMethod = 'crypto' | 'card';
-type PlanType = 'monthly' | 'yearly' | 'lifetime';
+type SubscriptionTier = 'free' | 'mover' | 'groover' | 'legend';
+type PaymentMethod = 'card' | 'crypto';
 
-interface Plan {
-  id: PlanType;
-  name: string;
-  price: number;
-  originalPrice?: number;
-  discount?: string;
-  features: string[];
-  popular?: boolean;
-}
+export const SubscriptionScreen: React.FC = () => {
+  const { state, updateUser } = useApp();
+  const [selectedTier, setSelectedTier] = useState<SubscriptionTier>(
+    state.user?.subscription_tier || 'free'
+  );
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('crypto');
+  const [expandedFAQ, setExpandedFAQ] = useState<number | null>(null);
 
-const plans: Plan[] = [
-  {
-    id: 'monthly',
-    name: 'Monthly',
-    price: 9.99,
-    features: [
-      '✨ Unlimited dance tracking',
-      '💰 Earn up to 100 $DANZ/day',
-      '🎯 Access to all challenges',
-      '📊 Basic analytics',
-    ],
-  },
-  {
-    id: 'yearly',
-    name: 'Yearly',
-    price: 79.99,
-    originalPrice: 119.88,
-    discount: 'Save 33%',
-    popular: true,
-    features: [
-      '✨ Everything in Monthly',
-      '💎 Earn up to 200 $DANZ/day',
-      '🏆 Exclusive yearly challenges',
-      '📈 Advanced analytics',
-      '🎁 Bonus 1000 $DANZ tokens',
-    ],
-  },
-  {
-    id: 'lifetime',
-    name: 'Lifetime Founder',
-    price: 199.99,
-    originalPrice: 399.99,
-    discount: '50% OFF - Early Bird',
-    features: [
-      '✨ Everything in Yearly',
-      '♾️ Unlimited $DANZ earning',
-      '👑 Founder badge & perks',
-      '🚀 Early access to features',
-      '💜 Priority support',
-      '🎁 5000 $DANZ bonus',
-    ],
-  },
-];
+  const tiers = [
+    {
+      id: 'free' as SubscriptionTier,
+      name: 'Free',
+      price: 0,
+      priceUSD: '$0',
+      color: '#94a3b8',
+      icon: '🌱',
+      benefits: [
+        'Join 3 events per month',
+        'Earn up to 100 DANZ/month',
+        'Basic achievements',
+        'Community feed access',
+      ],
+      limitations: [
+        'Limited event access',
+        'Basic rewards only',
+        'No priority booking',
+      ],
+    },
+    {
+      id: 'mover' as SubscriptionTier,
+      name: 'Mover',
+      price: 9.99,
+      priceUSD: '$9.99',
+      color: designSystem.colors.accent,
+      icon: '💃',
+      popular: true,
+      benefits: [
+        'Unlimited event access',
+        'Earn up to 500 DANZ/month',
+        '2x reward multiplier',
+        'Priority event booking',
+        'Exclusive challenges',
+        'Custom avatar frame',
+      ],
+      limitations: [],
+    },
+    {
+      id: 'groover' as SubscriptionTier,
+      name: 'Groover',
+      price: 19.99,
+      priceUSD: '$19.99',
+      color: designSystem.colors.primary,
+      icon: '🔥',
+      benefits: [
+        'Everything in Mover',
+        'Earn unlimited DANZ',
+        '3x reward multiplier',
+        'VIP event access',
+        'Monthly airdrop bonus',
+        'Facilitator discounts',
+        'Advanced analytics',
+      ],
+      limitations: [],
+    },
+    {
+      id: 'legend' as SubscriptionTier,
+      name: 'Legend',
+      price: 49.99,
+      priceUSD: '$49.99',
+      color: '#ffd700',
+      icon: '👑',
+      benefits: [
+        'Everything in Groover',
+        '5x reward multiplier',
+        'Create unlimited events',
+        'Zero platform fees',
+        'Personal dance coach AI',
+        'NFT collection access',
+        'Legend status badge',
+        'Direct support line',
+      ],
+      limitations: [],
+    },
+  ];
 
-export const SubscriptionScreen = () => {
-  const navigation = useNavigation();
-  const [selectedPlan, setSelectedPlan] = useState<PlanType>('yearly');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('card');
-  const [isLoading, setIsLoading] = useState(false);
+  const faqs = [
+    {
+      question: 'Can I change my subscription anytime?',
+      answer: 'Yes! You can upgrade or downgrade your subscription at any time. Changes take effect at the next billing cycle.',
+    },
+    {
+      question: 'What payment methods do you accept?',
+      answer: 'We accept major credit cards and cryptocurrency payments (BTC, ETH, USDC, and more through NOWPayments).',
+    },
+    {
+      question: 'Do unused benefits roll over?',
+      answer: 'Event passes and monthly DANZ earning limits reset each month. Earned DANZ tokens remain in your wallet forever.',
+    },
+    {
+      question: 'Is there a student discount?',
+      answer: 'Yes! Students get 20% off Mover and Groover tiers with valid .edu email verification.',
+    },
+  ];
 
-  const handlePayment = async () => {
-    const plan = plans.find(p => p.id === selectedPlan);
-    if (!plan) return;
-
-    setIsLoading(true);
-
-    try {
-      if (paymentMethod === 'card') {
-        await handleStripePayment(plan);
-      } else {
-        await handleCryptoPayment(plan);
-      }
-    } catch (error) {
-      console.error('Payment error:', error);
-      Alert.alert('Payment Failed', 'Please try again or use a different payment method');
-    } finally {
-      setIsLoading(false);
-    }
+  const handleSelectTier = (tier: SubscriptionTier) => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    setSelectedTier(tier);
   };
 
-  const handleStripePayment = async (plan: Plan) => {
-    // Stripe payment coming soon
+  const handleSubscribe = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    
+    if (selectedTier === 'free') {
+      Alert.alert('Already Free', "You're already on the free tier!");
+      return;
+    }
+
+    // Navigate to payment flow
     Alert.alert(
-      'Coming Soon!',
-      'Credit card payments will be available in the next update. Please use cryptocurrency payment for now.',
+      'Subscribe to ' + tiers.find(t => t.id === selectedTier)?.name,
+      `Proceed with ${paymentMethod === 'crypto' ? 'cryptocurrency' : 'card'} payment?`,
       [
-        { text: 'Use Crypto', onPress: () => setPaymentMethod('crypto') },
-        { text: 'OK', style: 'cancel' }
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Continue', 
+          onPress: () => {
+            // TODO: Navigate to PaymentScreen with selectedTier and paymentMethod
+            console.log('Navigate to payment:', { selectedTier, paymentMethod });
+          }
+        },
       ]
     );
   };
 
-  const handleCryptoPayment = async (plan: Plan) => {
-    try {
-      // TODO: Implement NOWPayments integration
-      const response = await fetch('https://api.nowpayments.io/v1/payment', {
-        method: 'POST',
-        headers: {
-          'x-api-key': 'YOUR_NOWPAYMENTS_API_KEY', // Replace with your key
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          price_amount: plan.price,
-          price_currency: 'usd',
-          pay_currency: 'btc', // or other crypto
-          order_id: `danz_${Date.now()}`,
-          order_description: `DANZ ${plan.name} Subscription`,
-        }),
-      });
+  const renderTier = (tier: typeof tiers[0]) => {
+    const isSelected = selectedTier === tier.id;
+    const isCurrent = state.user?.subscription_tier === tier.id;
 
-      const paymentData = await response.json();
-      
-      // Navigate to crypto payment screen
-      navigation.navigate('CryptoPayment', { paymentData } as never);
-    } catch (error) {
-      throw error;
-    }
-  };
-
-  return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      <LinearGradient
-        colors={[theme.colors.background, '#0f0f1e']}
-        style={styles.gradient}
+    return (
+      <TouchableOpacity
+        key={tier.id}
+        style={[
+          styles.tierCard,
+          isSelected && styles.tierCardSelected,
+          tier.popular && styles.tierCardPopular,
+        ]}
+        onPress={() => handleSelectTier(tier.id)}
+        activeOpacity={0.8}
       >
-        {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.title}>Choose Your Plan</Text>
-          <Text style={styles.subtitle}>
-            Start earning $DANZ tokens today
-          </Text>
+        {tier.popular && (
+          <View style={styles.popularBadge}>
+            <Text style={styles.popularBadgeText}>MOST POPULAR</Text>
+          </View>
+        )}
+
+        {isCurrent && (
+          <View style={styles.currentBadge}>
+            <Text style={styles.currentBadgeText}>CURRENT</Text>
+          </View>
+        )}
+
+        <View style={styles.tierHeader}>
+          <Text style={styles.tierIcon}>{tier.icon}</Text>
+          <Text style={[styles.tierName, { color: tier.color }]}>{tier.name}</Text>
+          <Text style={styles.tierPrice}>{tier.priceUSD}</Text>
+          <Text style={styles.tierPriceLabel}>per month</Text>
         </View>
 
-        {/* Plans */}
-        <View style={styles.plans}>
-          {plans.map((plan) => (
-            <TouchableOpacity
-              key={plan.id}
-              onPress={() => setSelectedPlan(plan.id)}
-              activeOpacity={0.8}
-            >
-              <View
-                style={[
-                  styles.planCard,
-                  selectedPlan === plan.id && styles.planCardSelected,
-                  plan.popular && styles.planCardPopular,
-                ]}
-              >
-                {plan.popular && (
-                  <View style={styles.popularBadge}>
-                    <Text style={styles.popularText}>MOST POPULAR</Text>
-                  </View>
-                )}
-
-                <Text style={styles.planName}>{plan.name}</Text>
-                
-                <View style={styles.priceContainer}>
-                  <Text style={styles.price}>${plan.price}</Text>
-                  {plan.originalPrice && (
-                    <Text style={styles.originalPrice}>${plan.originalPrice}</Text>
-                  )}
-                </View>
-
-                {plan.discount && (
-                  <View style={styles.discountBadge}>
-                    <Text style={styles.discountText}>{plan.discount}</Text>
-                  </View>
-                )}
-
-                <View style={styles.features}>
-                  {plan.features.map((feature, index) => (
-                    <Text key={index} style={styles.feature}>
-                      {feature}
-                    </Text>
-                  ))}
-                </View>
-
-                <View style={[
-                  styles.radio,
-                  selectedPlan === plan.id && styles.radioSelected,
-                ]}>
-                  {selectedPlan === plan.id && (
-                    <View style={styles.radioInner} />
-                  )}
-                </View>
-              </View>
-            </TouchableOpacity>
+        <View style={styles.tierBenefits}>
+          {tier.benefits.map((benefit, index) => (
+            <View key={index} style={styles.benefitRow}>
+              <Ionicons 
+                name="checkmark-circle" 
+                size={16} 
+                color={tier.color} 
+              />
+              <Text style={styles.benefitText}>{benefit}</Text>
+            </View>
+          ))}
+          
+          {tier.limitations.map((limitation, index) => (
+            <View key={`limit-${index}`} style={styles.benefitRow}>
+              <Ionicons 
+                name="close-circle" 
+                size={16} 
+                color={designSystem.colors.textSecondary} 
+              />
+              <Text style={styles.limitationText}>{limitation}</Text>
+            </View>
           ))}
         </View>
 
-        {/* Payment Methods */}
-        <View style={styles.paymentMethods}>
-          <Text style={styles.sectionTitle}>Payment Method</Text>
-          
-          <View style={styles.methodButtons}>
-            <TouchableOpacity
-              onPress={() => setPaymentMethod('card')}
-              style={[
-                styles.methodButton,
-                paymentMethod === 'card' && styles.methodButtonSelected,
-              ]}
-            >
-              <View style={styles.comingSoonBadge}>
-                <Text style={styles.comingSoonText}>SOON</Text>
-              </View>
-              <Text style={styles.methodIcon}>💳</Text>
-              <Text style={[
-                styles.methodText,
-                paymentMethod === 'card' && styles.methodTextSelected,
-              ]}>
-                Card
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => setPaymentMethod('crypto')}
-              style={[
-                styles.methodButton,
-                paymentMethod === 'crypto' && styles.methodButtonSelected,
-              ]}
-            >
-              <Text style={styles.methodIcon}>₿</Text>
-              <Text style={[
-                styles.methodText,
-                paymentMethod === 'crypto' && styles.methodTextSelected,
-              ]}>
-                Crypto
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          {paymentMethod === 'crypto' && (
-            <Text style={styles.cryptoNote}>
-              Pay with BTC, ETH, USDT and 100+ cryptocurrencies
-            </Text>
-          )}
-        </View>
-
-        {/* CTA Button */}
-        <TouchableOpacity
-          onPress={handlePayment}
-          disabled={isLoading}
-          activeOpacity={0.8}
-        >
+        {isSelected && (
           <LinearGradient
-            colors={[theme.colors.primary, theme.colors.secondary]}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 0 }}
-            style={styles.button}
-          >
-            {isLoading ? (
-              <ActivityIndicator color={theme.colors.text} />
-            ) : (
-              <Text style={styles.buttonText}>
-                Subscribe Now
-              </Text>
-            )}
-          </LinearGradient>
+            colors={[tier.color + '20', tier.color + '10']}
+            style={styles.selectedGlow}
+          />
+        )}
+      </TouchableOpacity>
+    );
+  };
+
+  const renderPaymentMethods = () => (
+    <View style={styles.paymentSection}>
+      <Text style={styles.sectionTitle}>Payment Method</Text>
+      
+      <View style={styles.paymentMethods}>
+        <TouchableOpacity
+          style={[
+            styles.paymentMethodCard,
+            paymentMethod === 'card' && styles.paymentMethodSelected,
+          ]}
+          onPress={() => setPaymentMethod('card')}
+        >
+          <FontAwesome5 name="credit-card" size={24} color={designSystem.colors.text} />
+          <Text style={styles.paymentMethodText}>Credit Card</Text>
+          <Text style={styles.paymentMethodSubtext}>Visa, Mastercard, Amex</Text>
         </TouchableOpacity>
 
-        {/* Footer */}
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>
-            🔒 Secure payment • Cancel anytime
+        <TouchableOpacity
+          style={[
+            styles.paymentMethodCard,
+            paymentMethod === 'crypto' && styles.paymentMethodSelected,
+          ]}
+          onPress={() => setPaymentMethod('crypto')}
+        >
+          <MaterialCommunityIcons name="bitcoin" size={24} color={designSystem.colors.text} />
+          <Text style={styles.paymentMethodText}>Cryptocurrency</Text>
+          <Text style={styles.paymentMethodSubtext}>BTC, ETH, USDC & more</Text>
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
+  const renderFAQ = () => (
+    <View style={styles.faqSection}>
+      <Text style={styles.sectionTitle}>Frequently Asked Questions</Text>
+      
+      {faqs.map((faq, index) => (
+        <TouchableOpacity
+          key={index}
+          style={styles.faqItem}
+          onPress={() => setExpandedFAQ(expandedFAQ === index ? null : index)}
+        >
+          <View style={styles.faqHeader}>
+            <Text style={styles.faqQuestion}>{faq.question}</Text>
+            <Ionicons 
+              name={expandedFAQ === index ? 'chevron-up' : 'chevron-down'} 
+              size={20} 
+              color={designSystem.colors.textSecondary} 
+            />
+          </View>
+          
+          {expandedFAQ === index && (
+            <Text style={styles.faqAnswer}>{faq.answer}</Text>
+          )}
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+
+  return (
+    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Subscription Plans</Text>
+        <Text style={styles.headerSubtitle}>
+          Unlock your full dance potential with premium benefits
+        </Text>
+      </View>
+
+      <View style={styles.tiersContainer}>
+        {tiers.map(renderTier)}
+      </View>
+
+      {renderPaymentMethods()}
+
+      <TouchableOpacity
+        style={[
+          styles.subscribeButton,
+          selectedTier === 'free' && styles.subscribeButtonDisabled,
+        ]}
+        onPress={handleSubscribe}
+        disabled={selectedTier === 'free'}
+      >
+        <LinearGradient
+          colors={[designSystem.colors.primary, designSystem.colors.secondary]}
+          style={styles.subscribeButtonGradient}
+        >
+          <Text style={styles.subscribeButtonText}>
+            {selectedTier === 'free' ? 'Already on Free Tier' : `Subscribe to ${tiers.find(t => t.id === selectedTier)?.name}`}
           </Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Home' as never)}>
-            <Text style={styles.skipText}>Skip for now</Text>
-          </TouchableOpacity>
-        </View>
-      </LinearGradient>
+        </LinearGradient>
+      </TouchableOpacity>
+
+      {renderFAQ()}
+
+      <View style={styles.bottomSpacer} />
     </ScrollView>
   );
 };
@@ -294,205 +321,205 @@ export const SubscriptionScreen = () => {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: theme.colors.background,
-  },
-  gradient: {
-    paddingTop: 60,
-    paddingHorizontal: theme.spacing.lg,
-    paddingBottom: 40,
+    backgroundColor: designSystem.colors.background,
   },
   header: {
-    alignItems: 'center',
-    marginBottom: theme.spacing.xl,
+    paddingHorizontal: 24,
+    paddingTop: 60,
+    paddingBottom: 24,
   },
-  title: {
-    fontSize: theme.fontSize.xxl,
-    color: theme.colors.text,
+  headerTitle: {
+    fontSize: 32,
     fontWeight: 'bold',
-    marginBottom: theme.spacing.sm,
+    color: designSystem.colors.text,
   },
-  subtitle: {
-    fontSize: theme.fontSize.md,
-    color: theme.colors.textSecondary,
+  headerSubtitle: {
+    fontSize: 16,
+    color: designSystem.colors.textSecondary,
+    marginTop: 8,
   },
-  plans: {
-    marginBottom: theme.spacing.xl,
+  tiersContainer: {
+    paddingHorizontal: 24,
+    gap: 16,
   },
-  planCard: {
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.borderRadius.lg,
-    padding: theme.spacing.lg,
-    marginBottom: theme.spacing.md,
+  tierCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 20,
+    padding: 20,
     borderWidth: 2,
-    borderColor: 'transparent',
+    borderColor: 'rgba(255, 255, 255, 0.1)',
     position: 'relative',
+    overflow: 'hidden',
   },
-  planCardSelected: {
-    borderColor: theme.colors.primary,
+  tierCardSelected: {
+    borderColor: designSystem.colors.primary,
+    backgroundColor: 'rgba(255, 110, 199, 0.05)',
   },
-  planCardPopular: {
-    borderColor: theme.colors.secondary,
+  tierCardPopular: {
+    borderColor: designSystem.colors.accent,
   },
   popularBadge: {
     position: 'absolute',
-    top: -10,
+    top: -1,
     right: 20,
-    backgroundColor: theme.colors.secondary,
-    paddingHorizontal: theme.spacing.md,
+    backgroundColor: designSystem.colors.accent,
+    paddingHorizontal: 12,
     paddingVertical: 4,
-    borderRadius: theme.borderRadius.sm,
+    borderBottomLeftRadius: 8,
+    borderBottomRightRadius: 8,
   },
-  popularText: {
+  popularBadgeText: {
     fontSize: 10,
-    color: theme.colors.text,
     fontWeight: 'bold',
+    color: 'white',
   },
-  planName: {
-    fontSize: theme.fontSize.lg,
-    color: theme.colors.text,
-    fontWeight: 'bold',
-    marginBottom: theme.spacing.sm,
-  },
-  priceContainer: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    marginBottom: theme.spacing.sm,
-  },
-  price: {
-    fontSize: theme.fontSize.xxl,
-    color: theme.colors.primary,
-    fontWeight: 'bold',
-  },
-  originalPrice: {
-    fontSize: theme.fontSize.md,
-    color: theme.colors.textSecondary,
-    textDecorationLine: 'line-through',
-    marginLeft: theme.spacing.sm,
-  },
-  discountBadge: {
-    backgroundColor: 'rgba(255, 110, 199, 0.2)',
-    paddingHorizontal: theme.spacing.sm,
-    paddingVertical: 4,
-    borderRadius: theme.borderRadius.sm,
-    alignSelf: 'flex-start',
-    marginBottom: theme.spacing.md,
-  },
-  discountText: {
-    fontSize: theme.fontSize.xs,
-    color: theme.colors.primary,
-    fontWeight: 'bold',
-  },
-  features: {
-    marginTop: theme.spacing.md,
-  },
-  feature: {
-    fontSize: theme.fontSize.sm,
-    color: theme.colors.textSecondary,
-    marginBottom: theme.spacing.sm,
-    lineHeight: 20,
-  },
-  radio: {
+  currentBadge: {
     position: 'absolute',
-    top: theme.spacing.lg,
-    right: theme.spacing.lg,
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    borderWidth: 2,
-    borderColor: theme.colors.textSecondary,
-    justifyContent: 'center',
+    top: -1,
+    left: 20,
+    backgroundColor: designSystem.colors.success,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderBottomLeftRadius: 8,
+    borderBottomRightRadius: 8,
+  },
+  currentBadgeText: {
+    fontSize: 10,
+    fontWeight: 'bold',
+    color: 'white',
+  },
+  tierHeader: {
     alignItems: 'center',
+    marginBottom: 20,
   },
-  radioSelected: {
-    borderColor: theme.colors.primary,
+  tierIcon: {
+    fontSize: 48,
+    marginBottom: 8,
   },
-  radioInner: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    backgroundColor: theme.colors.primary,
+  tierName: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 4,
   },
-  paymentMethods: {
-    marginBottom: theme.spacing.xl,
+  tierPrice: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: designSystem.colors.text,
+  },
+  tierPriceLabel: {
+    fontSize: 14,
+    color: designSystem.colors.textSecondary,
+  },
+  tierBenefits: {
+    gap: 12,
+  },
+  benefitRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  benefitText: {
+    fontSize: 14,
+    color: designSystem.colors.text,
+    flex: 1,
+  },
+  limitationText: {
+    fontSize: 14,
+    color: designSystem.colors.textSecondary,
+    flex: 1,
+  },
+  selectedGlow: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: 20,
+  },
+  paymentSection: {
+    paddingHorizontal: 24,
+    marginTop: 32,
   },
   sectionTitle: {
-    fontSize: theme.fontSize.lg,
-    color: theme.colors.text,
+    fontSize: 20,
     fontWeight: 'bold',
-    marginBottom: theme.spacing.md,
+    color: designSystem.colors.text,
+    marginBottom: 16,
   },
-  methodButtons: {
+  paymentMethods: {
     flexDirection: 'row',
-    gap: theme.spacing.md,
+    gap: 12,
   },
-  methodButton: {
+  paymentMethodCard: {
     flex: 1,
-    backgroundColor: theme.colors.surface,
-    borderRadius: theme.borderRadius.md,
-    padding: theme.spacing.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    padding: 16,
     alignItems: 'center',
     borderWidth: 2,
-    borderColor: 'transparent',
-    position: 'relative',
+    borderColor: 'rgba(255, 255, 255, 0.1)',
   },
-  methodButtonSelected: {
-    borderColor: theme.colors.primary,
-    backgroundColor: 'rgba(255, 110, 199, 0.1)',
+  paymentMethodSelected: {
+    borderColor: designSystem.colors.primary,
+    backgroundColor: 'rgba(255, 110, 199, 0.05)',
   },
-  methodIcon: {
-    fontSize: 28,
-    marginBottom: theme.spacing.sm,
+  paymentMethodText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: designSystem.colors.text,
+    marginTop: 8,
   },
-  methodText: {
-    fontSize: theme.fontSize.md,
-    color: theme.colors.textSecondary,
+  paymentMethodSubtext: {
+    fontSize: 12,
+    color: designSystem.colors.textSecondary,
+    marginTop: 4,
   },
-  methodTextSelected: {
-    color: theme.colors.text,
-    fontWeight: 'bold',
+  subscribeButton: {
+    marginHorizontal: 24,
+    marginTop: 32,
+    borderRadius: 16,
+    overflow: 'hidden',
   },
-  cryptoNote: {
-    fontSize: theme.fontSize.xs,
-    color: theme.colors.textSecondary,
-    marginTop: theme.spacing.sm,
-    textAlign: 'center',
+  subscribeButtonDisabled: {
+    opacity: 0.5,
   },
-  button: {
-    borderRadius: theme.borderRadius.full,
-    paddingVertical: theme.spacing.md,
-    alignItems: 'center',
-    marginBottom: theme.spacing.lg,
-  },
-  buttonText: {
-    fontSize: theme.fontSize.lg,
-    color: theme.colors.text,
-    fontWeight: 'bold',
-  },
-  footer: {
+  subscribeButtonGradient: {
+    paddingVertical: 16,
     alignItems: 'center',
   },
-  footerText: {
-    fontSize: theme.fontSize.sm,
-    color: theme.colors.textSecondary,
-    marginBottom: theme.spacing.md,
-  },
-  skipText: {
-    fontSize: theme.fontSize.md,
-    color: theme.colors.primary,
-    textDecorationLine: 'underline',
-  },
-  comingSoonBadge: {
-    position: 'absolute',
-    top: -8,
-    right: -8,
-    backgroundColor: theme.colors.warning,
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: theme.borderRadius.sm,
-  },
-  comingSoonText: {
-    fontSize: 10,
-    color: theme.colors.text,
+  subscribeButtonText: {
+    fontSize: 18,
     fontWeight: 'bold',
+    color: 'white',
+  },
+  faqSection: {
+    paddingHorizontal: 24,
+    marginTop: 48,
+  },
+  faqItem: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 12,
+  },
+  faqHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  faqQuestion: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: designSystem.colors.text,
+    flex: 1,
+  },
+  faqAnswer: {
+    fontSize: 14,
+    color: designSystem.colors.textSecondary,
+    marginTop: 12,
+    lineHeight: 20,
+  },
+  bottomSpacer: {
+    height: 100,
   },
 });
