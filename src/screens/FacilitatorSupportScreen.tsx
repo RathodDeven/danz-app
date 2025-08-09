@@ -15,6 +15,8 @@ import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-ico
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
 import { designSystem } from '../styles/designSystem';
+import { useNavigation } from '@react-navigation/native';
+import { nowPaymentsService } from '../services/nowPaymentsService';
 
 type SupportType = 'tip' | 'monthly' | 'event';
 type PaymentMethod = 'danz' | 'crypto' | 'card';
@@ -32,6 +34,7 @@ interface Facilitator {
 
 export const FacilitatorSupportScreen: React.FC = () => {
   const { state } = useApp();
+  const navigation = useNavigation();
   const [selectedType, setSelectedType] = useState<SupportType>('tip');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('danz');
   const [customAmount, setCustomAmount] = useState('');
@@ -53,11 +56,11 @@ export const FacilitatorSupportScreen: React.FC = () => {
   const tipPresets = [5, 10, 25, 50];
   const monthlyPresets = [5, 10, 25, 50];
 
-  const handleSupport = () => {
+  const handleSupport = async () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     
     let amount = 0;
-    if (selectedType === 'tip') {
+    if (selectedType === 'tip' || selectedType === 'event') {
       amount = selectedPreset || parseFloat(customAmount) || 0;
     } else if (selectedType === 'monthly') {
       amount = monthlyAmount;
@@ -69,29 +72,48 @@ export const FacilitatorSupportScreen: React.FC = () => {
     }
 
     // Check if user has enough DANZ
-    if (paymentMethod === 'danz' && state.user?.danz_balance < amount) {
-      Alert.alert(
-        'Insufficient DANZ',
-        `You need ${amount} DANZ but only have ${state.user?.danz_balance}`,
-        [
-          { text: 'Cancel', style: 'cancel' },
-          { text: 'Buy DANZ', onPress: () => console.log('Navigate to buy DANZ') },
-        ]
-      );
-      return;
+    if (paymentMethod === 'danz') {
+      const danzBalance = state.user?.danz_balance || 0;
+      if (danzBalance < amount) {
+        Alert.alert(
+          'Insufficient DANZ',
+          `You need ${amount} DANZ but only have ${danzBalance}`,
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Buy DANZ', onPress: () => console.log('Navigate to buy DANZ') },
+          ]
+        );
+        return;
+      }
     }
 
     Alert.alert(
       'Confirm Support',
-      `Support ${facilitator.name} with ${amount} ${paymentMethod === 'danz' ? 'DANZ' : 'USD'}?`,
+      `Support ${facilitator.name} with $${amount} ${paymentMethod === 'danz' ? '(in DANZ)' : ''}?`,
       [
         { text: 'Cancel', style: 'cancel' },
         { 
           text: 'Confirm', 
-          onPress: () => {
-            // TODO: Process payment
-            console.log('Process support:', { type: selectedType, amount, paymentMethod });
-            Alert.alert('Success!', `You've supported ${facilitator.name}! 🎉`);
+          onPress: async () => {
+            if (paymentMethod === 'crypto') {
+              // Navigate to crypto payment screen
+              navigation.navigate('CryptoPayment' as never, {
+                facilitatorId: facilitator.id,
+                supportType: selectedType,
+                amount: amount
+              } as never);
+            } else if (paymentMethod === 'danz') {
+              // Process DANZ payment through backend
+              try {
+                // TODO: Implement DANZ token transfer
+                Alert.alert('Success!', `You've supported ${facilitator.name} with ${amount} DANZ! 🎉`);
+              } catch (error) {
+                Alert.alert('Error', 'Failed to process DANZ payment. Please try again.');
+              }
+            } else {
+              // Card payment
+              Alert.alert('Coming Soon', 'Card payments will be available soon!');
+            }
           }
         },
       ]

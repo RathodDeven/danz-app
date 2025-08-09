@@ -16,41 +16,45 @@ import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
 import { designSystem } from '../styles/designSystem';
 import QRCode from 'react-native-qrcode-svg';
+import { 
+  nowPaymentsService, 
+  CRYPTO_CONFIGS,
+  type PaymentData,
+  type PaymentStatus,
+  type CryptoCurrency,
+  type SubscriptionTier
+} from '../services/nowPaymentsService';
+import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
 
-type CryptoCurrency = 'btc' | 'eth' | 'usdc' | 'usdt' | 'bnb' | 'sol';
-type PaymentStatus = 'waiting' | 'confirming' | 'confirmed' | 'expired' | 'failed';
-
-interface PaymentData {
-  payment_id: string;
-  payment_status: PaymentStatus;
-  pay_address: string;
-  price_amount: number;
-  price_currency: string;
-  pay_amount: number;
-  pay_currency: string;
-  order_id: string;
-  order_description: string;
-  expiry_time: number;
-}
+type RouteParams = {
+  CryptoPayment: {
+    subscriptionTier?: SubscriptionTier;
+    facilitatorId?: string;
+    supportType?: 'tip' | 'monthly' | 'event';
+    amount?: number;
+  };
+};
 
 export const CryptoPaymentScreen: React.FC = () => {
   const { state } = useApp();
+  const route = useRoute<RouteProp<RouteParams, 'CryptoPayment'>>();
+  const navigation = useNavigation();
   const [selectedCrypto, setSelectedCrypto] = useState<CryptoCurrency>('btc');
   const [paymentData, setPaymentData] = useState<PaymentData | null>(null);
   const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('waiting');
   const [isLoading, setIsLoading] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState(1800); // 30 minutes in seconds
+  const [estimatedAmount, setEstimatedAmount] = useState<number | null>(null);
 
-  const cryptoOptions = [
-    { id: 'btc' as CryptoCurrency, name: 'Bitcoin', symbol: 'BTC', icon: '₿', color: '#f7931a' },
-    { id: 'eth' as CryptoCurrency, name: 'Ethereum', symbol: 'ETH', icon: 'Ξ', color: '#627eea' },
-    { id: 'usdc' as CryptoCurrency, name: 'USD Coin', symbol: 'USDC', icon: '$', color: '#2775ca' },
-    { id: 'usdt' as CryptoCurrency, name: 'Tether', symbol: 'USDT', icon: '₮', color: '#26a17b' },
-    { id: 'bnb' as CryptoCurrency, name: 'BNB', symbol: 'BNB', icon: 'B', color: '#f3ba2f' },
-    { id: 'sol' as CryptoCurrency, name: 'Solana', symbol: 'SOL', icon: 'S', color: '#14f195' },
-  ];
+  // Get payment parameters from navigation
+  const { subscriptionTier, facilitatorId, supportType, amount } = route.params || {};
 
-  // Mock payment data - would come from NOWPayments API
+  const cryptoOptions = Object.entries(CRYPTO_CONFIGS).map(([id, config]) => ({
+    id: id as CryptoCurrency,
+    ...config,
+  }));
+
+  // Create payment on mount
   useEffect(() => {
     if (!paymentData) {
       createPayment();
@@ -72,93 +76,124 @@ export const CryptoPaymentScreen: React.FC = () => {
   // Poll payment status
   useEffect(() => {
     if (paymentData && (paymentStatus === 'waiting' || paymentStatus === 'confirming')) {
-      const pollInterval = setInterval(() => {
-        checkPaymentStatus();
-      }, 5000); // Check every 5 seconds
+      nowPaymentsService.startPaymentStatusPolling(
+        paymentData.payment_id,
+        (updatedPayment) => {
+          setPaymentStatus(updatedPayment.payment_status);
+          
+          // Handle successful payment
+          if (updatedPayment.payment_status === 'finished' || 
+              updatedPayment.payment_status === 'confirmed') {
+            handlePaymentSuccess();
+          }
+        },
+        5000 // Poll every 5 seconds
+      );
       
-      return () => clearInterval(pollInterval);
+      return () => {
+        nowPaymentsService.stopPaymentStatusPolling();
+      };
     }
   }, [paymentData, paymentStatus]);
 
   const createPayment = async () => {
     setIsLoading(true);
     try {
-      // TODO: Replace with actual NOWPayments API call
-      // const response = await fetch('https://api.nowpayments.io/v1/payment', {
-      //   method: 'POST',
-      //   headers: {
-      //     'x-api-key': 'YOUR_API_KEY',
-      //     'Content-Type': 'application/json',
-      //   },
-      //   body: JSON.stringify({
-      //     price_amount: 19.99,
-      //     price_currency: 'usd',
-      //     pay_currency: selectedCrypto,
-      //     order_id: `danz_${Date.now()}`,
-      //     order_description: 'DANZ Subscription',
-      //   }),
-      // });
-      // const data = await response.json();
+      let payment: PaymentData;
       
-      // Mock response for UI development
-      const mockData: PaymentData = {
-        payment_id: 'pay_' + Date.now(),
-        payment_status: 'waiting',
-        pay_address: '1A1zP1eP5QGefi2DMPTfTL5SLmv7DivfNa',
-        price_amount: 19.99,
-        price_currency: 'usd',
-        pay_amount: 0.00045,
-        pay_currency: selectedCrypto,
-        order_id: 'danz_' + Date.now(),
-        order_description: 'DANZ Groover Subscription',
-        expiry_time: Date.now() + 1800000, // 30 minutes from now
-      };
+      // Create payment based on type
+      if (subscriptionTier && subscriptionTier !== 'free') {
+        // Subscription payment
+        payment = await nowPaymentsService.createSubscriptionPayment(
+          subscriptionTier,
+          selectedCrypto,
+          state.user?.id || '',
+          state.user?.email
+        );
+      } else if (facilitatorId && amount) {
+        // Facilitator support payment
+        payment = await nowPaymentsService.createFacilitatorPayment(
+          amount,
+          selectedCrypto,
+          facilitatorId,
+          supportType || 'tip',
+          state.user?.id || '',
+          state.user?.email
+        );
+      } else {
+        throw new Error('Invalid payment parameters');
+      }
       
-      setPaymentData(mockData);
-    } catch (error) {
+      setPaymentData(payment);
+      setPaymentStatus(payment.payment_status);
+      
+      // Calculate expiry time if not provided
+      if (!payment.expiry_time) {
+        setTimeRemaining(1800); // Default 30 minutes
+      } else {
+        const remaining = Math.floor((payment.expiry_time - Date.now()) / 1000);
+        setTimeRemaining(Math.max(0, remaining));
+      }
+    } catch (error: any) {
       console.error('Payment creation error:', error);
-      Alert.alert('Error', 'Failed to create payment. Please try again.');
+      Alert.alert(
+        'Payment Error',
+        error.response?.data?.message || 'Failed to create payment. Please try again.',
+        [
+          { text: 'Cancel', onPress: () => navigation.goBack() },
+          { text: 'Retry', onPress: () => createPayment() }
+        ]
+      );
     } finally {
       setIsLoading(false);
     }
   };
 
-  const checkPaymentStatus = async () => {
-    if (!paymentData) return;
-    
-    try {
-      // TODO: Replace with actual NOWPayments API call
-      // const response = await fetch(`https://api.nowpayments.io/v1/payment/${paymentData.payment_id}`, {
-      //   headers: {
-      //     'x-api-key': 'YOUR_API_KEY',
-      //   },
-      // });
-      // const data = await response.json();
+  // Get estimated crypto amount when currency changes
+  useEffect(() => {
+    const getEstimate = async () => {
+      if (!amount && !subscriptionTier) return;
       
-      // Mock status update for demo
-      const random = Math.random();
-      if (random > 0.95) {
-        setPaymentStatus('confirmed');
-        handlePaymentSuccess();
-      } else if (random > 0.9) {
-        setPaymentStatus('confirming');
+      try {
+        const priceAmount = amount || (subscriptionTier ? 
+          { mover: 9.99, groover: 19.99, legend: 49.99 }[subscriptionTier] : 0);
+        
+        if (priceAmount) {
+          const estimate = await nowPaymentsService.getEstimatedPrice(
+            priceAmount,
+            'usd',
+            selectedCrypto
+          );
+          setEstimatedAmount(parseFloat(estimate.estimated_amount));
+        }
+      } catch (error) {
+        console.error('Error getting estimate:', error);
       }
-    } catch (error) {
-      console.error('Status check error:', error);
-    }
-  };
+    };
+    
+    getEstimate();
+  }, [selectedCrypto, amount, subscriptionTier]);
 
   const handlePaymentSuccess = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    
+    const successMessage = subscriptionTier ? 
+      `Your ${subscriptionTier} subscription has been activated!` :
+      'Your payment has been processed successfully!';
+    
     Alert.alert(
       '🎉 Payment Successful!',
-      'Your subscription has been activated. Welcome to the DANZ family!',
+      successMessage,
       [
         { 
           text: 'OK', 
           onPress: () => {
-            // Navigate back to profile or subscription screen
-            console.log('Navigate to success screen');
+            // Navigate back based on payment type
+            if (subscriptionTier) {
+              navigation.navigate('Profile' as never);
+            } else {
+              navigation.goBack();
+            }
           }
         }
       ]

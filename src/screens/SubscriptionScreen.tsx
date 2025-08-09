@@ -13,12 +13,14 @@ import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-ico
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
 import { designSystem } from '../styles/designSystem';
+import { useNavigation } from '@react-navigation/native';
 
 type SubscriptionTier = 'free' | 'mover' | 'groover' | 'legend';
 type PaymentMethod = 'card' | 'crypto';
 
 export const SubscriptionScreen: React.FC = () => {
   const { state, updateUser } = useApp();
+  const navigation = useNavigation();
   const [selectedTier, setSelectedTier] = useState<SubscriptionTier>(
     state.user?.subscription_tier || 'free'
   );
@@ -134,6 +136,12 @@ export const SubscriptionScreen: React.FC = () => {
       return;
     }
 
+    // Check if user is already on this tier
+    if (state.user?.subscription_tier === selectedTier) {
+      Alert.alert('Current Plan', `You're already on the ${selectedTier} plan!`);
+      return;
+    }
+
     // Navigate to payment flow
     Alert.alert(
       'Subscribe to ' + tiers.find(t => t.id === selectedTier)?.name,
@@ -143,8 +151,15 @@ export const SubscriptionScreen: React.FC = () => {
         { 
           text: 'Continue', 
           onPress: () => {
-            // TODO: Navigate to PaymentScreen with selectedTier and paymentMethod
-            console.log('Navigate to payment:', { selectedTier, paymentMethod });
+            if (paymentMethod === 'crypto') {
+              // Navigate to crypto payment screen
+              navigation.navigate('CryptoPayment' as never, {
+                subscriptionTier: selectedTier
+              } as never);
+            } else {
+              // TODO: Implement card payment flow
+              Alert.alert('Coming Soon', 'Card payments will be available soon!');
+            }
           }
         },
       ]
