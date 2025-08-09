@@ -20,6 +20,9 @@ import { FeedScreen } from './src/screens/FeedScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { CreateEventScreen } from './src/screens/CreateEventScreen';
 import { EventDetailsModal } from './src/screens/EventDetailsModal';
+import { SubscriptionScreen } from './src/screens/SubscriptionScreen';
+import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen';
+import { CryptoPaymentScreen } from './src/screens/CryptoPaymentScreen';
 import { designSystem } from './src/styles/designSystem';
 
 const Tab = createBottomTabNavigator();
@@ -127,6 +130,30 @@ function MainApp() {
       <Stack.Screen 
         name="EventDetails" 
         component={EventDetailsModal}
+        options={{
+          presentation: 'modal',
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen 
+        name="Subscription" 
+        component={SubscriptionScreen}
+        options={{
+          presentation: 'modal',
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen 
+        name="FacilitatorSupport" 
+        component={FacilitatorSupportScreen}
+        options={{
+          presentation: 'modal',
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen 
+        name="CryptoPayment" 
+        component={CryptoPaymentScreen}
         options={{
           presentation: 'modal',
           gestureEnabled: true,

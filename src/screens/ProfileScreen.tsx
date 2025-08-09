@@ -15,9 +15,11 @@ import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-ico
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
 import { designSystem } from '../styles/designSystem';
+import { useNavigation } from '@react-navigation/native';
 
 export const ProfileScreen: React.FC = () => {
   const { state, updateProfile, logout } = useApp();
+  const navigation = useNavigation();
   const [selectedTab, setSelectedTab] = useState<'overview' | 'events' | 'rewards' | 'settings'>('overview');
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [editForm, setEditForm] = useState({
@@ -25,6 +27,17 @@ export const ProfileScreen: React.FC = () => {
     bio: state.user?.bio || '',
     city: state.user?.city || '',
   });
+
+  const getSubscriptionInfo = () => {
+    const tier = state.user?.subscription_tier || 'free';
+    const tiers = {
+      free: { name: 'Free', icon: '🌱', color: '#94a3b8' },
+      mover: { name: 'Mover', icon: '💃', color: designSystem.colors.accent },
+      groover: { name: 'Groover', icon: '🔥', color: designSystem.colors.primary },
+      legend: { name: 'Legend', icon: '👑', color: '#ffd700' },
+    };
+    return tiers[tier] || tiers.free;
+  };
 
   const getUserLevel = (xp: number) => {
     if (xp >= 10000) return { level: 'Legend', next: 'Max Level', progress: 100, color: designSystem.colors.primary };
@@ -143,6 +156,40 @@ export const ProfileScreen: React.FC = () => {
       </View>
     </View>
   );
+
+  const renderSubscriptionSection = () => {
+    const subscriptionInfo = getSubscriptionInfo();
+    return (
+      <TouchableOpacity 
+        style={styles.subscriptionSection}
+        onPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          navigation.navigate('Subscription' as never);
+        }}
+      >
+        <LinearGradient
+          colors={[subscriptionInfo.color + '20', subscriptionInfo.color + '10']}
+          style={styles.subscriptionGradient}
+        >
+          <View style={styles.subscriptionContent}>
+            <View style={styles.subscriptionLeft}>
+              <Text style={styles.subscriptionIcon}>{subscriptionInfo.icon}</Text>
+              <View>
+                <Text style={styles.subscriptionTier}>{subscriptionInfo.name} Member</Text>
+                <Text style={styles.subscriptionSubtext}>
+                  {subscriptionInfo.name === 'Free' ? 'Upgrade for more benefits' : 'Active subscription'}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.subscriptionRight}>
+              <Text style={styles.manageText}>Manage</Text>
+              <Ionicons name="chevron-forward" size={16} color={designSystem.colors.primary} />
+            </View>
+          </View>
+        </LinearGradient>
+      </TouchableOpacity>
+    );
+  };
 
   const renderTabNavigation = () => (
     <View style={styles.tabNavigation}>
@@ -296,6 +343,17 @@ export const ProfileScreen: React.FC = () => {
           <Text style={styles.settingsItemText}>Edit Profile</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
         </TouchableOpacity>
+        <TouchableOpacity 
+          style={styles.settingsItem}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            navigation.navigate('Subscription' as never);
+          }}
+        >
+          <Ionicons name="card-outline" size={20} color={designSystem.colors.text} />
+          <Text style={styles.settingsItemText}>Subscription & Billing</Text>
+          <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
+        </TouchableOpacity>
         <TouchableOpacity style={styles.settingsItem}>
           <Ionicons name="wallet-outline" size={20} color={designSystem.colors.text} />
           <Text style={styles.settingsItemText}>Wallet Settings</Text>
@@ -401,6 +459,7 @@ export const ProfileScreen: React.FC = () => {
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {renderProfileHeader()}
         {renderQuickStats()}
+        {renderSubscriptionSection()}
         {renderTabNavigation()}
         
         {selectedTab === 'overview' && renderOverview()}
@@ -553,6 +612,51 @@ const styles = StyleSheet.create({
   statLabel: {
     fontSize: 12,
     color: designSystem.colors.textSecondary,
+  },
+  subscriptionSection: {
+    marginHorizontal: 24,
+    marginBottom: 24,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  subscriptionGradient: {
+    padding: 2,
+  },
+  subscriptionContent: {
+    backgroundColor: designSystem.colors.background,
+    borderRadius: 14,
+    padding: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  subscriptionLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  subscriptionIcon: {
+    fontSize: 32,
+  },
+  subscriptionTier: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: designSystem.colors.text,
+  },
+  subscriptionSubtext: {
+    fontSize: 12,
+    color: designSystem.colors.textSecondary,
+    marginTop: 2,
+  },
+  subscriptionRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+  },
+  manageText: {
+    fontSize: 14,
+    color: designSystem.colors.primary,
+    fontWeight: '500',
   },
   tabNavigation: {
     flexDirection: 'row',
