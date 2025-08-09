@@ -1,25 +1,34 @@
-import React, { useEffect } from 'react';
+import React from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { View, Text, StyleSheet, TouchableOpacity, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { createStackNavigator } from '@react-navigation/stack';
+import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 
-// Context Provider
+// Context Providers
 import { AppProvider, useApp } from './src/contexts/AppContext';
 
-// Import the new screens
-import { DashboardResponsive } from './src/screens/DashboardResponsive';
-import { MovementTrackingScreen } from './src/screens/MovementTrackingScreen';
-import { EventsScreen } from './src/screens/EventsScreen';
-import { WaitlistScreen } from './src/screens/WaitlistScreen';
+// Import screens
 import { AuthScreen } from './src/screens/AuthScreen';
+import { OnboardingScreen } from './src/screens/OnboardingScreen';
+import { DashboardScreen } from './src/screens/DashboardScreen';
+import { ExploreScreen } from './src/screens/ExploreScreen';
+import { MapScreen } from './src/screens/MapScreen';
+import { FeedScreen } from './src/screens/FeedScreen';
+import { ProfileScreen } from './src/screens/ProfileScreen';
+import { CreateEventScreen } from './src/screens/CreateEventScreen';
+import { EventDetailsModal } from './src/screens/EventDetailsModal';
 import { designSystem } from './src/styles/designSystem';
 
 const Tab = createBottomTabNavigator();
+const Stack = createStackNavigator();
 
-function MainApp() {
+function MainTabs() {
+  const { state } = useApp();
+  const userRole = state.user?.role;
+
   return (
     <Tab.Navigator
       screenOptions={{
@@ -42,8 +51,8 @@ function MainApp() {
       }}
     >
       <Tab.Screen
-        name="Dashboard"
-        component={DashboardResponsive}
+        name="Home"
+        component={DashboardScreen}
         options={{
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="home" size={size} color={color} />
@@ -51,33 +60,79 @@ function MainApp() {
         }}
       />
       <Tab.Screen
-        name="Dance"
-        component={MovementTrackingScreen}
+        name="Explore"
+        component={ExploreScreen}
         options={{
           tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="run-fast" size={size} color={color} />
+            <Ionicons name="search" size={size} color={color} />
           ),
+          tabBarLabel: '🔥 Explore',
         }}
       />
       <Tab.Screen
-        name="Events"
-        component={EventsScreen}
+        name="Map"
+        component={MapScreen}
         options={{
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="calendar" size={size} color={color} />
+            <Ionicons name="location" size={size} color={color} />
           ),
+          tabBarLabel: '📍 Map',
+        }}
+      />
+      <Tab.Screen
+        name="Feed"
+        component={FeedScreen}
+        options={{
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons name="heart" size={size} color={color} />
+          ),
+          tabBarLabel: '💬 Feed',
         }}
       />
       <Tab.Screen
         name="Profile"
-        component={WaitlistScreen}
+        component={ProfileScreen}
         options={{
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person" size={size} color={color} />
           ),
+          tabBarLabel: '💼 My DANZ',
         }}
       />
+      {userRole === 'facilitator' && (
+        <Tab.Screen
+          name="Create"
+          component={CreateEventScreen}
+          options={{
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="add-circle" size={size} color={color} />
+            ),
+            tabBarLabel: '➕ Create',
+          }}
+        />
+      )}
     </Tab.Navigator>
+  );
+}
+
+function MainApp() {
+  return (
+    <Stack.Navigator
+      screenOptions={{
+        headerShown: false,
+        presentation: 'modal',
+      }}
+    >
+      <Stack.Screen name="MainTabs" component={MainTabs} />
+      <Stack.Screen 
+        name="EventDetails" 
+        component={EventDetailsModal}
+        options={{
+          presentation: 'modal',
+          gestureEnabled: true,
+        }}
+      />
+    </Stack.Navigator>
   );
 }
 
@@ -86,14 +141,14 @@ function AppContent() {
   const [showSplash, setShowSplash] = React.useState(true);
 
   React.useEffect(() => {
-    const timer = setTimeout(() => setShowSplash(false), 2000);
+    const timer = setTimeout(() => setShowSplash(false), 2500);
     return () => clearTimeout(timer);
   }, []);
 
   // Show splash screen
   if (showSplash) {
     return (
-      <LinearGradient colors={['#1a1a2e', '#0f0f1e']} style={styles.container}>
+      <LinearGradient colors={['#0A0A0F', '#16161F']} style={styles.container}>
         <StatusBar style="light" />
         <View style={styles.loading}>
           <View style={styles.logo}>
@@ -101,35 +156,38 @@ function AppContent() {
             <Text style={styles.danz}>DANZ</Text>
           </View>
           <Text style={styles.tagline}>Move. Connect. Earn.</Text>
+          <View style={styles.pulseDot} />
         </View>
       </LinearGradient>
     );
   }
 
   // Show loading state
-  if (state.isLoading && !state.isAuthenticated) {
+  if (state.isLoading) {
     return (
-      <LinearGradient colors={['#1a1a2e', '#0f0f1e']} style={styles.container}>
+      <LinearGradient colors={['#0A0A0F', '#16161F']} style={styles.container}>
         <StatusBar style="light" />
         <View style={styles.loading}>
           <ActivityIndicator size="large" color={designSystem.colors.primary} />
-          <Text style={styles.loadingText}>Loading...</Text>
+          <Text style={styles.loadingText}>Loading your dance journey...</Text>
         </View>
       </LinearGradient>
     );
   }
 
-  // Show main app if authenticated
-  if (state.isAuthenticated) {
-    return (
-      <NavigationContainer>
+  return (
+    <NavigationContainer>
+      <StatusBar style="light" />
+      {!state.isAuthenticated ? (
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Auth" component={AuthScreen} />
+          <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+        </Stack.Navigator>
+      ) : (
         <MainApp />
-      </NavigationContainer>
-    );
-  }
-
-  // Show auth screen if not authenticated
-  return <AuthScreen />;
+      )}
+    </NavigationContainer>
+  );
 }
 
 export default function App() {
@@ -150,80 +208,53 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logo: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
-    backgroundColor: '#16213e',
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    backgroundColor: 'rgba(255, 110, 199, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
-    borderWidth: 2,
-    borderColor: '#ff6ec7',
-    marginBottom: 20,
+    borderWidth: 3,
+    borderColor: designSystem.colors.primary,
+    marginBottom: 32,
+    shadowColor: designSystem.colors.primary,
+    shadowOffset: {
+      width: 0,
+      height: 0,
+    },
+    shadowOpacity: 0.5,
+    shadowRadius: 20,
+    elevation: 20,
   },
   dollar: {
-    fontSize: 24,
-    color: '#ff6ec7',
+    fontSize: 32,
+    color: designSystem.colors.primary,
     fontWeight: 'bold',
   },
   danz: {
-    fontSize: 28,
+    fontSize: 36,
     color: '#ffffff',
     fontWeight: 'bold',
-    letterSpacing: 2,
+    letterSpacing: 3,
   },
   tagline: {
-    fontSize: 18,
+    fontSize: 22,
     color: '#94a3b8',
-    marginTop: 20,
+    marginTop: 24,
+    fontWeight: '500',
+  },
+  pulseDot: {
+    width: 12,
+    height: 12,
+    borderRadius: 6,
+    backgroundColor: designSystem.colors.primary,
+    marginTop: 32,
+    opacity: 0.8,
   },
   loadingText: {
     fontSize: 16,
     color: '#94a3b8',
     marginTop: 20,
-  },
-  content: {
-    flex: 1,
-    padding: 24,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  title: {
-    fontSize: 32,
-    color: '#ffffff',
-    fontWeight: 'bold',
-    marginBottom: 8,
-  },
-  subtitle: {
-    fontSize: 16,
-    color: '#94a3b8',
-    textAlign: 'center',
-    marginBottom: 40,
-  },
-  button: {
-    width: '100%',
-    marginBottom: 30,
-  },
-  buttonGradient: {
-    paddingVertical: 16,
-    borderRadius: 999,
-    alignItems: 'center',
-  },
-  buttonText: {
-    fontSize: 18,
-    color: '#ffffff',
-    fontWeight: 'bold',
-  },
-  stats: {
-    alignItems: 'center',
-  },
-  statNumber: {
-    fontSize: 24,
-    color: '#ff6ec7',
-    fontWeight: 'bold',
-  },
-  statLabel: {
-    fontSize: 12,
-    color: '#94a3b8',
-    marginTop: 4,
+    fontWeight: '400',
   },
 });

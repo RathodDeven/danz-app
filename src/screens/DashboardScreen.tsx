@@ -1,315 +1,297 @@
-// Beautiful Dashboard Screen with Movement Tracking
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
-  ScrollView,
   StyleSheet,
+  ScrollView,
   TouchableOpacity,
   Dimensions,
-  Animated,
-  RefreshControl,
-  StatusBar,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useApp } from '../contexts/AppContext';
 import { designSystem } from '../styles/designSystem';
-import { GlassCard, GradientButton, FloatingActionButton } from '../components/ui/AnimatedComponents';
 
-const { width, height } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window');
+const cardWidth = screenWidth - 48;
 
-export const DashboardScreen = () => {
-  const [refreshing, setRefreshing] = useState(false);
-  const [danzBalance, setDanzBalance] = useState(1247.89);
-  const [todayEarnings, setTodayEarnings] = useState(23.5);
-  const [weeklyProgress, setWeeklyProgress] = useState(65);
-  const [activeMinutes, setActiveMinutes] = useState(47);
-  
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const headerOpacity = useRef(new Animated.Value(0)).current;
-  const pulseAnim = useRef(new Animated.Value(1)).current;
+export const DashboardScreen: React.FC = () => {
+  const { state, startDancing, joinChallenge } = useApp();
+  const [currentTime, setCurrentTime] = useState(new Date());
 
   useEffect(() => {
-    // Pulse animation for live indicator
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1.2,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
+    const timer = setInterval(() => {
+      setCurrentTime(new Date());
+    }, 1000);
+    return () => clearInterval(timer);
   }, []);
 
-  const onRefresh = React.useCallback(() => {
-    setRefreshing(true);
-    setTimeout(() => {
-      setRefreshing(false);
-      setDanzBalance(prev => prev + Math.random() * 10);
-      setTodayEarnings(prev => prev + Math.random() * 5);
-    }, 2000);
-  }, []);
+  const renderHeader = () => (
+    <View style={styles.header}>
+      <View>
+        <Text style={styles.greeting}>
+          {currentTime.getHours() < 12 ? 'Good Morning' : 
+           currentTime.getHours() < 18 ? 'Good Afternoon' : 'Good Evening'}
+        </Text>
+        <Text style={styles.userName}>{state.user?.name || 'Dancer'} ✨</Text>
+      </View>
+      <TouchableOpacity style={styles.profileButton}>
+        <View style={styles.profileAvatar}>
+          <Text style={styles.profileInitial}>
+            {state.user?.name?.charAt(0).toUpperCase() || 'D'}
+          </Text>
+        </View>
+      </TouchableOpacity>
+    </View>
+  );
 
-  const headerTranslateY = scrollY.interpolate({
-    inputRange: [0, 100],
-    outputRange: [0, -50],
-    extrapolate: 'clamp',
-  });
-
-  return (
-    <View style={styles.container}>
-      <StatusBar barStyle="light-content" />
-      
-      {/* Animated Background */}
+  const renderBalanceCard = () => (
+    <TouchableOpacity style={styles.balanceCard}>
       <LinearGradient
-        colors={designSystem.colors.gradients.dark}
-        style={StyleSheet.absoluteFillObject}
-      />
-      
-      {/* Animated Header */}
-      <Animated.View
-        style={[
-          styles.header,
-          {
-            transform: [{ translateY: headerTranslateY }],
-          },
-        ]}
+        colors={['rgba(255, 110, 199, 0.2)', 'rgba(185, 103, 255, 0.2)']}
+        style={styles.balanceGradient}
       >
-        <BlurView intensity={20} style={styles.headerBlur}>
-          <View style={styles.headerContent}>
-            <View style={styles.headerLeft}>
-              <TouchableOpacity style={styles.profileButton}>
-                <LinearGradient
-                  colors={designSystem.colors.gradients.primary}
-                  style={styles.profileGradient}
-                >
-                  <Text style={styles.profileInitial}>A</Text>
-                </LinearGradient>
-              </TouchableOpacity>
-              <View style={styles.headerTextContainer}>
-                <Text style={styles.greeting}>Good evening</Text>
-                <Text style={styles.userName}>Alex</Text>
+        <BlurView intensity={20} style={styles.balanceContent}>
+          <View style={styles.balanceHeader}>
+            <Text style={styles.balanceTitle}>Your $DANZ</Text>
+            <View style={[styles.liveIndicator, { opacity: state.currentSession ? 1 : 0.5 }]}>
+              <View style={styles.liveDot} />
+              <Text style={styles.liveText}>
+                {state.currentSession ? 'EARNING' : 'IDLE'}
+              </Text>
+            </View>
+          </View>
+          
+          <View style={styles.balanceRow}>
+            <View>
+              <Text style={styles.balanceAmount}>
+                ${state.wallet.balance.toLocaleString()}
+              </Text>
+              <Text style={styles.balanceLabel}>Total Balance</Text>
+            </View>
+            <View style={styles.balanceStats}>
+              <View style={styles.statItem}>
+                <Text style={styles.statValue}>+{state.wallet.todayEarnings}</Text>
+                <Text style={styles.statLabel}>Today</Text>
+              </View>
+              <View style={styles.statItem}>
+                <Text style={styles.statValue}>{state.wallet.streak} 🔥</Text>
+                <Text style={styles.statLabel}>Streak</Text>
               </View>
             </View>
-            <TouchableOpacity style={styles.notificationButton}>
-              <Ionicons name="notifications-outline" size={24} color={designSystem.colors.text} />
-              <View style={styles.notificationBadge}>
-                <Text style={styles.badgeText}>3</Text>
-              </View>
-            </TouchableOpacity>
           </View>
         </BlurView>
-      </Animated.View>
+      </LinearGradient>
+    </TouchableOpacity>
+  );
 
-      <Animated.ScrollView
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: true }
-        )}
-        scrollEventThrottle={16}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={designSystem.colors.primary}
-          />
-        }
-      >
-        {/* Balance Card */}
-        <GlassCard style={styles.balanceCard} gradient>
-          <View style={styles.balanceHeader}>
-            <Text style={styles.balanceLabel}>Total Balance</Text>
-            <Animated.View
-              style={[
-                styles.liveIndicator,
-                { transform: [{ scale: pulseAnim }] },
-              ]}
-            >
-              <View style={styles.liveDot} />
-              <Text style={styles.liveText}>LIVE</Text>
-            </Animated.View>
-          </View>
-          
-          <View style={styles.balanceAmount}>
-            <Text style={styles.currencySymbol}>$DANZ</Text>
-            <Text style={styles.balanceValue}>{danzBalance.toFixed(2)}</Text>
-          </View>
-          
-          <View style={styles.balanceStats}>
-            <View style={styles.statItem}>
-              <Ionicons name="trending-up" size={16} color={designSystem.colors.success} />
-              <Text style={styles.statValue}>+{todayEarnings.toFixed(2)}</Text>
-              <Text style={styles.statLabel}>Today</Text>
-            </View>
-            <View style={styles.statDivider} />
-            <View style={styles.statItem}>
-              <MaterialCommunityIcons name="fire" size={16} color={designSystem.colors.accentYellow} />
-              <Text style={styles.statValue}>7</Text>
-              <Text style={styles.statLabel}>Day Streak</Text>
-            </View>
-          </View>
-        </GlassCard>
-
-        {/* Quick Actions */}
-        <View style={styles.quickActions}>
-          <TouchableOpacity style={styles.actionButton}>
-            <LinearGradient
-              colors={designSystem.colors.gradients.primary}
-              style={styles.actionGradient}
-            >
-              <MaterialCommunityIcons name="dance" size={28} color={designSystem.colors.text} />
-              <Text style={styles.actionText}>Start Dancing</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-          
-          <TouchableOpacity style={styles.actionButton}>
-            <LinearGradient
-              colors={designSystem.colors.gradients.secondary}
-              style={styles.actionGradient}
-            >
-              <MaterialCommunityIcons name="calendar-star" size={28} color={designSystem.colors.text} />
-              <Text style={styles.actionText}>Join Event</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
-
-        {/* Today's Activity */}
-        <GlassCard style={styles.activityCard}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Today's Activity</Text>
-            <TouchableOpacity>
-              <Text style={styles.seeAll}>See All</Text>
-            </TouchableOpacity>
-          </View>
-          
-          <View style={styles.activityGrid}>
-            <View style={styles.activityItem}>
-              <View style={styles.activityIcon}>
-                <FontAwesome5 name="walking" size={20} color={designSystem.colors.primary} />
-              </View>
-              <Text style={styles.activityValue}>{activeMinutes}</Text>
-              <Text style={styles.activityLabel}>Active Minutes</Text>
-            </View>
-            
-            <View style={styles.activityItem}>
-              <View style={styles.activityIcon}>
-                <MaterialCommunityIcons name="music-note" size={20} color={designSystem.colors.secondary} />
-              </View>
-              <Text style={styles.activityValue}>12</Text>
-              <Text style={styles.activityLabel}>Songs Danced</Text>
-            </View>
-            
-            <View style={styles.activityItem}>
-              <View style={styles.activityIcon}>
-                <Ionicons name="people" size={20} color={designSystem.colors.accent} />
-              </View>
-              <Text style={styles.activityValue}>3</Text>
-              <Text style={styles.activityLabel}>Flow Syncs</Text>
-            </View>
-          </View>
-          
-          {/* Progress Bar */}
-          <View style={styles.progressContainer}>
-            <View style={styles.progressHeader}>
-              <Text style={styles.progressLabel}>Weekly Goal</Text>
-              <Text style={styles.progressValue}>{weeklyProgress}%</Text>
-            </View>
-            <View style={styles.progressBar}>
-              <LinearGradient
-                colors={designSystem.colors.gradients.primary}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={[styles.progressFill, { width: `${weeklyProgress}%` }]}
-              />
-            </View>
-          </View>
-        </GlassCard>
-
-        {/* Trending Challenges */}
-        <View style={styles.section}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Trending Challenges</Text>
-            <TouchableOpacity>
-              <Text style={styles.seeAll}>View All</Text>
-            </TouchableOpacity>
-          </View>
-          
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.challengesScroll}
+  const renderQuickActions = () => (
+    <View style={styles.quickActionsContainer}>
+      <Text style={styles.sectionTitle}>Quick Actions</Text>
+      <View style={styles.quickActionsRow}>
+        <TouchableOpacity 
+          style={[styles.quickActionButton, styles.primaryAction]}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            startDancing();
+          }}
+        >
+          <LinearGradient
+            colors={[designSystem.colors.primary, designSystem.colors.secondary]}
+            style={styles.quickActionGradient}
           >
-            {[
-              { title: 'Salsa Saturday', reward: 50, participants: 234, color: designSystem.colors.gradients.fire },
-              { title: 'TikTok Dance', reward: 100, participants: 1.2, color: designSystem.colors.gradients.secondary },
-              { title: 'Yoga Flow', reward: 30, participants: 89, color: designSystem.colors.gradients.success },
-            ].map((challenge, index) => (
-              <TouchableOpacity key={index} style={styles.challengeCard}>
-                <LinearGradient
-                  colors={challenge.color}
-                  style={styles.challengeGradient}
-                >
-                  <Text style={styles.challengeTitle}>{challenge.title}</Text>
-                  <View style={styles.challengeInfo}>
-                    <View style={styles.challengeStat}>
-                      <MaterialCommunityIcons name="trophy" size={16} color={designSystem.colors.text} />
-                      <Text style={styles.challengeValue}>{challenge.reward} $DANZ</Text>
-                    </View>
-                    <View style={styles.challengeStat}>
-                      <Ionicons name="people" size={16} color={designSystem.colors.text} />
-                      <Text style={styles.challengeValue}>
-                        {challenge.participants >= 1000 ? `${(challenge.participants / 1000).toFixed(1)}K` : challenge.participants}
-                      </Text>
-                    </View>
-                  </View>
-                </LinearGradient>
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
-        </View>
-
-        {/* Leaderboard Preview */}
-        <GlassCard style={styles.leaderboardCard}>
-          <View style={styles.sectionHeader}>
-            <Text style={styles.sectionTitle}>Top Movers</Text>
-            <TouchableOpacity>
-              <Text style={styles.seeAll}>Full Leaderboard</Text>
-            </TouchableOpacity>
-          </View>
-          
-          {[
-            { rank: 1, name: 'Sarah M.', score: 892, avatar: '🔥' },
-            { rank: 2, name: 'Mike D.', score: 847, avatar: '⚡' },
-            { rank: 3, name: 'Luna K.', score: 795, avatar: '💫' },
-          ].map((user) => (
-            <View key={user.rank} style={styles.leaderboardItem}>
-              <View style={styles.leaderboardLeft}>
-                <Text style={styles.leaderboardRank}>#{user.rank}</Text>
-                <Text style={styles.leaderboardAvatar}>{user.avatar}</Text>
-                <Text style={styles.leaderboardName}>{user.name}</Text>
-              </View>
-              <Text style={styles.leaderboardScore}>{user.score} pts</Text>
-            </View>
-          ))}
-        </GlassCard>
-      </Animated.ScrollView>
-
-      {/* Floating Action Button */}
-      <FloatingActionButton
-        icon={<MaterialCommunityIcons name="dance" size={28} color={designSystem.colors.text} />}
-        onPress={() => console.log('Start dancing!')}
-        style={styles.fab}
-      />
+            <MaterialCommunityIcons name="music-note" size={24} color="white" />
+            <Text style={styles.quickActionText}>Start Dancing</Text>
+          </LinearGradient>
+        </TouchableOpacity>
+        
+        <TouchableOpacity style={[styles.quickActionButton, styles.secondaryAction]}>
+          <Ionicons name="calendar" size={24} color={designSystem.colors.primary} />
+          <Text style={styles.quickActionTextSecondary}>Join Event</Text>
+        </TouchableOpacity>
+      </View>
     </View>
+  );
+
+  const renderTodayStats = () => (
+    <View style={styles.statsContainer}>
+      <Text style={styles.sectionTitle}>Today's Activity</Text>
+      <View style={styles.statsGrid}>
+        <View style={styles.statCard}>
+          <View style={styles.statIcon}>
+            <MaterialCommunityIcons name="timer" size={24} color={designSystem.colors.accent} />
+          </View>
+          <Text style={styles.statNumber}>
+            {Math.floor(state.totalActiveMinutes / 60)}h {Math.floor(state.totalActiveMinutes % 60)}m
+          </Text>
+          <Text style={styles.statLabel}>Active Time</Text>
+        </View>
+        
+        <View style={styles.statCard}>
+          <View style={styles.statIcon}>
+            <MaterialCommunityIcons name="fire" size={24} color={designSystem.colors.success} />
+          </View>
+          <Text style={styles.statNumber}>
+            {(state.totalActiveMinutes * 8.5).toFixed(0)}
+          </Text>
+          <Text style={styles.statLabel}>Calories</Text>
+        </View>
+        
+        <View style={styles.statCard}>
+          <View style={styles.statIcon}>
+            <FontAwesome5 name="medal" size={24} color={designSystem.colors.primary} />
+          </View>
+          <Text style={styles.statNumber}>{state.wallet.todayEarnings}</Text>
+          <Text style={styles.statLabel}>$DANZ Earned</Text>
+        </View>
+      </View>
+    </View>
+  );
+
+  const renderTrendingChallenges = () => (
+    <View style={styles.challengesContainer}>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Trending Challenges 🔥</Text>
+        <TouchableOpacity>
+          <Text style={styles.seeAllText}>See All</Text>
+        </TouchableOpacity>
+      </View>
+      
+      <ScrollView 
+        horizontal 
+        showsHorizontalScrollIndicator={false}
+        style={styles.challengesScroll}
+      >
+        {state.challenges.map((challenge) => (
+          <TouchableOpacity 
+            key={challenge.id} 
+            style={styles.challengeCard}
+            onPress={() => {
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              joinChallenge(challenge.id);
+            }}
+          >
+            <View style={styles.challengeHeader}>
+              <Text style={styles.challengeReward}>+{challenge.reward} $DANZ</Text>
+              <Text style={styles.challengeType}>{challenge.type.toUpperCase()}</Text>
+            </View>
+            <Text style={styles.challengeTitle}>{challenge.title}</Text>
+            <Text style={styles.challengeDescription}>{challenge.description}</Text>
+            <View style={styles.challengeFooter}>
+              <Text style={styles.challengeParticipants}>
+                {challenge.participants.toLocaleString()} dancers
+              </Text>
+              {challenge.isJoined ? (
+                <View style={styles.joinedBadge}>
+                  <Ionicons name="checkmark" size={16} color="white" />
+                  <Text style={styles.joinedText}>Joined</Text>
+                </View>
+              ) : (
+                <LinearGradient
+                  colors={[designSystem.colors.primary, designSystem.colors.secondary]}
+                  style={styles.joinButton}
+                >
+                  <Text style={styles.joinButtonText}>Join</Text>
+                </LinearGradient>
+              )}
+            </View>
+          </TouchableOpacity>
+        ))}
+      </ScrollView>
+    </View>
+  );
+
+  const renderLeaderboard = () => (
+    <View style={styles.leaderboardContainer}>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Top Movers This Week 👑</Text>
+        <TouchableOpacity>
+          <Text style={styles.seeAllText}>View All</Text>
+        </TouchableOpacity>
+      </View>
+      
+      <View style={styles.leaderboardList}>
+        {[
+          { rank: 1, name: 'DanceQueen92', points: 15420, avatar: '👸' },
+          { rank: 2, name: 'FlowMaster', points: 14890, avatar: '🕺' },
+          { rank: 3, name: 'RhythmRider', points: 13245, avatar: '💃' },
+        ].map((user) => (
+          <View key={user.rank} style={styles.leaderboardItem}>
+            <View style={styles.leaderboardRank}>
+              <Text style={styles.rankNumber}>{user.rank}</Text>
+              {user.rank <= 3 && <Text style={styles.rankCrown}>👑</Text>}
+            </View>
+            <Text style={styles.leaderboardAvatar}>{user.avatar}</Text>
+            <View style={styles.leaderboardInfo}>
+              <Text style={styles.leaderboardName}>{user.name}</Text>
+              <Text style={styles.leaderboardPoints}>{user.points} points</Text>
+            </View>
+            {user.name === state.user?.name && (
+              <View style={styles.youBadge}>
+                <Text style={styles.youText}>YOU</Text>
+              </View>
+            )}
+          </View>
+        ))}
+      </View>
+    </View>
+  );
+
+  const renderUpcomingEvents = () => (
+    <View style={styles.eventsContainer}>
+      <View style={styles.sectionHeader}>
+        <Text style={styles.sectionTitle}>Happening Soon 📅</Text>
+        <TouchableOpacity>
+          <Text style={styles.seeAllText}>View All</Text>
+        </TouchableOpacity>
+      </View>
+      
+      {state.events.slice(0, 2).map((event) => (
+        <TouchableOpacity key={event.id} style={styles.eventCard}>
+          <View style={styles.eventImageContainer}>
+            <LinearGradient
+              colors={['rgba(255, 110, 199, 0.3)', 'rgba(185, 103, 255, 0.3)']}
+              style={styles.eventImagePlaceholder}
+            >
+              <MaterialCommunityIcons name="music-note" size={32} color="white" />
+            </LinearGradient>
+          </View>
+          <View style={styles.eventContent}>
+            <View style={styles.eventHeader}>
+              <Text style={styles.eventTitle}>{event.title}</Text>
+              <Text style={styles.eventReward}>+{event.reward} $DANZ</Text>
+            </View>
+            <Text style={styles.eventDetails}>
+              📅 {event.date} • ⏰ {event.time}
+            </Text>
+            <Text style={styles.eventLocation}>📍 {event.location}</Text>
+            <View style={styles.eventFooter}>
+              <Text style={styles.eventParticipants}>
+                {event.participants} going
+              </Text>
+              <TouchableOpacity style={styles.eventJoinButton}>
+                <Text style={styles.eventJoinText}>Join</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+
+  return (
+    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+      {renderHeader()}
+      {renderBalanceCard()}
+      {renderQuickActions()}
+      {renderTodayStats()}
+      {renderTrendingChallenges()}
+      {renderLeaderboard()}
+      {renderUpcomingEvents()}
+      <View style={styles.bottomSpacer} />
+    </ScrollView>
   );
 };
 
@@ -319,318 +301,403 @@ const styles = StyleSheet.create({
     backgroundColor: designSystem.colors.background,
   },
   header: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    zIndex: designSystem.zIndex.sticky,
-  },
-  headerBlur: {
-    paddingTop: height * 0.05,
-    paddingBottom: designSystem.spacing.md,
-  },
-  headerContent: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: designSystem.layout.contentPadding,
-  },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  profileButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    overflow: 'hidden',
-  },
-  profileGradient: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  profileInitial: {
-    fontSize: designSystem.typography.fontSize.lg,
-    color: designSystem.colors.text,
-    fontWeight: 'bold',
-  },
-  headerTextContainer: {
-    marginLeft: designSystem.spacing.md,
+    paddingHorizontal: 24,
+    paddingTop: 60,
+    paddingBottom: 24,
   },
   greeting: {
-    fontSize: designSystem.typography.fontSize.sm,
+    fontSize: 16,
     color: designSystem.colors.textSecondary,
   },
   userName: {
-    fontSize: designSystem.typography.fontSize.lg,
-    color: designSystem.colors.text,
+    fontSize: 24,
     fontWeight: 'bold',
+    color: designSystem.colors.text,
   },
-  notificationButton: {
-    position: 'relative',
-  },
-  notificationBadge: {
-    position: 'absolute',
-    top: -4,
-    right: -4,
-    backgroundColor: designSystem.colors.error,
-    borderRadius: 8,
-    width: 16,
-    height: 16,
-    alignItems: 'center',
+  profileButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: 'rgba(255, 110, 199, 0.1)',
     justifyContent: 'center',
+    alignItems: 'center',
   },
-  badgeText: {
-    fontSize: 10,
-    color: designSystem.colors.text,
+  profileAvatar: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: designSystem.colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  profileInitial: {
+    fontSize: 18,
     fontWeight: 'bold',
-  },
-  scrollContent: {
-    paddingTop: height * 0.15,
-    paddingBottom: 100,
+    color: 'white',
   },
   balanceCard: {
-    marginHorizontal: designSystem.layout.contentPadding,
-    marginBottom: designSystem.spacing.lg,
+    marginHorizontal: 24,
+    marginBottom: 24,
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+  balanceGradient: {
+    padding: 2,
+  },
+  balanceContent: {
+    padding: 24,
+    borderRadius: 18,
+    overflow: 'hidden',
   },
   balanceHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: designSystem.spacing.md,
+    marginBottom: 16,
   },
-  balanceLabel: {
-    fontSize: designSystem.typography.fontSize.sm,
-    color: designSystem.colors.textSecondary,
+  balanceTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: designSystem.colors.text,
   },
   liveIndicator: {
     flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
   },
   liveDot: {
     width: 8,
     height: 8,
     borderRadius: 4,
     backgroundColor: designSystem.colors.success,
-    marginRight: 4,
   },
   liveText: {
-    fontSize: designSystem.typography.fontSize.xs,
+    fontSize: 12,
     color: designSystem.colors.success,
-    fontWeight: 'bold',
+    fontWeight: '500',
+  },
+  balanceRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-end',
   },
   balanceAmount: {
-    flexDirection: 'row',
-    alignItems: 'baseline',
-    marginBottom: designSystem.spacing.lg,
-  },
-  currencySymbol: {
-    fontSize: designSystem.typography.fontSize.lg,
-    color: designSystem.colors.primary,
+    fontSize: 36,
     fontWeight: 'bold',
-    marginRight: designSystem.spacing.sm,
-  },
-  balanceValue: {
-    fontSize: designSystem.typography.fontSize.xxxl,
     color: designSystem.colors.text,
-    fontWeight: 'bold',
+  },
+  balanceLabel: {
+    fontSize: 14,
+    color: designSystem.colors.textSecondary,
+    marginTop: 4,
   },
   balanceStats: {
     flexDirection: 'row',
-    alignItems: 'center',
+    gap: 20,
   },
   statItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    flex: 1,
-  },
-  statDivider: {
-    width: 1,
-    height: 20,
-    backgroundColor: designSystem.colors.textTertiary,
-    opacity: 0.3,
-    marginHorizontal: designSystem.spacing.md,
+    alignItems: 'flex-end',
   },
   statValue: {
-    fontSize: designSystem.typography.fontSize.md,
-    color: designSystem.colors.text,
-    fontWeight: 'bold',
-    marginHorizontal: designSystem.spacing.xs,
+    fontSize: 18,
+    fontWeight: '600',
+    color: designSystem.colors.primary,
   },
   statLabel: {
-    fontSize: designSystem.typography.fontSize.sm,
+    fontSize: 12,
     color: designSystem.colors.textSecondary,
+    marginTop: 2,
   },
-  quickActions: {
+  quickActionsContainer: {
+    paddingHorizontal: 24,
+    marginBottom: 24,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: designSystem.colors.text,
+    marginBottom: 16,
+  },
+  quickActionsRow: {
     flexDirection: 'row',
-    paddingHorizontal: designSystem.layout.contentPadding,
-    marginBottom: designSystem.spacing.lg,
-    gap: designSystem.spacing.md,
+    gap: 12,
   },
-  actionButton: {
+  quickActionButton: {
     flex: 1,
-    height: 80,
-    borderRadius: designSystem.borderRadius.lg,
+    height: 60,
+    borderRadius: 16,
     overflow: 'hidden',
   },
-  actionGradient: {
-    flex: 1,
+  primaryAction: {},
+  secondaryAction: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
+    gap: 8,
   },
-  actionText: {
-    fontSize: designSystem.typography.fontSize.sm,
+  quickActionGradient: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  quickActionText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: 'white',
+  },
+  quickActionTextSecondary: {
+    fontSize: 16,
+    fontWeight: '500',
     color: designSystem.colors.text,
-    fontWeight: 'bold',
-    marginTop: designSystem.spacing.xs,
   },
-  activityCard: {
-    marginHorizontal: designSystem.layout.contentPadding,
-    marginBottom: designSystem.spacing.lg,
+  statsContainer: {
+    paddingHorizontal: 24,
+    marginBottom: 24,
+  },
+  statsGrid: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+  },
+  statIcon: {
+    marginBottom: 8,
+  },
+  statNumber: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: designSystem.colors.text,
+    marginBottom: 4,
+  },
+  challengesContainer: {
+    marginBottom: 24,
   },
   sectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: designSystem.spacing.lg,
+    paddingHorizontal: 24,
+    marginBottom: 16,
   },
-  sectionTitle: {
-    fontSize: designSystem.typography.fontSize.lg,
-    color: designSystem.colors.text,
-    fontWeight: 'bold',
-  },
-  seeAll: {
-    fontSize: designSystem.typography.fontSize.sm,
+  seeAllText: {
+    fontSize: 14,
     color: designSystem.colors.primary,
-    fontWeight: '600',
-  },
-  activityGrid: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
-    marginBottom: designSystem.spacing.lg,
-  },
-  activityItem: {
-    alignItems: 'center',
-  },
-  activityIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: `${designSystem.colors.primary}20`,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: designSystem.spacing.sm,
-  },
-  activityValue: {
-    fontSize: designSystem.typography.fontSize.xl,
-    color: designSystem.colors.text,
-    fontWeight: 'bold',
-  },
-  activityLabel: {
-    fontSize: designSystem.typography.fontSize.xs,
-    color: designSystem.colors.textSecondary,
-    marginTop: 4,
-  },
-  progressContainer: {
-    marginTop: designSystem.spacing.md,
-  },
-  progressHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: designSystem.spacing.sm,
-  },
-  progressLabel: {
-    fontSize: designSystem.typography.fontSize.sm,
-    color: designSystem.colors.textSecondary,
-  },
-  progressValue: {
-    fontSize: designSystem.typography.fontSize.sm,
-    color: designSystem.colors.primary,
-    fontWeight: 'bold',
-  },
-  progressBar: {
-    height: 8,
-    backgroundColor: designSystem.colors.surface,
-    borderRadius: 4,
-    overflow: 'hidden',
-  },
-  progressFill: {
-    height: '100%',
-    borderRadius: 4,
-  },
-  section: {
-    marginBottom: designSystem.spacing.lg,
+    fontWeight: '500',
   },
   challengesScroll: {
-    paddingHorizontal: designSystem.layout.contentPadding,
+    paddingLeft: 24,
   },
   challengeCard: {
-    width: width * 0.4,
-    height: 120,
-    marginRight: designSystem.spacing.md,
-    borderRadius: designSystem.borderRadius.lg,
-    overflow: 'hidden',
+    width: 280,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    padding: 20,
+    marginRight: 16,
   },
-  challengeGradient: {
-    flex: 1,
-    padding: designSystem.spacing.md,
+  challengeHeader: {
+    flexDirection: 'row',
     justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  challengeReward: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: designSystem.colors.success,
+  },
+  challengeType: {
+    fontSize: 10,
+    color: designSystem.colors.textSecondary,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
   },
   challengeTitle: {
-    fontSize: designSystem.typography.fontSize.md,
+    fontSize: 18,
+    fontWeight: '600',
     color: designSystem.colors.text,
-    fontWeight: 'bold',
+    marginBottom: 8,
   },
-  challengeInfo: {
-    gap: designSystem.spacing.sm,
+  challengeDescription: {
+    fontSize: 14,
+    color: designSystem.colors.textSecondary,
+    marginBottom: 16,
+    lineHeight: 20,
   },
-  challengeStat: {
+  challengeFooter: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
   },
-  challengeValue: {
-    fontSize: designSystem.typography.fontSize.sm,
-    color: designSystem.colors.text,
-    marginLeft: designSystem.spacing.xs,
+  challengeParticipants: {
+    fontSize: 12,
+    color: designSystem.colors.textSecondary,
   },
-  leaderboardCard: {
-    marginHorizontal: designSystem.layout.contentPadding,
+  joinedBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: designSystem.colors.success,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 12,
+    gap: 4,
+  },
+  joinedText: {
+    fontSize: 12,
+    color: 'white',
+    fontWeight: '500',
+  },
+  joinButton: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 12,
+  },
+  joinButtonText: {
+    fontSize: 12,
+    color: 'white',
+    fontWeight: '600',
+  },
+  leaderboardContainer: {
+    paddingHorizontal: 24,
+    marginBottom: 24,
+  },
+  leaderboardList: {
+    gap: 12,
   },
   leaderboardItem: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: designSystem.spacing.md,
-    borderBottomWidth: 1,
-    borderBottomColor: `${designSystem.colors.textTertiary}20`,
-  },
-  leaderboardLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    padding: 16,
   },
   leaderboardRank: {
-    fontSize: designSystem.typography.fontSize.md,
-    color: designSystem.colors.primary,
+    width: 40,
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  rankNumber: {
+    fontSize: 18,
     fontWeight: 'bold',
-    width: 30,
-  },
-  leaderboardAvatar: {
-    fontSize: 24,
-    marginHorizontal: designSystem.spacing.md,
-  },
-  leaderboardName: {
-    fontSize: designSystem.typography.fontSize.md,
     color: designSystem.colors.text,
   },
-  leaderboardScore: {
-    fontSize: designSystem.typography.fontSize.md,
+  rankCrown: {
+    fontSize: 12,
+    marginTop: 2,
+  },
+  leaderboardAvatar: {
+    fontSize: 32,
+    marginRight: 16,
+  },
+  leaderboardInfo: {
+    flex: 1,
+  },
+  leaderboardName: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: designSystem.colors.text,
+  },
+  leaderboardPoints: {
+    fontSize: 14,
     color: designSystem.colors.textSecondary,
+    marginTop: 2,
+  },
+  youBadge: {
+    backgroundColor: designSystem.colors.primary,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  youText: {
+    fontSize: 10,
+    color: 'white',
+    fontWeight: 'bold',
+  },
+  eventsContainer: {
+    paddingHorizontal: 24,
+    marginBottom: 24,
+  },
+  eventCard: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    padding: 16,
+    marginBottom: 12,
+  },
+  eventImageContainer: {
+    marginRight: 16,
+  },
+  eventImagePlaceholder: {
+    width: 60,
+    height: 60,
+    borderRadius: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  eventContent: {
+    flex: 1,
+  },
+  eventHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 6,
+  },
+  eventTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: designSystem.colors.text,
+    flex: 1,
+    marginRight: 8,
+  },
+  eventReward: {
+    fontSize: 12,
+    fontWeight: '500',
+    color: designSystem.colors.success,
+  },
+  eventDetails: {
+    fontSize: 14,
+    color: designSystem.colors.textSecondary,
+    marginBottom: 4,
+  },
+  eventLocation: {
+    fontSize: 14,
+    color: designSystem.colors.textSecondary,
+    marginBottom: 12,
+  },
+  eventFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  eventParticipants: {
+    fontSize: 12,
+    color: designSystem.colors.textSecondary,
+  },
+  eventJoinButton: {
+    backgroundColor: designSystem.colors.primary,
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  eventJoinText: {
+    fontSize: 12,
+    color: 'white',
     fontWeight: '600',
   },
-  fab: {
-    position: 'absolute',
-    bottom: 30,
-    right: 20,
+  bottomSpacer: {
+    height: 100,
   },
 });

@@ -1,0 +1,861 @@
+import React, { useState } from 'react';
+import {
+  View,
+  Text,
+  StyleSheet,
+  ScrollView,
+  TouchableOpacity,
+  Alert,
+  TextInput,
+  Modal,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { BlurView } from 'expo-blur';
+import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import * as Haptics from 'expo-haptics';
+import { useApp } from '../contexts/AppContext';
+import { designSystem } from '../styles/designSystem';
+
+export const ProfileScreen: React.FC = () => {
+  const { state, updateProfile, logout } = useApp();
+  const [selectedTab, setSelectedTab] = useState<'overview' | 'events' | 'rewards' | 'settings'>('overview');
+  const [editModalVisible, setEditModalVisible] = useState(false);
+  const [editForm, setEditForm] = useState({
+    name: state.user?.name || '',
+    bio: state.user?.bio || '',
+    city: state.user?.city || '',
+  });
+
+  const getUserLevel = (xp: number) => {
+    if (xp >= 10000) return { level: 'Legend', next: 'Max Level', progress: 100, color: designSystem.colors.primary };
+    if (xp >= 2000) return { level: 'Flow Master', next: 'Legend', progress: (xp - 2000) / 8000 * 100, color: designSystem.colors.secondary };
+    if (xp >= 500) return { level: 'Groover', next: 'Flow Master', progress: (xp - 500) / 1500 * 100, color: designSystem.colors.accent };
+    if (xp >= 100) return { level: 'Mover', next: 'Groover', progress: (xp - 100) / 400 * 100, color: designSystem.colors.success };
+    return { level: 'Beginner', next: 'Mover', progress: xp / 100 * 100, color: designSystem.colors.textSecondary };
+  };
+
+  const userLevelInfo = getUserLevel(state.user?.xp || 0);
+
+  const handleSaveProfile = async () => {
+    try {
+      await updateProfile(editForm);
+      setEditModalVisible(false);
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (error) {
+      Alert.alert('Error', 'Failed to update profile');
+    }
+  };
+
+  const handleLogout = () => {
+    Alert.alert(
+      'Sign Out',
+      'Are you sure you want to sign out?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { 
+          text: 'Sign Out', 
+          style: 'destructive',
+          onPress: () => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+            logout();
+          }
+        },
+      ]
+    );
+  };
+
+  const renderProfileHeader = () => (
+    <View style={styles.profileHeader}>
+      <LinearGradient
+        colors={['rgba(255, 110, 199, 0.2)', 'rgba(185, 103, 255, 0.2)']}
+        style={styles.headerGradient}
+      >
+        <BlurView intensity={20} style={styles.headerContent}>
+          <View style={styles.avatarContainer}>
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>
+                {state.user?.name?.charAt(0).toUpperCase() || 'D'}
+              </Text>
+            </View>
+            <TouchableOpacity style={styles.editAvatarButton}>
+              <Ionicons name="camera" size={16} color="white" />
+            </TouchableOpacity>
+          </View>
+          
+          <View style={styles.profileInfo}>
+            <View style={styles.nameSection}>
+              <Text style={styles.profileName}>{state.user?.name || 'Dancer'}</Text>
+              <TouchableOpacity 
+                style={styles.editButton}
+                onPress={() => setEditModalVisible(true)}
+              >
+                <Ionicons name="create-outline" size={16} color={designSystem.colors.primary} />
+              </TouchableOpacity>
+            </View>
+            
+            {state.user?.bio && (
+              <Text style={styles.profileBio}>{state.user.bio}</Text>
+            )}
+            
+            {state.user?.city && (
+              <Text style={styles.profileLocation}>📍 {state.user.city}</Text>
+            )}
+            
+            <View style={styles.levelInfo}>
+              <Text style={styles.levelText}>{userLevelInfo.level}</Text>
+              <Text style={styles.levelSubtext}>{state.user?.xp || 0} XP</Text>
+            </View>
+            
+            <View style={styles.levelProgress}>
+              <View style={styles.progressBar}>
+                <View style={[
+                  styles.progressFill, 
+                  { width: `${userLevelInfo.progress}%`, backgroundColor: userLevelInfo.color }
+                ]} />
+              </View>
+              <Text style={styles.progressText}>
+                Next: {userLevelInfo.next}
+              </Text>
+            </View>
+          </View>
+        </BlurView>
+      </LinearGradient>
+    </View>
+  );
+
+  const renderQuickStats = () => (
+    <View style={styles.quickStats}>
+      <View style={styles.statCard}>
+        <Text style={styles.statNumber}>{state.wallet.balance.toLocaleString()}</Text>
+        <Text style={styles.statLabel}>$DANZ</Text>
+      </View>
+      <View style={styles.statCard}>
+        <Text style={styles.statNumber}>{state.user?.bonds?.length || 0}</Text>
+        <Text style={styles.statLabel}>Bonds</Text>
+      </View>
+      <View style={styles.statCard}>
+        <Text style={styles.statNumber}>{state.wallet.streak}</Text>
+        <Text style={styles.statLabel}>Day Streak</Text>
+      </View>
+      <View style={styles.statCard}>
+        <Text style={styles.statNumber}>{state.user?.achievements?.length || 0}</Text>
+        <Text style={styles.statLabel}>Badges</Text>
+      </View>
+    </View>
+  );
+
+  const renderTabNavigation = () => (
+    <View style={styles.tabNavigation}>
+      {[
+        { id: 'overview', label: 'Overview', icon: 'home' },
+        { id: 'events', label: 'Events', icon: 'calendar' },
+        { id: 'rewards', label: 'Rewards', icon: 'trophy' },
+        { id: 'settings', label: 'Settings', icon: 'settings' },
+      ].map((tab: any) => (
+        <TouchableOpacity
+          key={tab.id}
+          style={[styles.tabButton, selectedTab === tab.id && styles.activeTabButton]}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            setSelectedTab(tab.id);
+          }}
+        >
+          <Ionicons 
+            name={tab.icon} 
+            size={20} 
+            color={selectedTab === tab.id ? designSystem.colors.primary : designSystem.colors.textSecondary} 
+          />
+          <Text style={[
+            styles.tabButtonText,
+            selectedTab === tab.id && styles.activeTabButtonText
+          ]}>
+            {tab.label}
+          </Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+  );
+
+  const renderOverview = () => (
+    <View style={styles.tabContent}>
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Recent Activity</Text>
+        <View style={styles.activityList}>
+          {state.sessionHistory.slice(0, 5).map((session, index) => (
+            <View key={session.id} style={styles.activityItem}>
+              <View style={styles.activityIcon}>
+                <MaterialCommunityIcons name="music-note" size={16} color={designSystem.colors.primary} />
+              </View>
+              <View style={styles.activityContent}>
+                <Text style={styles.activityTitle}>Dance Session</Text>
+                <Text style={styles.activityDetails}>
+                  {Math.floor(session.duration / 60)} min • +{session.danzEarned} $DANZ
+                </Text>
+              </View>
+              <Text style={styles.activityTime}>
+                {new Date(session.startTime).toLocaleDateString()}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Dance Styles</Text>
+        <View style={styles.danceStyles}>
+          {(state.user?.danceStyles || ['Hip-Hop', 'Contemporary', 'Salsa']).map((style) => (
+            <View key={style} style={styles.styleChip}>
+              <Text style={styles.styleChipText}>{style}</Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+
+  const renderEvents = () => (
+    <View style={styles.tabContent}>
+      <View style={styles.eventsTabs}>
+        <TouchableOpacity style={styles.eventsTab}>
+          <Text style={styles.eventsTabText}>Upcoming (2)</Text>
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.eventsTab}>
+          <Text style={styles.eventsTabTextInactive}>Past (7)</Text>
+        </TouchableOpacity>
+      </View>
+      
+      <View style={styles.eventsList}>
+        {state.events.filter(e => e.isRegistered).slice(0, 3).map((event) => (
+          <TouchableOpacity key={event.id} style={styles.eventCard}>
+            <View style={styles.eventCardImage}>
+              <MaterialCommunityIcons name="music-note" size={24} color={designSystem.colors.primary} />
+            </View>
+            <View style={styles.eventCardContent}>
+              <Text style={styles.eventCardTitle}>{event.title}</Text>
+              <Text style={styles.eventCardDetails}>
+                📅 {event.date} • ⏰ {event.time}
+              </Text>
+              <Text style={styles.eventCardLocation}>📍 {event.location}</Text>
+            </View>
+            <View style={styles.eventCardBadge}>
+              <Text style={styles.eventCardBadgeText}>Registered</Text>
+            </View>
+          </TouchableOpacity>
+        ))}
+      </View>
+    </View>
+  );
+
+  const renderRewards = () => (
+    <View style={styles.tabContent}>
+      <View style={styles.walletCard}>
+        <Text style={styles.walletTitle}>Wallet Balance</Text>
+        <Text style={styles.walletBalance}>${state.wallet.balance.toLocaleString()}</Text>
+        <View style={styles.walletStats}>
+          <View style={styles.walletStat}>
+            <Text style={styles.walletStatLabel}>Today</Text>
+            <Text style={styles.walletStatValue}>+{state.wallet.todayEarnings}</Text>
+          </View>
+          <View style={styles.walletStat}>
+            <Text style={styles.walletStatLabel}>This Week</Text>
+            <Text style={styles.walletStatValue}>+{state.wallet.weeklyEarnings}</Text>
+          </View>
+          <View style={styles.walletStat}>
+            <Text style={styles.walletStatLabel}>All Time</Text>
+            <Text style={styles.walletStatValue}>{state.wallet.totalEarnings}</Text>
+          </View>
+        </View>
+      </View>
+
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Achievements</Text>
+        <View style={styles.achievementsList}>
+          {(state.user?.achievements || []).concat([
+            { id: 'welcome', title: '🌱 First Dance', description: 'Completed your first session', category: 'movement' },
+            { id: 'streak', title: '🔥 7-Day Streak', description: 'Danced for 7 days straight', category: 'consistency' },
+          ]).map((achievement: any) => (
+            <View key={achievement.id} style={styles.achievementCard}>
+              <Text style={styles.achievementIcon}>{achievement.title.split(' ')[0]}</Text>
+              <View style={styles.achievementContent}>
+                <Text style={styles.achievementTitle}>{achievement.title.substring(2)}</Text>
+                <Text style={styles.achievementDescription}>{achievement.description}</Text>
+              </View>
+            </View>
+          ))}
+        </View>
+      </View>
+    </View>
+  );
+
+  const renderSettings = () => (
+    <View style={styles.tabContent}>
+      <View style={styles.settingsSection}>
+        <Text style={styles.sectionTitle}>Account</Text>
+        <TouchableOpacity style={styles.settingsItem}>
+          <Ionicons name="person-outline" size={20} color={designSystem.colors.text} />
+          <Text style={styles.settingsItemText}>Edit Profile</Text>
+          <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.settingsItem}>
+          <Ionicons name="wallet-outline" size={20} color={designSystem.colors.text} />
+          <Text style={styles.settingsItemText}>Wallet Settings</Text>
+          <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.settingsSection}>
+        <Text style={styles.sectionTitle}>Preferences</Text>
+        <TouchableOpacity style={styles.settingsItem}>
+          <Ionicons name="notifications-outline" size={20} color={designSystem.colors.text} />
+          <Text style={styles.settingsItemText}>Notifications</Text>
+          <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.settingsItem}>
+          <Ionicons name="location-outline" size={20} color={designSystem.colors.text} />
+          <Text style={styles.settingsItemText}>Location</Text>
+          <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.settingsSection}>
+        <Text style={styles.sectionTitle}>Support</Text>
+        <TouchableOpacity style={styles.settingsItem}>
+          <Ionicons name="help-circle-outline" size={20} color={designSystem.colors.text} />
+          <Text style={styles.settingsItemText}>Help & FAQ</Text>
+          <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
+        </TouchableOpacity>
+        <TouchableOpacity style={styles.settingsItem}>
+          <Ionicons name="shield-outline" size={20} color={designSystem.colors.text} />
+          <Text style={styles.settingsItemText}>Privacy Policy</Text>
+          <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
+        </TouchableOpacity>
+      </View>
+
+      <TouchableOpacity style={styles.signOutButton} onPress={handleLogout}>
+        <Ionicons name="log-out-outline" size={20} color={designSystem.colors.primary} />
+        <Text style={styles.signOutText}>Sign Out</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
+  const renderEditModal = () => (
+    <Modal
+      visible={editModalVisible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={() => setEditModalVisible(false)}
+    >
+      <LinearGradient colors={[designSystem.colors.background, designSystem.colors.surface]} style={styles.modalContainer}>
+        <View style={styles.modalHeader}>
+          <TouchableOpacity onPress={() => setEditModalVisible(false)}>
+            <Text style={styles.modalCancelText}>Cancel</Text>
+          </TouchableOpacity>
+          <Text style={styles.modalTitle}>Edit Profile</Text>
+          <TouchableOpacity onPress={handleSaveProfile}>
+            <Text style={styles.modalSaveText}>Save</Text>
+          </TouchableOpacity>
+        </View>
+        
+        <ScrollView style={styles.modalContent}>
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Name</Text>
+            <TextInput
+              style={styles.textInput}
+              value={editForm.name}
+              onChangeText={(text) => setEditForm(prev => ({ ...prev, name: text }))}
+              placeholder="Enter your name"
+              placeholderTextColor={designSystem.colors.textSecondary}
+            />
+          </View>
+          
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Bio</Text>
+            <TextInput
+              style={[styles.textInput, styles.textArea]}
+              value={editForm.bio}
+              onChangeText={(text) => setEditForm(prev => ({ ...prev, bio: text }))}
+              placeholder="Tell us about your dance journey"
+              placeholderTextColor={designSystem.colors.textSecondary}
+              multiline
+              numberOfLines={4}
+            />
+          </View>
+          
+          <View style={styles.inputGroup}>
+            <Text style={styles.inputLabel}>Location</Text>
+            <TextInput
+              style={styles.textInput}
+              value={editForm.city}
+              onChangeText={(text) => setEditForm(prev => ({ ...prev, city: text }))}
+              placeholder="City, Country"
+              placeholderTextColor={designSystem.colors.textSecondary}
+            />
+          </View>
+        </ScrollView>
+      </LinearGradient>
+    </Modal>
+  );
+
+  return (
+    <View style={styles.container}>
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {renderProfileHeader()}
+        {renderQuickStats()}
+        {renderTabNavigation()}
+        
+        {selectedTab === 'overview' && renderOverview()}
+        {selectedTab === 'events' && renderEvents()}
+        {selectedTab === 'rewards' && renderRewards()}
+        {selectedTab === 'settings' && renderSettings()}
+        
+        <View style={styles.bottomSpacer} />
+      </ScrollView>
+      
+      {renderEditModal()}
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: designSystem.colors.background,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  profileHeader: {
+    marginHorizontal: 24,
+    marginTop: 60,
+    marginBottom: 24,
+    borderRadius: 20,
+    overflow: 'hidden',
+  },
+  headerGradient: {
+    padding: 2,
+  },
+  headerContent: {
+    padding: 24,
+    borderRadius: 18,
+    overflow: 'hidden',
+  },
+  avatarContainer: {
+    alignSelf: 'center',
+    marginBottom: 16,
+    position: 'relative',
+  },
+  avatar: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: designSystem.colors.primary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarText: {
+    fontSize: 32,
+    color: 'white',
+    fontWeight: 'bold',
+  },
+  editAvatarButton: {
+    position: 'absolute',
+    bottom: 0,
+    right: 0,
+    width: 28,
+    height: 28,
+    borderRadius: 14,
+    backgroundColor: designSystem.colors.secondary,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  profileInfo: {
+    alignItems: 'center',
+  },
+  nameSection: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  profileName: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: designSystem.colors.text,
+    marginRight: 8,
+  },
+  editButton: {
+    padding: 4,
+  },
+  profileBio: {
+    fontSize: 16,
+    color: designSystem.colors.textSecondary,
+    textAlign: 'center',
+    marginBottom: 8,
+    lineHeight: 22,
+  },
+  profileLocation: {
+    fontSize: 14,
+    color: designSystem.colors.textSecondary,
+    marginBottom: 16,
+  },
+  levelInfo: {
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  levelText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: designSystem.colors.primary,
+  },
+  levelSubtext: {
+    fontSize: 14,
+    color: designSystem.colors.textSecondary,
+    marginTop: 2,
+  },
+  levelProgress: {
+    width: '100%',
+    alignItems: 'center',
+  },
+  progressBar: {
+    width: '100%',
+    height: 8,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: 4,
+    overflow: 'hidden',
+    marginBottom: 8,
+  },
+  progressFill: {
+    height: '100%',
+    borderRadius: 4,
+  },
+  progressText: {
+    fontSize: 12,
+    color: designSystem.colors.textSecondary,
+  },
+  quickStats: {
+    flexDirection: 'row',
+    paddingHorizontal: 24,
+    marginBottom: 24,
+    gap: 12,
+  },
+  statCard: {
+    flex: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    padding: 16,
+    alignItems: 'center',
+  },
+  statNumber: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: designSystem.colors.text,
+    marginBottom: 4,
+  },
+  statLabel: {
+    fontSize: 12,
+    color: designSystem.colors.textSecondary,
+  },
+  tabNavigation: {
+    flexDirection: 'row',
+    paddingHorizontal: 24,
+    marginBottom: 24,
+  },
+  tabButton: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 12,
+    paddingHorizontal: 8,
+    borderRadius: 12,
+    gap: 6,
+  },
+  activeTabButton: {
+    backgroundColor: 'rgba(255, 110, 199, 0.1)',
+  },
+  tabButtonText: {
+    fontSize: 12,
+    color: designSystem.colors.textSecondary,
+    fontWeight: '500',
+  },
+  activeTabButtonText: {
+    color: designSystem.colors.primary,
+  },
+  tabContent: {
+    paddingHorizontal: 24,
+  },
+  section: {
+    marginBottom: 32,
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: designSystem.colors.text,
+    marginBottom: 16,
+  },
+  activityList: {
+    gap: 12,
+  },
+  activityItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 12,
+    padding: 16,
+  },
+  activityIcon: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: 'rgba(255, 110, 199, 0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 12,
+  },
+  activityContent: {
+    flex: 1,
+  },
+  activityTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: designSystem.colors.text,
+  },
+  activityDetails: {
+    fontSize: 12,
+    color: designSystem.colors.textSecondary,
+    marginTop: 2,
+  },
+  activityTime: {
+    fontSize: 12,
+    color: designSystem.colors.textSecondary,
+  },
+  danceStyles: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  styleChip: {
+    backgroundColor: 'rgba(255, 110, 199, 0.1)',
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  styleChipText: {
+    fontSize: 12,
+    color: designSystem.colors.primary,
+    fontWeight: '500',
+  },
+  eventsTabs: {
+    flexDirection: 'row',
+    marginBottom: 16,
+  },
+  eventsTab: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    marginRight: 16,
+  },
+  eventsTabText: {
+    fontSize: 16,
+    color: designSystem.colors.primary,
+    fontWeight: '600',
+  },
+  eventsTabTextInactive: {
+    fontSize: 16,
+    color: designSystem.colors.textSecondary,
+    fontWeight: '500',
+  },
+  eventsList: {
+    gap: 12,
+  },
+  eventCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    padding: 16,
+  },
+  eventCardImage: {
+    width: 48,
+    height: 48,
+    borderRadius: 12,
+    backgroundColor: 'rgba(255, 110, 199, 0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginRight: 16,
+  },
+  eventCardContent: {
+    flex: 1,
+  },
+  eventCardTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: designSystem.colors.text,
+    marginBottom: 4,
+  },
+  eventCardDetails: {
+    fontSize: 12,
+    color: designSystem.colors.textSecondary,
+    marginBottom: 2,
+  },
+  eventCardLocation: {
+    fontSize: 12,
+    color: designSystem.colors.textSecondary,
+  },
+  eventCardBadge: {
+    backgroundColor: designSystem.colors.success,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  eventCardBadgeText: {
+    fontSize: 10,
+    color: 'white',
+    fontWeight: '600',
+  },
+  walletCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    padding: 24,
+    marginBottom: 32,
+    alignItems: 'center',
+  },
+  walletTitle: {
+    fontSize: 16,
+    color: designSystem.colors.textSecondary,
+    marginBottom: 8,
+  },
+  walletBalance: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: designSystem.colors.text,
+    marginBottom: 16,
+  },
+  walletStats: {
+    flexDirection: 'row',
+    gap: 32,
+  },
+  walletStat: {
+    alignItems: 'center',
+  },
+  walletStatLabel: {
+    fontSize: 12,
+    color: designSystem.colors.textSecondary,
+    marginBottom: 4,
+  },
+  walletStatValue: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: designSystem.colors.primary,
+  },
+  achievementsList: {
+    gap: 12,
+  },
+  achievementCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 16,
+    padding: 16,
+  },
+  achievementIcon: {
+    fontSize: 32,
+    marginRight: 16,
+  },
+  achievementContent: {
+    flex: 1,
+  },
+  achievementTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: designSystem.colors.text,
+  },
+  achievementDescription: {
+    fontSize: 14,
+    color: designSystem.colors.textSecondary,
+    marginTop: 2,
+  },
+  settingsSection: {
+    marginBottom: 32,
+  },
+  settingsItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 8,
+  },
+  settingsItemText: {
+    flex: 1,
+    fontSize: 16,
+    color: designSystem.colors.text,
+    marginLeft: 12,
+  },
+  signOutButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255, 110, 199, 0.1)',
+    borderRadius: 12,
+    padding: 16,
+    marginTop: 16,
+    gap: 8,
+  },
+  signOutText: {
+    fontSize: 16,
+    color: designSystem.colors.primary,
+    fontWeight: '600',
+  },
+  modalContainer: {
+    flex: 1,
+  },
+  modalHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingTop: 60,
+    paddingBottom: 24,
+  },
+  modalCancelText: {
+    fontSize: 16,
+    color: designSystem.colors.textSecondary,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: designSystem.colors.text,
+  },
+  modalSaveText: {
+    fontSize: 16,
+    color: designSystem.colors.primary,
+    fontWeight: '600',
+  },
+  modalContent: {
+    paddingHorizontal: 24,
+  },
+  inputGroup: {
+    marginBottom: 24,
+  },
+  inputLabel: {
+    fontSize: 16,
+    fontWeight: '500',
+    color: designSystem.colors.text,
+    marginBottom: 8,
+  },
+  textInput: {
+    backgroundColor: 'rgba(255, 255, 255, 0.05)',
+    borderRadius: 12,
+    padding: 16,
+    fontSize: 16,
+    color: designSystem.colors.text,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  textArea: {
+    height: 100,
+    textAlignVertical: 'top',
+  },
+  bottomSpacer: {
+    height: 100,
+  },
+});

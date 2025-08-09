@@ -21,7 +21,11 @@ import { scale, verticalScale, moderateScale } from '../styles/responsive';
 
 const { height } = Dimensions.get('window');
 
-export const AuthScreen = () => {
+interface AuthScreenProps {
+  navigation?: any;
+}
+
+export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
   const { login, register, state } = useApp();
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
@@ -65,13 +69,19 @@ export const AuthScreen = () => {
     try {
       if (isLogin) {
         await login(email, password);
+        // User will be redirected to main app automatically via AppContext
       } else {
         await register(name, email, password);
-        Alert.alert(
-          'Welcome to DANZ! 🎉',
-          'You\'ve received 1000 $DANZ as a welcome bonus!',
-          [{ text: 'Let\'s Dance!', style: 'default' }]
-        );
+        // Navigate to onboarding for new users
+        if (navigation) {
+          navigation.navigate('Onboarding');
+        } else {
+          Alert.alert(
+            'Welcome to DANZ! 🎉',
+            'You\'ve received 1000 $DANZ as a welcome bonus!',
+            [{ text: 'Let\'s Dance!', style: 'default' }]
+          );
+        }
       }
     } catch (error) {
       Alert.alert('Error', isLogin ? 'Login failed' : 'Registration failed');

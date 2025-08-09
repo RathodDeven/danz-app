@@ -10,6 +10,19 @@ export interface User {
   avatar?: string;
   joinedAt: Date;
   isVerified: boolean;
+  role?: 'dancer' | 'facilitator' | 'venue' | 'organizer';
+  city?: string;
+  bio?: string;
+  danceStyles?: string[];
+  socialLinks?: {
+    instagram?: string;
+    tiktok?: string;
+    youtube?: string;
+  };
+  level: 'Beginner' | 'Mover' | 'Groover' | 'Flow Master' | 'Legend';
+  xp: number;
+  achievements: Achievement[];
+  bonds: DanceBond[];
 }
 
 export interface WalletData {
@@ -61,12 +74,64 @@ export interface Event {
   type: 'live' | 'virtual' | 'hybrid';
   difficulty: 'beginner' | 'intermediate' | 'advanced';
   image?: string;
+  facilitator: {
+    id: string;
+    name: string;
+    avatar?: string;
+    rating: number;
+  };
+  price: number;
+  currency: 'USD' | 'DANZ';
+  tags: string[];
+  coordinates?: {
+    latitude: number;
+    longitude: number;
+  };
+  featured?: boolean;
+  category: 'class' | 'ecstatic' | 'workshop' | 'social' | 'competition';
+}
+
+export interface Achievement {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  earnedAt?: Date;
+  category: 'movement' | 'social' | 'consistency' | 'special';
+}
+
+export interface DanceBond {
+  id: string;
+  partnerId: string;
+  partnerName: string;
+  partnerAvatar?: string;
+  level: 1 | 2 | 3 | 'soul';
+  createdAt: Date;
+  lastDancedTogether?: Date;
+  sharedEvents: number;
+  bondStrength: number;
+}
+
+export interface FeedPost {
+  id: string;
+  userId: string;
+  userName: string;
+  userAvatar?: string;
+  content: string;
+  mediaUrl?: string;
+  mediaType?: 'image' | 'video';
+  likes: number;
+  comments: number;
+  isLiked: boolean;
+  timestamp: Date;
+  tags?: string[];
 }
 
 export interface AppState {
-  // User
+  // User & Auth
   user: User | null;
   isAuthenticated: boolean;
+  hasCompletedOnboarding: boolean;
   
   // Wallet
   wallet: WalletData;
@@ -79,18 +144,28 @@ export interface AppState {
   // Social
   challenges: Challenge[];
   events: Event[];
+  feedPosts: FeedPost[];
   leaderboard: any[];
   
   // UI State
   isLoading: boolean;
   error: string | null;
   notifications: any[];
+  selectedEvent: Event | null;
+  
+  // Location & Map
+  userLocation: {
+    latitude: number;
+    longitude: number;
+  } | null;
+  nearbyEvents: Event[];
 }
 
 // Initial State
 const initialState: AppState = {
   user: null,
   isAuthenticated: false,
+  hasCompletedOnboarding: false,
   wallet: {
     balance: 0,
     todayEarnings: 0,
@@ -104,16 +179,21 @@ const initialState: AppState = {
   totalActiveMinutes: 0,
   challenges: [],
   events: [],
+  feedPosts: [],
   leaderboard: [],
   isLoading: false,
   error: null,
   notifications: [],
+  selectedEvent: null,
+  userLocation: null,
+  nearbyEvents: [],
 };
 
 // Action Types
 type AppAction =
   | { type: 'SET_USER'; payload: User | null }
   | { type: 'SET_AUTHENTICATED'; payload: boolean }
+  | { type: 'SET_ONBOARDING_COMPLETE'; payload: boolean }
   | { type: 'UPDATE_WALLET'; payload: Partial<WalletData> }
   | { type: 'ADD_EARNINGS'; payload: number }
   | { type: 'START_SESSION'; payload: MovementSession }
@@ -124,9 +204,17 @@ type AppAction =
   | { type: 'JOIN_CHALLENGE'; payload: string }
   | { type: 'UPDATE_CHALLENGE_PROGRESS'; payload: { id: string; progress: number } }
   | { type: 'SET_EVENTS'; payload: Event[] }
+  | { type: 'SET_NEARBY_EVENTS'; payload: Event[] }
   | { type: 'REGISTER_EVENT'; payload: string }
   | { type: 'UNREGISTER_EVENT'; payload: string }
+  | { type: 'SET_SELECTED_EVENT'; payload: Event | null }
+  | { type: 'SET_FEED_POSTS'; payload: FeedPost[] }
+  | { type: 'LIKE_POST'; payload: string }
+  | { type: 'ADD_FEED_POST'; payload: FeedPost }
   | { type: 'SET_LEADERBOARD'; payload: any[] }
+  | { type: 'SET_USER_LOCATION'; payload: { latitude: number; longitude: number } | null }
+  | { type: 'ADD_ACHIEVEMENT'; payload: Achievement }
+  | { type: 'CREATE_DANCE_BOND'; payload: DanceBond }
   | { type: 'SET_LOADING'; payload: boolean }
   | { type: 'SET_ERROR'; payload: string | null }
   | { type: 'ADD_NOTIFICATION'; payload: any }
@@ -142,6 +230,9 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
     
     case 'SET_AUTHENTICATED':
       return { ...state, isAuthenticated: action.payload };
+    
+    case 'SET_ONBOARDING_COMPLETE':
+      return { ...state, hasCompletedOnboarding: action.payload };
     
     case 'UPDATE_WALLET':
       return { 
@@ -211,6 +302,54 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
     case 'SET_EVENTS':
       return { ...state, events: action.payload };
     
+    case 'SET_NEARBY_EVENTS':
+      return { ...state, nearbyEvents: action.payload };
+    
+    case 'SET_SELECTED_EVENT':
+      return { ...state, selectedEvent: action.payload };
+    
+    case 'SET_FEED_POSTS':
+      return { ...state, feedPosts: action.payload };
+    
+    case 'ADD_FEED_POST':
+      return { 
+        ...state, 
+        feedPosts: [action.payload, ...state.feedPosts]
+      };
+    
+    case 'LIKE_POST':
+      return {
+        ...state,
+        feedPosts: state.feedPosts.map(post =>
+          post.id === action.payload 
+            ? { ...post, isLiked: !post.isLiked, likes: post.isLiked ? post.likes - 1 : post.likes + 1 }
+            : post
+        ),
+      };
+    
+    case 'SET_USER_LOCATION':
+      return { ...state, userLocation: action.payload };
+    
+    case 'ADD_ACHIEVEMENT':
+      if (!state.user) return state;
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          achievements: [...state.user.achievements, action.payload],
+        },
+      };
+    
+    case 'CREATE_DANCE_BOND':
+      if (!state.user) return state;
+      return {
+        ...state,
+        user: {
+          ...state.user,
+          bonds: [...state.user.bonds, action.payload],
+        },
+      };
+    
     case 'REGISTER_EVENT':
       return {
         ...state,
@@ -264,11 +403,17 @@ interface AppContextType {
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
+  completeOnboarding: (userData: Partial<User>) => Promise<void>;
   startDancing: () => void;
   stopDancing: () => void;
   joinChallenge: (challengeId: string) => void;
   registerForEvent: (eventId: string) => void;
   updateProfile: (updates: Partial<User>) => Promise<void>;
+  selectEvent: (event: Event) => void;
+  likePost: (postId: string) => void;
+  addFeedPost: (post: Omit<FeedPost, 'id' | 'timestamp'>) => void;
+  createDanceBond: (partnerId: string, partnerName: string) => void;
+  setUserLocation: (location: { latitude: number; longitude: number } | null) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -382,7 +527,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         title: 'Sunset Salsa Session',
         date: new Date(Date.now() + 86400000).toISOString().split('T')[0],
         time: '18:00',
-        location: 'Venice Beach, CA',
+        location: 'Venice Beach Studio, Venice, CA',
         description: 'Join us for an evening of salsa by the beach',
         reward: 150,
         participants: 45,
@@ -390,6 +535,21 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         isRegistered: false,
         type: 'live',
         difficulty: 'intermediate',
+        facilitator: {
+          id: '1',
+          name: 'Luna Grace',
+          avatar: '💃',
+          rating: 4.9,
+        },
+        price: 25,
+        currency: 'USD',
+        tags: ['Salsa', 'Beginner Friendly', 'Outdoor'],
+        coordinates: {
+          latitude: 33.9850,
+          longitude: -118.4695,
+        },
+        featured: true,
+        category: 'social',
       },
       {
         id: '2',
@@ -403,11 +563,98 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         isRegistered: false,
         type: 'virtual',
         difficulty: 'advanced',
+        facilitator: {
+          id: '2',
+          name: 'DJ FlowMaster',
+          avatar: '🕺',
+          rating: 4.8,
+        },
+        price: 15,
+        currency: 'USD',
+        tags: ['Hip-Hop', 'Battle', 'Competition'],
+        featured: false,
+        category: 'competition',
+      },
+      {
+        id: '3',
+        title: 'Morning Movement Meditation',
+        date: new Date(Date.now() + 259200000).toISOString().split('T')[0],
+        time: '08:00',
+        location: 'Central Park, New York, NY',
+        description: 'Start your day with mindful movement',
+        reward: 75,
+        participants: 28,
+        maxParticipants: 40,
+        isRegistered: false,
+        type: 'live',
+        difficulty: 'beginner',
+        facilitator: {
+          id: '3',
+          name: 'Sarah Moon',
+          avatar: '🌙',
+          rating: 5.0,
+        },
+        price: 0,
+        currency: 'USD',
+        tags: ['Meditation', 'Morning', 'Free'],
+        coordinates: {
+          latitude: 40.7829,
+          longitude: -73.9654,
+        },
+        featured: true,
+        category: 'class',
+      },
+      {
+        id: '4',
+        title: 'Ecstatic Dance Journey',
+        date: new Date(Date.now() + 345600000).toISOString().split('T')[0],
+        time: '19:30',
+        location: 'Sacred Space Studio, Portland, OR',
+        description: 'Surrender to the rhythm and let your body express its truth',
+        reward: 200,
+        participants: 67,
+        maxParticipants: 80,
+        isRegistered: false,
+        type: 'live',
+        difficulty: 'intermediate',
+        facilitator: {
+          id: '4',
+          name: 'River Flow',
+          avatar: '🌊',
+          rating: 4.9,
+        },
+        price: 35,
+        currency: 'USD',
+        tags: ['Ecstatic Dance', 'Journey', 'Transformation'],
+        coordinates: {
+          latitude: 45.5152,
+          longitude: -122.6784,
+        },
+        featured: false,
+        category: 'ecstatic',
       },
     ];
     
     dispatch({ type: 'SET_CHALLENGES', payload: mockChallenges });
     dispatch({ type: 'SET_EVENTS', payload: mockEvents });
+    
+    // Mock feed posts
+    const mockFeedPosts: FeedPost[] = [
+      {
+        id: '1',
+        userId: '1',
+        userName: 'DanceQueen92',
+        userAvatar: '👸',
+        content: 'Just had the most amazing ecstatic dance session! The energy was incredible 🌊✨ #EcstaticDance #FlowState',
+        likes: 47,
+        comments: 12,
+        isLiked: false,
+        timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
+        tags: ['@FlowMaster', '@LunaGrace'],
+      },
+    ];
+    
+    dispatch({ type: 'SET_FEED_POSTS', payload: mockFeedPosts });
   };
 
   // Helper Functions
@@ -424,6 +671,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         email,
         joinedAt: new Date(),
         isVerified: true,
+        level: 'Beginner',
+        xp: 0,
+        achievements: [],
+        bonds: [],
       };
       
       dispatch({ type: 'SET_USER', payload: mockUser });
@@ -468,6 +719,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         email,
         joinedAt: new Date(),
         isVerified: false,
+        level: 'Beginner',
+        xp: 0,
+        achievements: [],
+        bonds: [],
       };
       
       dispatch({ type: 'SET_USER', payload: newUser });
@@ -553,6 +808,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     });
   };
 
+  const completeOnboarding = async (userData: Partial<User>) => {
+    if (!state.user) return;
+    
+    const updatedUser = { ...state.user, ...userData };
+    dispatch({ type: 'SET_USER', payload: updatedUser });
+    dispatch({ type: 'SET_ONBOARDING_COMPLETE', payload: true });
+    await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(updatedUser));
+  };
+
   const updateProfile = async (updates: Partial<User>) => {
     if (!state.user) return;
     
@@ -561,17 +825,76 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(updatedUser));
   };
 
+  const selectEvent = (event: Event) => {
+    dispatch({ type: 'SET_SELECTED_EVENT', payload: event });
+  };
+
+  const likePost = (postId: string) => {
+    dispatch({ type: 'LIKE_POST', payload: postId });
+  };
+
+  const addFeedPost = (post: Omit<FeedPost, 'id' | 'timestamp'>) => {
+    const newPost: FeedPost = {
+      ...post,
+      id: Date.now().toString(),
+      timestamp: new Date(),
+      likes: 0,
+      comments: 0,
+      isLiked: false,
+    };
+    dispatch({ type: 'ADD_FEED_POST', payload: newPost });
+  };
+
+  const createDanceBond = (partnerId: string, partnerName: string) => {
+    const newBond: DanceBond = {
+      id: Date.now().toString(),
+      partnerId,
+      partnerName,
+      level: 1,
+      createdAt: new Date(),
+      sharedEvents: 1,
+      bondStrength: 25,
+    };
+    dispatch({ type: 'CREATE_DANCE_BOND', payload: newBond });
+    
+    // Award achievement for first bond
+    if (state.user && state.user.bonds.length === 0) {
+      const firstBondAchievement: Achievement = {
+        id: 'first_bond',
+        title: '🤝 First Connection',
+        description: 'Created your first dance bond',
+        icon: '🤝',
+        earnedAt: new Date(),
+        category: 'social',
+      };
+      dispatch({ type: 'ADD_ACHIEVEMENT', payload: firstBondAchievement });
+    }
+    
+    // Add DANZ reward
+    dispatch({ type: 'ADD_EARNINGS', payload: 25 });
+  };
+
+  const setUserLocation = (location: { latitude: number; longitude: number } | null) => {
+    dispatch({ type: 'SET_USER_LOCATION', payload: location });
+  };
+
   const value: AppContextType = {
     state,
     dispatch,
     login,
     logout,
     register,
+    completeOnboarding,
     startDancing,
     stopDancing,
     joinChallenge,
     registerForEvent,
     updateProfile,
+    selectEvent,
+    likePost,
+    addFeedPost,
+    createDanceBond,
+    setUserLocation,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
