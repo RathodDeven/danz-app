@@ -66,7 +66,7 @@ function MainTabs() {
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="search" size={size} color={color} />
           ),
-          tabBarLabel: '🔥 Explore',
+          tabBarLabel: 'Explore',
         }}
       />
       <Tab.Screen
@@ -76,7 +76,7 @@ function MainTabs() {
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="location" size={size} color={color} />
           ),
-          tabBarLabel: '📍 Map',
+          tabBarLabel: 'Map',
         }}
       />
       <Tab.Screen
@@ -86,7 +86,7 @@ function MainTabs() {
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="heart" size={size} color={color} />
           ),
-          tabBarLabel: '💬 Feed',
+          tabBarLabel: 'Feed',
         }}
       />
       <Tab.Screen
@@ -96,7 +96,7 @@ function MainTabs() {
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="person" size={size} color={color} />
           ),
-          tabBarLabel: '💼 My DANZ',
+          tabBarLabel: 'My DANZ',
         }}
       />
       {userRole === 'facilitator' && (
@@ -107,7 +107,7 @@ function MainTabs() {
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="add-circle" size={size} color={color} />
             ),
-            tabBarLabel: '➕ Create',
+            tabBarLabel: 'Create',
           }}
         />
       )}
