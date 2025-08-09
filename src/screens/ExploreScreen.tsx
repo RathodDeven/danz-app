@@ -184,35 +184,33 @@ export const ExploreScreen: React.FC = () => {
       >
         {mockFacilitators.map((facilitator) => (
           <TouchableOpacity key={facilitator.id} style={styles.facilitatorCard}>
-            <View style={styles.facilitatorCardContent}>
-              <View>
-                <View style={styles.facilitatorHeader}>
-                  <Text style={styles.facilitatorAvatar}>{facilitator.avatar}</Text>
-                  <View style={styles.facilitatorRating}>
-                    <Ionicons name="star" size={12} color={designSystem.colors.accent} />
-                    <Text style={styles.ratingText}>{facilitator.rating}</Text>
-                  </View>
-                </View>
-                
-                <Text style={styles.facilitatorName}>{facilitator.name}</Text>
-                <Text style={styles.facilitatorSpecialties}>
-                  {facilitator.specialties.join(' • ')}
-                </Text>
-                
-                <View style={styles.facilitatorStats}>
-                  <Text style={styles.facilitatorStat}>{facilitator.events} events</Text>
-                  <Text style={styles.facilitatorStat}>{facilitator.followers} followers</Text>
-                </View>
+            <View style={styles.facilitatorHeader}>
+              <View style={styles.facilitatorAvatarContainer}>
+                <Text style={styles.facilitatorAvatar}>{facilitator.avatar}</Text>
+                <TouchableOpacity style={styles.addButton} activeOpacity={0.8}>
+                  <LinearGradient
+                    colors={[designSystem.colors.primary, designSystem.colors.secondary]}
+                    style={styles.addButtonGradient}
+                  >
+                    <Ionicons name="add" size={16} color="white" />
+                  </LinearGradient>
+                </TouchableOpacity>
               </View>
-              
-              <TouchableOpacity style={styles.followButton}>
-              <LinearGradient
-                colors={[designSystem.colors.primary, designSystem.colors.secondary]}
-                style={styles.followButtonGradient}
-              >
-                <Text style={styles.followButtonText}>Follow</Text>
-              </LinearGradient>
-              </TouchableOpacity>
+              <View style={styles.facilitatorRating}>
+                <Ionicons name="star" size={12} color={designSystem.colors.accent} />
+                <Text style={styles.ratingText}>{facilitator.rating}</Text>
+              </View>
+            </View>
+            
+            <Text style={styles.facilitatorName}>{facilitator.name}</Text>
+            <Text style={styles.facilitatorSpecialties}>
+              {facilitator.specialties.join(' • ')}
+            </Text>
+            
+            <View style={styles.facilitatorStats}>
+              <Text style={styles.facilitatorStat}>{facilitator.events} events</Text>
+              <Text style={styles.facilitatorStat}>•</Text>
+              <Text style={styles.facilitatorStat}>{facilitator.followers} followers</Text>
             </View>
           </TouchableOpacity>
         ))}
@@ -465,25 +463,42 @@ const styles = StyleSheet.create({
     paddingLeft: 24,
   },
   facilitatorCard: {
-    width: 200,
+    width: 180,
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
     borderRadius: 16,
-    marginRight: 16,
-  },
-  facilitatorCardContent: {
-    flex: 1,
-    padding: 20,
-    justifyContent: 'space-between',
-    minHeight: 240,
+    marginRight: 12,
+    padding: 16,
   },
   facilitatorHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: 12,
   },
+  facilitatorAvatarContainer: {
+    position: 'relative',
+  },
   facilitatorAvatar: {
-    fontSize: 32,
+    fontSize: 48,
+  },
+  addButton: {
+    position: 'absolute',
+    top: -4,
+    right: -4,
+    borderRadius: 12,
+    overflow: 'hidden',
+    elevation: 3,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+  },
+  addButtonGradient: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   facilitatorRating: {
     flexDirection: 'row',
@@ -506,32 +521,18 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   facilitatorSpecialties: {
-    fontSize: 12,
+    fontSize: 11,
     color: designSystem.colors.textSecondary,
-    marginBottom: 12,
+    marginBottom: 10,
     lineHeight: 16,
   },
   facilitatorStats: {
-    marginBottom: 16,
+    flexDirection: 'row',
+    gap: 12,
   },
   facilitatorStat: {
-    fontSize: 12,
-    color: designSystem.colors.textSecondary,
-    marginBottom: 2,
-  },
-  followButton: {
-    borderRadius: 12,
-    overflow: 'hidden',
-    marginTop: 12,
-  },
-  followButtonGradient: {
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  followButtonText: {
-    fontSize: 12,
-    color: 'white',
-    fontWeight: '600',
+    fontSize: 10,
+    color: designSystem.colors.textTertiary,
   },
   bonusEventsGrid: {
     flexDirection: 'row',
