@@ -14,14 +14,17 @@ import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { designSystem } from '../styles/designSystem';
 import { useNavigation } from '@react-navigation/native';
 
 export const ProfileScreen: React.FC = () => {
   const { state, updateProfile, logout } = useApp();
+  const { theme, themeName, setTheme, availableThemes, startThemePreview } = useTheme();
   const navigation = useNavigation();
   const [selectedTab, setSelectedTab] = useState<'overview' | 'events' | 'rewards' | 'settings'>('overview');
   const [editModalVisible, setEditModalVisible] = useState(false);
+  const [themeModalVisible, setThemeModalVisible] = useState(false);
   const [editForm, setEditForm] = useState({
     name: state.user?.name || '',
     bio: state.user?.bio || '',
@@ -362,6 +365,32 @@ export const ProfileScreen: React.FC = () => {
       </View>
 
       <View style={styles.settingsSection}>
+        <Text style={styles.sectionTitle}>Appearance</Text>
+        <TouchableOpacity 
+          style={styles.settingsItem}
+          onPress={() => setThemeModalVisible(true)}
+        >
+          <Ionicons name="color-palette-outline" size={20} color={designSystem.colors.text} />
+          <Text style={styles.settingsItemText}>Theme</Text>
+          <View style={styles.settingsItemRight}>
+            <Text style={styles.settingsItemValue}>{availableThemes[themeName].displayName}</Text>
+            <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity 
+          style={styles.settingsItem}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            startThemePreview();
+          }}
+        >
+          <Ionicons name="brush-outline" size={20} color={designSystem.colors.text} />
+          <Text style={styles.settingsItemText}>Try Out Themes</Text>
+          <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.settingsSection}>
         <Text style={styles.sectionTitle}>Preferences</Text>
         <TouchableOpacity style={styles.settingsItem}>
           <Ionicons name="notifications-outline" size={20} color={designSystem.colors.text} />
@@ -454,6 +483,62 @@ export const ProfileScreen: React.FC = () => {
     </Modal>
   );
 
+  const renderThemeModal = () => (
+    <Modal
+      visible={themeModalVisible}
+      animationType="slide"
+      presentationStyle="pageSheet"
+      onRequestClose={() => setThemeModalVisible(false)}
+    >
+      <LinearGradient colors={[theme.colors.background, theme.colors.surface]} style={styles.modalContainer}>
+        <View style={styles.modalHeader}>
+          <TouchableOpacity onPress={() => setThemeModalVisible(false)}>
+            <Text style={[styles.modalCancelText, { color: theme.colors.textSecondary }]}>Cancel</Text>
+          </TouchableOpacity>
+          <Text style={[styles.modalTitle, { color: theme.colors.text }]}>Choose Theme</Text>
+          <View style={{ width: 50 }} />
+        </View>
+        
+        <ScrollView style={styles.modalContent}>
+          {Object.entries(availableThemes).map(([key, themeOption]) => (
+            <TouchableOpacity
+              key={key}
+              style={[
+                styles.themeOption,
+                { backgroundColor: themeOption.colors.surface },
+                themeName === key && { borderColor: themeOption.colors.primary, borderWidth: 2 }
+              ]}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                setTheme(key as any);
+                setThemeModalVisible(false);
+              }}
+            >
+              <View style={styles.themeOptionContent}>
+                <View style={styles.themePreviewColors}>
+                  <View style={[styles.themeColor, { backgroundColor: themeOption.colors.primary }]} />
+                  <View style={[styles.themeColor, { backgroundColor: themeOption.colors.secondary }]} />
+                  <View style={[styles.themeColor, { backgroundColor: themeOption.colors.accent }]} />
+                </View>
+                <View style={styles.themeOptionInfo}>
+                  <Text style={[styles.themeOptionName, { color: themeOption.colors.text }]}>
+                    {themeOption.displayName}
+                  </Text>
+                  <Text style={[styles.themeOptionDescription, { color: themeOption.colors.textSecondary }]}>
+                    {themeOption.isDark ? 'Dark theme' : 'Light theme'}
+                  </Text>
+                </View>
+                {themeName === key && (
+                  <Ionicons name="checkmark-circle" size={24} color={themeOption.colors.primary} />
+                )}
+              </View>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      </LinearGradient>
+    </Modal>
+  );
+
   return (
     <View style={styles.container}>
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
@@ -471,6 +556,7 @@ export const ProfileScreen: React.FC = () => {
       </ScrollView>
       
       {renderEditModal()}
+      {renderThemeModal()}
     </View>
   );
 };
@@ -894,6 +980,15 @@ const styles = StyleSheet.create({
     color: designSystem.colors.text,
     marginLeft: 12,
   },
+  settingsItemRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  settingsItemValue: {
+    fontSize: 14,
+    color: designSystem.colors.textSecondary,
+  },
   signOutButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -961,5 +1056,38 @@ const styles = StyleSheet.create({
   },
   bottomSpacer: {
     height: 100,
+  },
+  themeOption: {
+    marginHorizontal: 24,
+    marginBottom: 12,
+    borderRadius: 16,
+    padding: 16,
+  },
+  themeOptionContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  themePreviewColors: {
+    flexDirection: 'row',
+    gap: 4,
+    marginRight: 16,
+  },
+  themeColor: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.2)',
+  },
+  themeOptionInfo: {
+    flex: 1,
+  },
+  themeOptionName: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 2,
+  },
+  themeOptionDescription: {
+    fontSize: 13,
   },
 });

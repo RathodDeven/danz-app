@@ -9,6 +9,7 @@ import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-ico
 
 // Context Providers
 import { AppProvider, useApp } from './src/contexts/AppContext';
+import { ThemeProvider } from './src/contexts/ThemeContext';
 
 // Import screens
 import { AuthScreen } from './src/screens/AuthScreen';
@@ -23,6 +24,7 @@ import { EventDetailsModal } from './src/screens/EventDetailsModal';
 import { SubscriptionScreen } from './src/screens/SubscriptionScreen';
 import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen';
 import { CryptoPaymentScreen } from './src/screens/CryptoPaymentScreen';
+import { ThemePreviewOverlay } from './src/components/ThemePreviewOverlay';
 import { designSystem } from './src/styles/designSystem';
 
 const Tab = createBottomTabNavigator();
@@ -203,25 +205,30 @@ function AppContent() {
   }
 
   return (
-    <NavigationContainer>
-      <StatusBar style="light" />
-      {!state.isAuthenticated ? (
-        <Stack.Navigator screenOptions={{ headerShown: false }}>
-          <Stack.Screen name="Auth" component={AuthScreen} />
-          <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-        </Stack.Navigator>
-      ) : (
-        <MainApp />
-      )}
-    </NavigationContainer>
+    <>
+      <NavigationContainer>
+        <StatusBar style="light" />
+        {!state.isAuthenticated ? (
+          <Stack.Navigator screenOptions={{ headerShown: false }}>
+            <Stack.Screen name="Auth" component={AuthScreen} />
+            <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+          </Stack.Navigator>
+        ) : (
+          <MainApp />
+        )}
+      </NavigationContainer>
+      <ThemePreviewOverlay />
+    </>
   );
 }
 
 export default function App() {
   return (
-    <AppProvider>
-      <AppContent />
-    </AppProvider>
+    <ThemeProvider>
+      <AppProvider>
+        <AppContent />
+      </AppProvider>
+    </ThemeProvider>
   );
 }
 
