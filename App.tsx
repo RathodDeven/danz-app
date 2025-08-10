@@ -207,20 +207,18 @@ function AppContent() {
   }
 
   return (
-    <>
-      <NavigationContainer>
-        <StatusBar style="light" />
-        {!state.isAuthenticated ? (
-          <Stack.Navigator screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="Auth" component={AuthScreen} />
-            <Stack.Screen name="Onboarding" component={OnboardingScreen} />
-          </Stack.Navigator>
-        ) : (
-          <MainApp />
-        )}
-      </NavigationContainer>
+    <NavigationContainer>
+      <StatusBar style="light" />
+      {!state.isAuthenticated ? (
+        <Stack.Navigator screenOptions={{ headerShown: false }}>
+          <Stack.Screen name="Auth" component={AuthScreen} />
+          <Stack.Screen name="Onboarding" component={OnboardingScreen} />
+        </Stack.Navigator>
+      ) : (
+        <MainApp />
+      )}
       <ThemePreviewOverlay />
-    </>
+    </NavigationContainer>
   );
 }
 

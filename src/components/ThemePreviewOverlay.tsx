@@ -23,8 +23,18 @@ export const ThemePreviewOverlay: React.FC = () => {
     theme,
   } = useTheme();
   
-  const navigation = useNavigation();
-  const currentRouteName = useNavigationState(state => state?.routes[state.index]?.name);
+  // Navigation hooks - safely handle if not in navigation context
+  let navigation: any;
+  let currentRouteName: string | undefined;
+  
+  try {
+    navigation = useNavigation();
+    currentRouteName = useNavigationState(state => state?.routes[state.index]?.name);
+  } catch (error) {
+    // Navigation not available (e.g., during auth screens)
+    navigation = null;
+    currentRouteName = undefined;
+  }
 
   const [slideAnim] = useState(new Animated.Value(-100));
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -72,8 +82,8 @@ export const ThemePreviewOverlay: React.FC = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     endThemePreview();
     
-    // Navigate back to Profile screen with Settings tab if not already there
-    if (currentRouteName !== 'Profile') {
+    // Navigate back to Profile screen with Settings tab if navigation is available
+    if (navigation && currentRouteName !== 'Profile') {
       navigation.navigate('Profile' as never, { 
         selectedTab: 'settings' 
       } as never);
