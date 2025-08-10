@@ -9,7 +9,7 @@ import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-ico
 
 // Context Providers
 import { AppProvider, useApp } from './src/contexts/AppContext';
-import { ThemeProvider } from './src/contexts/ThemeContext';
+import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
 
 // Import screens
 import { AuthScreen } from './src/screens/AuthScreen';
@@ -32,6 +32,7 @@ const Stack = createStackNavigator();
 
 function MainTabs() {
   const { state } = useApp();
+  const { theme } = useTheme();
   const userRole = state.user?.role;
 
   return (
@@ -39,14 +40,14 @@ function MainTabs() {
       screenOptions={{
         headerShown: false,
         tabBarStyle: {
-          backgroundColor: designSystem.colors.surface,
-          borderTopColor: 'rgba(255, 255, 255, 0.1)',
+          backgroundColor: theme.colors.surface,
+          borderTopColor: theme.colors.border,
           height: designSystem.layout.tabBarHeight,
           paddingBottom: designSystem.layout.isProMax ? 15 : 20,
           paddingTop: designSystem.layout.isProMax ? 8 : 10,
         },
-        tabBarActiveTintColor: designSystem.colors.primary,
-        tabBarInactiveTintColor: designSystem.colors.textSecondary,
+        tabBarActiveTintColor: theme.colors.primary,
+        tabBarInactiveTintColor: theme.colors.textSecondary,
         tabBarLabelStyle: {
           fontSize: designSystem.layout.isProMax ? 11 : 12,
         },
@@ -167,6 +168,7 @@ function MainApp() {
 
 function AppContent() {
   const { state } = useApp();
+  const { theme } = useTheme();
   const [showSplash, setShowSplash] = React.useState(true);
 
   React.useEffect(() => {
@@ -177,15 +179,15 @@ function AppContent() {
   // Show splash screen
   if (showSplash) {
     return (
-      <LinearGradient colors={['#0A0A0F', '#16161F']} style={styles.container}>
+      <LinearGradient colors={[theme.colors.background, theme.colors.surface]} style={styles.container}>
         <StatusBar style="light" />
         <View style={styles.loading}>
-          <View style={styles.logo}>
-            <Text style={styles.dollar}>$</Text>
-            <Text style={styles.danz}>DANZ</Text>
+          <View style={[styles.logo, { borderColor: theme.colors.primary, backgroundColor: theme.colors.primary + '20' }]}>
+            <Text style={[styles.dollar, { color: theme.colors.primary }]}>$</Text>
+            <Text style={[styles.danz, { color: theme.colors.text }]}>DANZ</Text>
           </View>
-          <Text style={styles.tagline}>Move. Connect. Earn.</Text>
-          <View style={styles.pulseDot} />
+          <Text style={[styles.tagline, { color: theme.colors.textSecondary }]}>Move. Connect. Earn.</Text>
+          <View style={[styles.pulseDot, { backgroundColor: theme.colors.primary }]} />
         </View>
       </LinearGradient>
     );
@@ -194,11 +196,11 @@ function AppContent() {
   // Show loading state
   if (state.isLoading) {
     return (
-      <LinearGradient colors={['#0A0A0F', '#16161F']} style={styles.container}>
+      <LinearGradient colors={[theme.colors.background, theme.colors.surface]} style={styles.container}>
         <StatusBar style="light" />
         <View style={styles.loading}>
-          <ActivityIndicator size="large" color={designSystem.colors.primary} />
-          <Text style={styles.loadingText}>Loading your dance journey...</Text>
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>Loading your dance journey...</Text>
         </View>
       </LinearGradient>
     );
@@ -245,13 +247,10 @@ const styles = StyleSheet.create({
     width: 140,
     height: 140,
     borderRadius: 70,
-    backgroundColor: 'rgba(255, 110, 199, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 3,
-    borderColor: designSystem.colors.primary,
     marginBottom: 32,
-    shadowColor: designSystem.colors.primary,
     shadowOffset: {
       width: 0,
       height: 0,
@@ -262,18 +261,15 @@ const styles = StyleSheet.create({
   },
   dollar: {
     fontSize: 32,
-    color: designSystem.colors.primary,
     fontWeight: 'bold',
   },
   danz: {
     fontSize: 36,
-    color: '#ffffff',
     fontWeight: 'bold',
     letterSpacing: 3,
   },
   tagline: {
     fontSize: 22,
-    color: '#94a3b8',
     marginTop: 24,
     fontWeight: '500',
   },
@@ -281,13 +277,11 @@ const styles = StyleSheet.create({
     width: 12,
     height: 12,
     borderRadius: 6,
-    backgroundColor: designSystem.colors.primary,
     marginTop: 32,
     opacity: 0.8,
   },
   loadingText: {
     fontSize: 16,
-    color: '#94a3b8',
     marginTop: 20,
     fontWeight: '400',
   },

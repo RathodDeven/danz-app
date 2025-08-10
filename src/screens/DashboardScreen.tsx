@@ -12,6 +12,7 @@ import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { designSystem } from '../styles/designSystem';
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -19,6 +20,7 @@ const cardWidth = screenWidth - 48;
 
 export const DashboardScreen: React.FC = () => {
   const { state, startDancing, joinChallenge } = useApp();
+  const { theme } = useTheme();
   const [currentTime, setCurrentTime] = useState(new Date());
 
   useEffect(() => {
@@ -31,14 +33,14 @@ export const DashboardScreen: React.FC = () => {
   const renderHeader = () => (
     <View style={styles.header}>
       <View>
-        <Text style={styles.greeting}>
+        <Text style={[styles.greeting, { color: theme.colors.textSecondary }]}>
           {currentTime.getHours() < 12 ? 'Good Morning' : 
            currentTime.getHours() < 18 ? 'Good Afternoon' : 'Good Evening'}
         </Text>
-        <Text style={styles.userName}>{state.user?.name || 'Dancer'} ✨</Text>
+        <Text style={[styles.userName, { color: theme.colors.text }]}>{state.user?.name || 'Dancer'} ✨</Text>
       </View>
-      <TouchableOpacity style={styles.profileButton}>
-        <View style={styles.profileAvatar}>
+      <TouchableOpacity style={[styles.profileButton, { backgroundColor: theme.colors.primary + '20' }]}>
+        <View style={[styles.profileAvatar, { backgroundColor: theme.colors.primary }]}>
           <Text style={styles.profileInitial}>
             {state.user?.name?.charAt(0).toUpperCase() || 'D'}
           </Text>
@@ -50,7 +52,7 @@ export const DashboardScreen: React.FC = () => {
   const renderBalanceCard = () => (
     <TouchableOpacity style={styles.balanceCard}>
       <LinearGradient
-        colors={['rgba(255, 110, 199, 0.2)', 'rgba(185, 103, 255, 0.2)']}
+        colors={[theme.colors.primary + '30', theme.colors.secondary + '30']}
         style={styles.balanceGradient}
       >
         <BlurView intensity={20} style={styles.balanceContent}>
@@ -99,7 +101,7 @@ export const DashboardScreen: React.FC = () => {
           }}
         >
           <LinearGradient
-            colors={[designSystem.colors.primary, designSystem.colors.secondary]}
+            colors={theme.gradients.primary}
             style={styles.quickActionGradient}
           >
             <MaterialCommunityIcons name="music-note" size={24} color="white" />
@@ -107,9 +109,9 @@ export const DashboardScreen: React.FC = () => {
           </LinearGradient>
         </TouchableOpacity>
         
-        <TouchableOpacity style={[styles.quickActionButton, styles.secondaryAction]}>
-          <Ionicons name="calendar" size={24} color={designSystem.colors.primary} />
-          <Text style={styles.quickActionTextSecondary}>Join Event</Text>
+        <TouchableOpacity style={[styles.quickActionButton, styles.secondaryAction, { borderColor: theme.colors.primary }]}>
+          <Ionicons name="calendar" size={24} color={theme.colors.primary} />
+          <Text style={[styles.quickActionTextSecondary, { color: theme.colors.primary }]}>Join Event</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -117,11 +119,11 @@ export const DashboardScreen: React.FC = () => {
 
   const renderTodayStats = () => (
     <View style={styles.statsContainer}>
-      <Text style={styles.sectionTitle}>Today's Activity</Text>
+      <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Today's Activity</Text>
       <View style={styles.statsGrid}>
-        <View style={styles.statCard}>
+        <View style={[styles.statCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
           <View style={styles.statIcon}>
-            <MaterialCommunityIcons name="timer" size={24} color={designSystem.colors.accent} />
+            <MaterialCommunityIcons name="timer" size={24} color={theme.colors.accent} />
           </View>
           <Text style={styles.statNumber}>
             {Math.floor(state.totalActiveMinutes / 60)}h {Math.floor(state.totalActiveMinutes % 60)}m
@@ -282,7 +284,7 @@ export const DashboardScreen: React.FC = () => {
   );
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
+    <ScrollView style={[styles.container, { backgroundColor: theme.colors.background }]} showsVerticalScrollIndicator={false}>
       {renderHeader()}
       {renderBalanceCard()}
       {renderQuickActions()}
