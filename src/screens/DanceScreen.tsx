@@ -285,8 +285,9 @@ export const DanceScreen: React.FC = () => {
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <StatusBar barStyle="light-content" backgroundColor={theme.colors.background} />
       
-      {/* Header */}
-      <View style={styles.header}>
+      <View style={styles.innerContainer}>
+        {/* Header */}
+        <View style={styles.header}>
         <TouchableOpacity onPress={handleEndSession} style={styles.closeButton}>
           <Ionicons name="close" size={28} color={theme.colors.text} />
         </TouchableOpacity>
@@ -308,7 +309,14 @@ export const DanceScreen: React.FC = () => {
         {/* Timer and Earnings */}
         <View style={styles.statsTop}>
         <View style={styles.timerContainer}>
-          <Text style={[globalStyles.h1, { color: theme.colors.text, fontSize: 42 }]}>
+          <Text style={{ 
+            color: theme.colors.text, 
+            fontSize: 32, 
+            fontWeight: 'bold', 
+            lineHeight: 40,
+            textAlign: 'center',
+            includeFontPadding: false,
+          }}>
             {formatTime(sessionTime)}
           </Text>
           <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>
@@ -451,6 +459,7 @@ export const DanceScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
       </ScrollView>
+      </View>
     </SafeAreaView>
   );
 };
@@ -459,11 +468,15 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  innerContainer: {
+    flex: 1,
+  },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
     flexGrow: 1,
+    paddingTop: 10,
     paddingBottom: 20,
   },
   header: {
@@ -471,7 +484,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 24,
-    paddingVertical: 12,
+    paddingVertical: 10,
+    height: 50,
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255, 255, 255, 0.1)',
   },
@@ -490,12 +504,14 @@ const styles = StyleSheet.create({
   statsTop: {
     alignItems: 'center',
     paddingHorizontal: 24,
-    marginTop: 20,
+    paddingTop: 30,
     marginBottom: 24,
   },
   timerContainer: {
     alignItems: 'center',
     marginBottom: 16,
+    minHeight: 80,
+    justifyContent: 'center',
   },
   earningsContainer: {
     borderRadius: 20,
