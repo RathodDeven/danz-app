@@ -9,6 +9,7 @@ import {
   StatusBar,
   Animated,
   Alert,
+  ScrollView,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -299,10 +300,15 @@ export const DanceScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
 
-      {/* Timer and Earnings */}
-      <View style={styles.statsTop}>
+      <ScrollView 
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Timer and Earnings */}
+        <View style={styles.statsTop}>
         <View style={styles.timerContainer}>
-          <Text style={[globalStyles.h1, { color: theme.colors.text, fontSize: 48 }]}>
+          <Text style={[globalStyles.h1, { color: theme.colors.text, fontSize: 42 }]}>
             {formatTime(sessionTime)}
           </Text>
           <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>
@@ -444,6 +450,7 @@ export const DanceScreen: React.FC = () => {
           </Text>
         </TouchableOpacity>
       </View>
+      </ScrollView>
     </SafeAreaView>
   );
 };
@@ -452,12 +459,21 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: 20,
+  },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 24,
-    paddingVertical: 16,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
   },
   closeButton: {
     width: 40,
@@ -474,6 +490,7 @@ const styles = StyleSheet.create({
   statsTop: {
     alignItems: 'center',
     paddingHorizontal: 24,
+    marginTop: 20,
     marginBottom: 24,
   },
   timerContainer: {
