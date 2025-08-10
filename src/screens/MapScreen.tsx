@@ -7,6 +7,8 @@ import {
   Dimensions,
   ScrollView,
   Alert,
+  SafeAreaView,
+  StatusBar,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -14,12 +16,14 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { designSystem } from '../styles/designSystem';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 export const MapScreen: React.FC = () => {
   const { state, setUserLocation, selectEvent } = useApp();
+  const { theme } = useTheme();
   const [selectedFilter, setSelectedFilter] = useState<string>('now');
   const [selectedEvent, setSelectedEvent] = useState<any>(null);
   const [locationPermission, setLocationPermission] = useState<boolean>(false);
@@ -346,7 +350,8 @@ export const MapScreen: React.FC = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <StatusBar barStyle="light-content" backgroundColor={theme.colors.background} />
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Map</Text>
         <Text style={styles.headerSubtitle}>Find events happening around you</Text>
@@ -357,7 +362,7 @@ export const MapScreen: React.FC = () => {
       {renderMapView()}
       {renderEventsList()}
       {renderSelectedEventPreview()}
-    </View>
+    </SafeAreaView>
   );
 };
 
@@ -368,7 +373,7 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: 24,
-    paddingTop: 60,
+    paddingTop: 24,
     paddingBottom: 16,
   },
   headerTitle: {

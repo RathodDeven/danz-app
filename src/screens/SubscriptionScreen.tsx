@@ -6,12 +6,14 @@ import {
   ScrollView,
   TouchableOpacity,
   Alert,
+  SafeAreaView,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { designSystem } from '../styles/designSystem';
 import { useNavigation } from '@react-navigation/native';
 
@@ -20,12 +22,18 @@ type PaymentMethod = 'card' | 'crypto';
 
 export const SubscriptionScreen: React.FC = () => {
   const { state, updateUser } = useApp();
+  const { theme } = useTheme();
   const navigation = useNavigation();
   const [selectedTier, setSelectedTier] = useState<SubscriptionTier>(
     state.user?.subscription_tier || 'free'
   );
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('crypto');
   const [expandedFAQ, setExpandedFAQ] = useState<number | null>(null);
+  
+  const handleClose = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    navigation.goBack();
+  };
 
   const tiers = [
     {
@@ -296,13 +304,26 @@ export const SubscriptionScreen: React.FC = () => {
   );
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Subscription Plans</Text>
-        <Text style={styles.headerSubtitle}>
-          Unlock your full dance potential with premium benefits
-        </Text>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <View style={styles.modalHeader}>
+        <View style={styles.dragIndicator} />
+        <View style={styles.headerRow}>
+          <Text style={[styles.modalTitle, { color: theme.colors.text }]}>Subscription Plans</Text>
+          <TouchableOpacity 
+            style={styles.closeButton}
+            onPress={handleClose}
+          >
+            <Ionicons name="close" size={24} color={theme.colors.text} />
+          </TouchableOpacity>
+        </View>
       </View>
+      
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Text style={[styles.headerSubtitle, { color: theme.colors.textSecondary }]}>
+            Unlock your full dance potential with premium benefits
+          </Text>
+        </View>
 
       <View style={styles.tiersContainer}>
         {tiers.map(renderTier)}
@@ -331,28 +352,56 @@ export const SubscriptionScreen: React.FC = () => {
       {renderFAQ()}
 
       <View style={styles.bottomSpacer} />
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: designSystem.colors.background,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  modalHeader: {
+    paddingTop: 12,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  dragIndicator: {
+    width: 40,
+    height: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 12,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    flex: 1,
+    textAlign: 'center',
+  },
+  closeButton: {
+    position: 'absolute',
+    right: 24,
+    padding: 4,
   },
   header: {
     paddingHorizontal: 24,
-    paddingTop: 60,
+    paddingTop: 24,
     paddingBottom: 24,
-  },
-  headerTitle: {
-    fontSize: 32,
-    fontWeight: 'bold',
-    color: designSystem.colors.text,
   },
   headerSubtitle: {
     fontSize: 16,
-    color: designSystem.colors.textSecondary,
     marginTop: 8,
   },
   tiersContainer: {

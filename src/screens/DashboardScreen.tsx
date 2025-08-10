@@ -6,6 +6,9 @@ import {
   ScrollView,
   TouchableOpacity,
   Dimensions,
+  SafeAreaView,
+  StatusBar,
+  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -13,6 +16,7 @@ import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-ico
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
+import { useGlobalStyles } from '../hooks/useGlobalStyles';
 import { designSystem } from '../styles/designSystem';
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -21,6 +25,7 @@ const cardWidth = screenWidth - 48;
 export const DashboardScreen: React.FC = () => {
   const { state, startDancing, joinChallenge } = useApp();
   const { theme } = useTheme();
+  const { styles: globalStyles } = useGlobalStyles();
   const [currentTime, setCurrentTime] = useState(new Date());
 
   useEffect(() => {
@@ -31,17 +36,17 @@ export const DashboardScreen: React.FC = () => {
   }, []);
 
   const renderHeader = () => (
-    <View style={styles.header}>
+    <View style={localStyles.header}>
       <View>
-        <Text style={[styles.greeting, { color: theme.colors.textSecondary }]}>
+        <Text style={[globalStyles.textSmall, { color: theme.colors.textSecondary }]}>
           {currentTime.getHours() < 12 ? 'Good Morning' : 
            currentTime.getHours() < 18 ? 'Good Afternoon' : 'Good Evening'}
         </Text>
-        <Text style={[styles.userName, { color: theme.colors.text }]}>{state.user?.name || 'Dancer'} ✨</Text>
+        <Text style={[globalStyles.h2, { color: theme.colors.text }]}>{state.user?.name || 'Dancer'} ✨</Text>
       </View>
-      <TouchableOpacity style={[styles.profileButton, { backgroundColor: theme.colors.primary + '20' }]}>
-        <View style={[styles.profileAvatar, { backgroundColor: theme.colors.primary }]}>
-          <Text style={styles.profileInitial}>
+      <TouchableOpacity style={[localStyles.profileButton, { backgroundColor: theme.colors.primary + '20' }]}>
+        <View style={[localStyles.profileAvatar, { backgroundColor: theme.colors.primary }]}>
+          <Text style={[globalStyles.text, { color: 'white', fontWeight: 'bold' }]}>
             {state.user?.name?.charAt(0).toUpperCase() || 'D'}
           </Text>
         </View>
@@ -50,37 +55,37 @@ export const DashboardScreen: React.FC = () => {
   );
 
   const renderBalanceCard = () => (
-    <TouchableOpacity style={styles.balanceCard}>
+    <TouchableOpacity style={localStyles.balanceCard}>
       <LinearGradient
         colors={[theme.colors.primary + '30', theme.colors.secondary + '30']}
-        style={styles.balanceGradient}
+        style={localStyles.balanceGradient}
       >
-        <BlurView intensity={20} style={styles.balanceContent}>
-          <View style={styles.balanceHeader}>
-            <Text style={styles.balanceTitle}>Your $DANZ</Text>
-            <View style={[styles.liveIndicator, { opacity: state.currentSession ? 1 : 0.5 }]}>
-              <View style={styles.liveDot} />
-              <Text style={styles.liveText}>
+        <BlurView intensity={20} style={localStyles.balanceContent}>
+          <View style={localStyles.balanceHeader}>
+            <Text style={[globalStyles.label, { color: theme.colors.text }]}>Your $DANZ</Text>
+            <View style={[localStyles.liveIndicator, { opacity: state.currentSession ? 1 : 0.5 }]}>
+              <View style={localStyles.liveDot} />
+              <Text style={[globalStyles.micro, { color: state.currentSession ? theme.colors.success : theme.colors.textSecondary, fontWeight: '600' }]}>
                 {state.currentSession ? 'EARNING' : 'IDLE'}
               </Text>
             </View>
           </View>
           
-          <View style={styles.balanceRow}>
+          <View style={localStyles.balanceRow}>
             <View>
-              <Text style={styles.balanceAmount}>
+              <Text style={[globalStyles.h1, { color: theme.colors.text }]}>
                 ${state.wallet.balance.toLocaleString()}
               </Text>
-              <Text style={styles.balanceLabel}>Total Balance</Text>
+              <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>Total Balance</Text>
             </View>
-            <View style={styles.balanceStats}>
-              <View style={styles.statItem}>
-                <Text style={styles.statValue}>+{state.wallet.todayEarnings}</Text>
-                <Text style={styles.statLabel}>Today</Text>
+            <View style={localStyles.balanceStats}>
+              <View style={localStyles.statItem}>
+                <Text style={[globalStyles.textLarge, { color: theme.colors.success, fontWeight: '600' }]}>+{state.wallet.todayEarnings}</Text>
+                <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>Today</Text>
               </View>
-              <View style={styles.statItem}>
-                <Text style={styles.statValue}>{state.wallet.streak} 🔥</Text>
-                <Text style={styles.statLabel}>Streak</Text>
+              <View style={localStyles.statItem}>
+                <Text style={[globalStyles.textLarge, { color: theme.colors.accent, fontWeight: '600' }]}>{state.wallet.streak} 🔥</Text>
+                <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>Streak</Text>
               </View>
             </View>
           </View>
@@ -90,11 +95,11 @@ export const DashboardScreen: React.FC = () => {
   );
 
   const renderQuickActions = () => (
-    <View style={styles.quickActionsContainer}>
-      <Text style={styles.sectionTitle}>Quick Actions</Text>
-      <View style={styles.quickActionsRow}>
+    <View style={localStyles.quickActionsContainer}>
+      <Text style={[globalStyles.h4, { color: theme.colors.text, marginBottom: 16 }]}>Quick Actions</Text>
+      <View style={localStyles.quickActionsRow}>
         <TouchableOpacity 
-          style={[styles.quickActionButton, styles.primaryAction]}
+          style={[localStyles.quickActionButton, localStyles.primaryAction]}
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             startDancing();
@@ -102,100 +107,100 @@ export const DashboardScreen: React.FC = () => {
         >
           <LinearGradient
             colors={theme.gradients.primary}
-            style={styles.quickActionGradient}
+            style={localStyles.quickActionGradient}
           >
             <MaterialCommunityIcons name="music-note" size={24} color="white" />
-            <Text style={styles.quickActionText}>Start Dancing</Text>
+            <Text style={[globalStyles.buttonText, { marginTop: 8 }]}>Start Dancing</Text>
           </LinearGradient>
         </TouchableOpacity>
         
-        <TouchableOpacity style={[styles.quickActionButton, styles.secondaryAction, { borderColor: theme.colors.primary }]}>
+        <TouchableOpacity style={[localStyles.quickActionButton, localStyles.secondaryAction, { borderColor: theme.colors.primary }]}>
           <Ionicons name="calendar" size={24} color={theme.colors.primary} />
-          <Text style={[styles.quickActionTextSecondary, { color: theme.colors.primary }]}>Join Event</Text>
+          <Text style={[globalStyles.buttonTextSmall, { color: theme.colors.primary, marginTop: 8 }]}>Join Event</Text>
         </TouchableOpacity>
       </View>
     </View>
   );
 
   const renderTodayStats = () => (
-    <View style={styles.statsContainer}>
-      <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Today's Activity</Text>
-      <View style={styles.statsGrid}>
-        <View style={[styles.statCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
-          <View style={styles.statIcon}>
+    <View style={localStyles.statsContainer}>
+      <Text style={[globalStyles.h4, { color: theme.colors.text, marginBottom: 16 }]}>Today's Activity</Text>
+      <View style={localStyles.statsGrid}>
+        <View style={[localStyles.statCard, { backgroundColor: theme.colors.card, borderColor: theme.colors.border }]}>
+          <View style={localStyles.statIcon}>
             <MaterialCommunityIcons name="timer" size={24} color={theme.colors.accent} />
           </View>
-          <Text style={styles.statNumber}>
+          <Text style={[globalStyles.h3, { color: theme.colors.text, marginTop: 8 }]}>
             {Math.floor(state.totalActiveMinutes / 60)}h {Math.floor(state.totalActiveMinutes % 60)}m
           </Text>
-          <Text style={styles.statLabel}>Active Time</Text>
+          <Text style={[globalStyles.caption, { color: theme.colors.textSecondary, marginTop: 4 }]}>Active Time</Text>
         </View>
         
-        <View style={styles.statCard}>
-          <View style={styles.statIcon}>
+        <View style={localStyles.statCard}>
+          <View style={localStyles.statIcon}>
             <MaterialCommunityIcons name="fire" size={24} color={designSystem.colors.success} />
           </View>
-          <Text style={styles.statNumber}>
+          <Text style={[globalStyles.h3, { color: theme.colors.text, marginTop: 8 }]}>
             {(state.totalActiveMinutes * 8.5).toFixed(0)}
           </Text>
-          <Text style={styles.statLabel}>Calories</Text>
+          <Text style={[globalStyles.caption, { color: theme.colors.textSecondary, marginTop: 4 }]}>Calories</Text>
         </View>
         
-        <View style={styles.statCard}>
-          <View style={styles.statIcon}>
+        <View style={localStyles.statCard}>
+          <View style={localStyles.statIcon}>
             <FontAwesome5 name="medal" size={24} color={designSystem.colors.primary} />
           </View>
-          <Text style={styles.statNumber}>{state.wallet.todayEarnings}</Text>
-          <Text style={styles.statLabel}>$DANZ Earned</Text>
+          <Text style={[globalStyles.h3, { color: theme.colors.text, marginTop: 8 }]}>{state.wallet.todayEarnings}</Text>
+          <Text style={[globalStyles.caption, { color: theme.colors.textSecondary, marginTop: 4 }]}>$DANZ Earned</Text>
         </View>
       </View>
     </View>
   );
 
   const renderTrendingChallenges = () => (
-    <View style={styles.challengesContainer}>
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Trending Challenges 🔥</Text>
+    <View style={localStyles.challengesContainer}>
+      <View style={localStyles.sectionHeader}>
+        <Text style={[globalStyles.h4, { color: theme.colors.text }]}>Trending Challenges 🔥</Text>
         <TouchableOpacity>
-          <Text style={styles.seeAllText}>See All</Text>
+          <Text style={[globalStyles.textSmall, { color: theme.colors.primary }]}>See All</Text>
         </TouchableOpacity>
       </View>
       
       <ScrollView 
         horizontal 
         showsHorizontalScrollIndicator={false}
-        style={styles.challengesScroll}
+        style={localStyles.challengesScroll}
       >
         {state.challenges.map((challenge) => (
           <TouchableOpacity 
             key={challenge.id} 
-            style={styles.challengeCard}
+            style={localStyles.challengeCard}
             onPress={() => {
               Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
               joinChallenge(challenge.id);
             }}
           >
-            <View style={styles.challengeHeader}>
-              <Text style={styles.challengeReward}>+{challenge.reward} $DANZ</Text>
-              <Text style={styles.challengeType}>{challenge.type.toUpperCase()}</Text>
+            <View style={localStyles.challengeHeader}>
+              <Text style={[globalStyles.label, { color: theme.colors.success }]}>+{challenge.reward} $DANZ</Text>
+              <Text style={[globalStyles.micro, { color: theme.colors.textSecondary }]}>{challenge.type.toUpperCase()}</Text>
             </View>
-            <Text style={styles.challengeTitle}>{challenge.title}</Text>
-            <Text style={styles.challengeDescription}>{challenge.description}</Text>
-            <View style={styles.challengeFooter}>
-              <Text style={styles.challengeParticipants}>
+            <Text style={[globalStyles.h5, { color: theme.colors.text, marginTop: 8 }]}>{challenge.title}</Text>
+            <Text style={[globalStyles.textSmall, { color: theme.colors.textSecondary, marginTop: 4 }]}>{challenge.description}</Text>
+            <View style={localStyles.challengeFooter}>
+              <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>
                 {challenge.participants.toLocaleString()} dancers
               </Text>
               {challenge.isJoined ? (
-                <View style={styles.joinedBadge}>
+                <View style={localStyles.joinedBadge}>
                   <Ionicons name="checkmark" size={16} color="white" />
-                  <Text style={styles.joinedText}>Joined</Text>
+                  <Text style={[globalStyles.micro, { color: 'white', marginLeft: 4, fontWeight: '600' }]}>Joined</Text>
                 </View>
               ) : (
                 <LinearGradient
                   colors={[designSystem.colors.primary, designSystem.colors.secondary]}
-                  style={styles.joinButton}
+                  style={localStyles.joinButton}
                 >
-                  <Text style={styles.joinButtonText}>Join</Text>
+                  <Text style={[globalStyles.buttonTextSmall]}>Join</Text>
                 </LinearGradient>
               )}
             </View>
@@ -206,33 +211,33 @@ export const DashboardScreen: React.FC = () => {
   );
 
   const renderLeaderboard = () => (
-    <View style={styles.leaderboardContainer}>
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Top Movers This Week 👑</Text>
+    <View style={localStyles.leaderboardContainer}>
+      <View style={localStyles.sectionHeader}>
+        <Text style={[globalStyles.h4, { color: theme.colors.text }]}>Top Movers This Week 👑</Text>
         <TouchableOpacity>
-          <Text style={styles.seeAllText}>View All</Text>
+          <Text style={localStyles.seeAllText}>View All</Text>
         </TouchableOpacity>
       </View>
       
-      <View style={styles.leaderboardList}>
+      <View style={localStyles.leaderboardList}>
         {[
           { rank: 1, name: 'DanceQueen92', points: 15420, avatar: '👸' },
           { rank: 2, name: 'FlowMaster', points: 14890, avatar: '🕺' },
           { rank: 3, name: 'RhythmRider', points: 13245, avatar: '💃' },
         ].map((user) => (
-          <View key={user.rank} style={styles.leaderboardItem}>
-            <View style={styles.leaderboardRank}>
-              <Text style={styles.rankNumber}>{user.rank}</Text>
-              {user.rank <= 3 && <Text style={styles.rankCrown}>👑</Text>}
+          <View key={user.rank} style={localStyles.leaderboardItem}>
+            <View style={localStyles.leaderboardRank}>
+              <Text style={[globalStyles.h3, { color: theme.colors.text, fontWeight: 'bold' }]}>{user.rank}</Text>
+              {user.rank <= 3 && <Text style={localStyles.rankCrown}>👑</Text>}
             </View>
-            <Text style={styles.leaderboardAvatar}>{user.avatar}</Text>
-            <View style={styles.leaderboardInfo}>
-              <Text style={styles.leaderboardName}>{user.name}</Text>
-              <Text style={styles.leaderboardPoints}>{user.points} points</Text>
+            <Text style={localStyles.leaderboardAvatar}>{user.avatar}</Text>
+            <View style={localStyles.leaderboardInfo}>
+              <Text style={[globalStyles.text, { color: theme.colors.text, fontWeight: '600' }]}>{user.name}</Text>
+              <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>{user.points} points</Text>
             </View>
             {user.name === state.user?.name && (
-              <View style={styles.youBadge}>
-                <Text style={styles.youText}>YOU</Text>
+              <View style={localStyles.youBadge}>
+                <Text style={[globalStyles.micro, { color: 'white', fontWeight: 'bold' }]}>YOU</Text>
               </View>
             )}
           </View>
@@ -242,39 +247,39 @@ export const DashboardScreen: React.FC = () => {
   );
 
   const renderUpcomingEvents = () => (
-    <View style={styles.eventsContainer}>
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Happening Soon 📅</Text>
+    <View style={localStyles.eventsContainer}>
+      <View style={localStyles.sectionHeader}>
+        <Text style={[globalStyles.h4, { color: theme.colors.text }]}>Happening Soon 📅</Text>
         <TouchableOpacity>
-          <Text style={styles.seeAllText}>View All</Text>
+          <Text style={localStyles.seeAllText}>View All</Text>
         </TouchableOpacity>
       </View>
       
       {state.events.slice(0, 2).map((event) => (
-        <TouchableOpacity key={event.id} style={styles.eventCard}>
-          <View style={styles.eventImageContainer}>
+        <TouchableOpacity key={event.id} style={localStyles.eventCard}>
+          <View style={localStyles.eventImageContainer}>
             <LinearGradient
               colors={['rgba(255, 110, 199, 0.3)', 'rgba(185, 103, 255, 0.3)']}
-              style={styles.eventImagePlaceholder}
+              style={localStyles.eventImagePlaceholder}
             >
               <MaterialCommunityIcons name="music-note" size={32} color="white" />
             </LinearGradient>
           </View>
-          <View style={styles.eventContent}>
-            <View style={styles.eventHeader}>
-              <Text style={styles.eventTitle}>{event.title}</Text>
-              <Text style={styles.eventReward}>+{event.reward} $DANZ</Text>
+          <View style={localStyles.eventContent}>
+            <View style={localStyles.eventHeader}>
+              <Text style={localStyles.eventTitle}>{event.title}</Text>
+              <Text style={localStyles.eventReward}>+{event.reward} $DANZ</Text>
             </View>
-            <Text style={styles.eventDetails}>
+            <Text style={localStyles.eventDetails}>
               📅 {event.date} • ⏰ {event.time}
             </Text>
-            <Text style={styles.eventLocation}>📍 {event.location}</Text>
-            <View style={styles.eventFooter}>
-              <Text style={styles.eventParticipants}>
+            <Text style={localStyles.eventLocation}>📍 {event.location}</Text>
+            <View style={localStyles.eventFooter}>
+              <Text style={localStyles.eventParticipants}>
                 {event.participants} going
               </Text>
-              <TouchableOpacity style={styles.eventJoinButton}>
-                <Text style={styles.eventJoinText}>Join</Text>
+              <TouchableOpacity style={localStyles.eventJoinButton}>
+                <Text style={localStyles.eventJoinText}>Join</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -284,23 +289,36 @@ export const DashboardScreen: React.FC = () => {
   );
 
   return (
-    <ScrollView style={[styles.container, { backgroundColor: theme.colors.background }]} showsVerticalScrollIndicator={false}>
-      {renderHeader()}
-      {renderBalanceCard()}
-      {renderQuickActions()}
-      {renderTodayStats()}
-      {renderTrendingChallenges()}
-      {renderLeaderboard()}
-      {renderUpcomingEvents()}
-      <View style={styles.bottomSpacer} />
-    </ScrollView>
+    <SafeAreaView style={[localStyles.container, { backgroundColor: theme.colors.background }]}>
+      <StatusBar barStyle="light-content" backgroundColor={theme.colors.background} />
+      <ScrollView 
+        style={localStyles.scrollView} 
+        contentContainerStyle={localStyles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {renderHeader()}
+        {renderBalanceCard()}
+        {renderQuickActions()}
+        {renderTodayStats()}
+        {renderTrendingChallenges()}
+        {renderLeaderboard()}
+        {renderUpcomingEvents()}
+        <View style={localStyles.bottomSpacer} />
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
-const styles = StyleSheet.create({
+const localStyles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: designSystem.colors.background,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
   },
   header: {
     flexDirection: 'row',

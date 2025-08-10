@@ -10,6 +10,7 @@ import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-ico
 // Context Providers
 import { AppProvider, useApp } from './src/contexts/AppContext';
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
+import { AccessibilityProvider, useAccessibility } from './src/contexts/AccessibilityContext';
 
 // Import screens
 import { AuthScreen } from './src/screens/AuthScreen';
@@ -24,6 +25,7 @@ import { EventDetailsModal } from './src/screens/EventDetailsModal';
 import { SubscriptionScreen } from './src/screens/SubscriptionScreen';
 import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen';
 import { CryptoPaymentScreen } from './src/screens/CryptoPaymentScreen';
+import { AccessibilitySettingsScreen } from './src/screens/AccessibilitySettingsScreen';
 import { ThemePreviewOverlay } from './src/components/ThemePreviewOverlay';
 import { designSystem } from './src/styles/designSystem';
 
@@ -33,6 +35,7 @@ const Stack = createStackNavigator();
 function MainTabs() {
   const { state } = useApp();
   const { theme } = useTheme();
+  const { fontSizes } = useAccessibility();
   const userRole = state.user?.role;
 
   return (
@@ -49,7 +52,7 @@ function MainTabs() {
         tabBarActiveTintColor: theme.colors.primary,
         tabBarInactiveTintColor: theme.colors.textSecondary,
         tabBarLabelStyle: {
-          fontSize: designSystem.layout.isProMax ? 11 : 12,
+          fontSize: fontSizes.caption,
         },
         tabBarIconStyle: {
           marginTop: designSystem.layout.isProMax ? 2 : 4,
@@ -162,6 +165,14 @@ function MainApp() {
           gestureEnabled: true,
         }}
       />
+      <Stack.Screen 
+        name="AccessibilitySettings" 
+        component={AccessibilitySettingsScreen}
+        options={{
+          presentation: 'modal',
+          gestureEnabled: true,
+        }}
+      />
     </Stack.Navigator>
   );
 }
@@ -225,9 +236,11 @@ function AppContent() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AppProvider>
-        <AppContent />
-      </AppProvider>
+      <AccessibilityProvider>
+        <AppProvider>
+          <AppContent />
+        </AppProvider>
+      </AccessibilityProvider>
     </ThemeProvider>
   );
 }

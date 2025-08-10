@@ -9,6 +9,7 @@ import {
   Alert,
   ActivityIndicator,
   Clipboard,
+  SafeAreaView,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
@@ -25,6 +26,7 @@ import {
   type SubscriptionTier
 } from '../services/nowPaymentsService';
 import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
+import { useTheme } from '../contexts/ThemeContext';
 
 type RouteParams = {
   CryptoPayment: {
@@ -37,6 +39,7 @@ type RouteParams = {
 
 export const CryptoPaymentScreen: React.FC = () => {
   const { state } = useApp();
+  const { theme } = useTheme();
   const route = useRoute<RouteProp<RouteParams, 'CryptoPayment'>>();
   const navigation = useNavigation();
   const [selectedCrypto, setSelectedCrypto] = useState<CryptoCurrency>('btc');
@@ -53,6 +56,11 @@ export const CryptoPaymentScreen: React.FC = () => {
     id: id as CryptoCurrency,
     ...config,
   }));
+
+  const handleClose = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    navigation.goBack();
+  };
 
   // Create payment on mount
   useEffect(() => {
@@ -378,75 +386,96 @@ export const CryptoPaymentScreen: React.FC = () => {
 
   if (isLoading) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={designSystem.colors.primary} />
-        <Text style={styles.loadingText}>Creating payment...</Text>
+      <View style={[styles.loadingContainer, { backgroundColor: theme.colors.background }]}>
+        <ActivityIndicator size="large" color={theme.colors.primary} />
+        <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>Creating payment...</Text>
       </View>
     );
   }
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      <View style={styles.header}>
-        <TouchableOpacity style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color={designSystem.colors.text} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Crypto Payment</Text>
-        <View style={styles.placeholder} />
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <View style={styles.modalHeader}>
+        <View style={styles.dragIndicator} />
+        <View style={styles.headerRow}>
+          <Text style={[styles.modalTitle, { color: theme.colors.text }]}>Crypto Payment</Text>
+          <TouchableOpacity 
+            style={styles.closeButton}
+            onPress={handleClose}
+          >
+            <Ionicons name="close" size={24} color={theme.colors.text} />
+          </TouchableOpacity>
+        </View>
       </View>
+      
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {renderCryptoSelector()}
+        {renderPaymentDetails()}
+        {renderInstructions()}
 
-      {renderCryptoSelector()}
-      {renderPaymentDetails()}
-      {renderInstructions()}
+        <TouchableOpacity 
+          style={styles.cancelButton}
+          onPress={handleClose}
+        >
+          <Text style={styles.cancelButtonText}>Cancel Payment</Text>
+        </TouchableOpacity>
 
-      <TouchableOpacity style={styles.cancelButton}>
-        <Text style={styles.cancelButtonText}>Cancel Payment</Text>
-      </TouchableOpacity>
-
-      <View style={styles.bottomSpacer} />
-    </ScrollView>
+        <View style={styles.bottomSpacer} />
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: designSystem.colors.background,
+  },
+  scrollView: {
+    flex: 1,
   },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: designSystem.colors.background,
   },
   loadingText: {
     fontSize: 16,
-    color: designSystem.colors.textSecondary,
     marginTop: 16,
   },
-  header: {
+  modalHeader: {
+    paddingTop: 12,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  dragIndicator: {
+    width: 40,
+    height: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 12,
+  },
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingTop: 60,
-    paddingBottom: 24,
-  },
-  backButton: {
-    width: 40,
-    height: 40,
     justifyContent: 'center',
+    paddingHorizontal: 24,
   },
-  headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: designSystem.colors.text,
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    flex: 1,
+    textAlign: 'center',
   },
-  placeholder: {
-    width: 40,
+  closeButton: {
+    position: 'absolute',
+    right: 24,
+    padding: 4,
   },
   cryptoSelector: {
     paddingHorizontal: 24,
+    paddingTop: 24,
     marginBottom: 32,
   },
   sectionTitle: {

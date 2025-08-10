@@ -8,6 +8,8 @@ import {
   Alert,
   TextInput,
   Modal,
+  SafeAreaView,
+  StatusBar,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -15,12 +17,14 @@ import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-ico
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
+import { useGlobalStyles } from '../hooks/useGlobalStyles';
 import { designSystem } from '../styles/designSystem';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 export const ProfileScreen: React.FC = () => {
   const { state, updateProfile, logout } = useApp();
   const { theme, themeName, setTheme, availableThemes, startThemePreview } = useTheme();
+  const { styles: globalStyles } = useGlobalStyles();
   const navigation = useNavigation();
   const route = useRoute();
   
@@ -111,7 +115,7 @@ export const ProfileScreen: React.FC = () => {
           
           <View style={styles.profileInfo}>
             <View style={styles.nameSection}>
-              <Text style={styles.profileName}>{state.user?.name || 'Dancer'}</Text>
+              <Text style={[globalStyles.h2, { color: theme.colors.text }]}>{state.user?.name || 'Dancer'}</Text>
               <TouchableOpacity 
                 style={styles.editButton}
                 onPress={() => setEditModalVisible(true)}
@@ -121,16 +125,16 @@ export const ProfileScreen: React.FC = () => {
             </View>
             
             {state.user?.bio && (
-              <Text style={styles.profileBio}>{state.user.bio}</Text>
+              <Text style={[globalStyles.text, { color: theme.colors.textSecondary, marginTop: 8 }]}>{state.user.bio}</Text>
             )}
             
             {state.user?.city && (
-              <Text style={styles.profileLocation}>📍 {state.user.city}</Text>
+              <Text style={[globalStyles.textSmall, { color: theme.colors.textSecondary, marginTop: 4 }]}>📍 {state.user.city}</Text>
             )}
             
             <View style={styles.levelInfo}>
-              <Text style={styles.levelText}>{userLevelInfo.level}</Text>
-              <Text style={styles.levelSubtext}>{state.user?.xp || 0} XP</Text>
+              <Text style={[globalStyles.h4, { color: userLevelInfo.color }]}>{userLevelInfo.level}</Text>
+              <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>{state.user?.xp || 0} XP</Text>
             </View>
             
             <View style={styles.levelProgress}>
@@ -140,7 +144,7 @@ export const ProfileScreen: React.FC = () => {
                   { width: `${userLevelInfo.progress}%`, backgroundColor: userLevelInfo.color }
                 ]} />
               </View>
-              <Text style={styles.progressText}>
+              <Text style={[globalStyles.caption, { color: theme.colors.textSecondary, marginTop: 4 }]}>
                 Next: {userLevelInfo.next}
               </Text>
             </View>
@@ -153,20 +157,20 @@ export const ProfileScreen: React.FC = () => {
   const renderQuickStats = () => (
     <View style={styles.quickStats}>
       <View style={styles.statCard}>
-        <Text style={styles.statNumber}>{state.wallet.balance.toLocaleString()}</Text>
-        <Text style={styles.statLabel}>$DANZ</Text>
+        <Text style={[globalStyles.h3, { color: theme.colors.text }]}>{state.wallet.balance.toLocaleString()}</Text>
+        <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>$DANZ</Text>
       </View>
       <View style={styles.statCard}>
-        <Text style={styles.statNumber}>{state.user?.bonds?.length || 0}</Text>
-        <Text style={styles.statLabel}>Bonds</Text>
+        <Text style={[globalStyles.h3, { color: theme.colors.text }]}>{state.user?.bonds?.length || 0}</Text>
+        <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>Bonds</Text>
       </View>
       <View style={styles.statCard}>
-        <Text style={styles.statNumber}>{state.wallet.streak}</Text>
-        <Text style={styles.statLabel}>Day Streak</Text>
+        <Text style={[globalStyles.h3, { color: theme.colors.text }]}>{state.wallet.streak}</Text>
+        <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>Day Streak</Text>
       </View>
       <View style={styles.statCard}>
-        <Text style={styles.statNumber}>{state.user?.achievements?.length || 0}</Text>
-        <Text style={styles.statLabel}>Badges</Text>
+        <Text style={[globalStyles.h3, { color: theme.colors.text }]}>{state.user?.achievements?.length || 0}</Text>
+        <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>Badges</Text>
       </View>
     </View>
   );
@@ -351,10 +355,10 @@ export const ProfileScreen: React.FC = () => {
   const renderSettings = () => (
     <View style={styles.tabContent}>
       <View style={styles.settingsSection}>
-        <Text style={styles.sectionTitle}>Account</Text>
+        <Text style={[globalStyles.h5, { color: theme.colors.text, marginBottom: 12 }]}>Account</Text>
         <TouchableOpacity style={styles.settingsItem}>
           <Ionicons name="person-outline" size={20} color={designSystem.colors.text} />
-          <Text style={styles.settingsItemText}>Edit Profile</Text>
+          <Text style={[globalStyles.text, { color: theme.colors.text }]}>Edit Profile</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
         </TouchableOpacity>
         <TouchableOpacity 
@@ -365,24 +369,24 @@ export const ProfileScreen: React.FC = () => {
           }}
         >
           <Ionicons name="card-outline" size={20} color={designSystem.colors.text} />
-          <Text style={styles.settingsItemText}>Subscription & Billing</Text>
+          <Text style={[globalStyles.text, { color: theme.colors.text }]}>Subscription & Billing</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.settingsItem}>
           <Ionicons name="wallet-outline" size={20} color={designSystem.colors.text} />
-          <Text style={styles.settingsItemText}>Wallet Settings</Text>
+          <Text style={[globalStyles.text, { color: theme.colors.text }]}>Wallet Settings</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
         </TouchableOpacity>
       </View>
 
       <View style={styles.settingsSection}>
-        <Text style={styles.sectionTitle}>Appearance</Text>
+        <Text style={[globalStyles.h5, { color: theme.colors.text, marginBottom: 12 }]}>Appearance</Text>
         <TouchableOpacity 
           style={styles.settingsItem}
           onPress={() => setThemeModalVisible(true)}
         >
           <Ionicons name="color-palette-outline" size={20} color={designSystem.colors.text} />
-          <Text style={styles.settingsItemText}>Theme</Text>
+          <Text style={[globalStyles.text, { color: theme.colors.text }]}>Theme</Text>
           <View style={styles.settingsItemRight}>
             <Text style={styles.settingsItemValue}>{availableThemes[themeName].displayName}</Text>
             <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
@@ -396,35 +400,50 @@ export const ProfileScreen: React.FC = () => {
           }}
         >
           <Ionicons name="brush-outline" size={20} color={designSystem.colors.text} />
-          <Text style={styles.settingsItemText}>Try Out Themes</Text>
+          <Text style={[globalStyles.text, { color: theme.colors.text }]}>Try Out Themes</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
         </TouchableOpacity>
       </View>
 
       <View style={styles.settingsSection}>
-        <Text style={styles.sectionTitle}>Preferences</Text>
+        <Text style={[globalStyles.h5, { color: theme.colors.text, marginBottom: 12 }]}>Accessibility</Text>
+        <TouchableOpacity 
+          style={styles.settingsItem}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            navigation.navigate('AccessibilitySettings' as never);
+          }}
+        >
+          <Ionicons name="accessibility-outline" size={20} color={designSystem.colors.text} />
+          <Text style={[globalStyles.text, { color: theme.colors.text }]}>Text Size & Display</Text>
+          <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
+        </TouchableOpacity>
+      </View>
+
+      <View style={styles.settingsSection}>
+        <Text style={[globalStyles.h5, { color: theme.colors.text, marginBottom: 12 }]}>Preferences</Text>
         <TouchableOpacity style={styles.settingsItem}>
           <Ionicons name="notifications-outline" size={20} color={designSystem.colors.text} />
-          <Text style={styles.settingsItemText}>Notifications</Text>
+          <Text style={[globalStyles.text, { color: theme.colors.text }]}>Notifications</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.settingsItem}>
           <Ionicons name="location-outline" size={20} color={designSystem.colors.text} />
-          <Text style={styles.settingsItemText}>Location</Text>
+          <Text style={[globalStyles.text, { color: theme.colors.text }]}>Location</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
         </TouchableOpacity>
       </View>
 
       <View style={styles.settingsSection}>
-        <Text style={styles.sectionTitle}>Support</Text>
+        <Text style={[globalStyles.h5, { color: theme.colors.text, marginBottom: 12 }]}>Support</Text>
         <TouchableOpacity style={styles.settingsItem}>
           <Ionicons name="help-circle-outline" size={20} color={designSystem.colors.text} />
-          <Text style={styles.settingsItemText}>Help & FAQ</Text>
+          <Text style={[globalStyles.text, { color: theme.colors.text }]}>Help & FAQ</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
         </TouchableOpacity>
         <TouchableOpacity style={styles.settingsItem}>
           <Ionicons name="shield-outline" size={20} color={designSystem.colors.text} />
-          <Text style={styles.settingsItemText}>Privacy Policy</Text>
+          <Text style={[globalStyles.text, { color: theme.colors.text }]}>Privacy Policy</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
         </TouchableOpacity>
       </View>
@@ -551,8 +570,13 @@ export const ProfileScreen: React.FC = () => {
   );
 
   return (
-    <View style={styles.container}>
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <StatusBar barStyle="light-content" backgroundColor={theme.colors.background} />
+      <ScrollView 
+        style={styles.scrollView} 
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
         {renderProfileHeader()}
         {renderQuickStats()}
         {renderSubscriptionSection()}
@@ -568,7 +592,7 @@ export const ProfileScreen: React.FC = () => {
       
       {renderEditModal()}
       {renderThemeModal()}
-    </View>
+    </SafeAreaView>
   );
 };
 
@@ -580,9 +604,12 @@ const styles = StyleSheet.create({
   scrollView: {
     flex: 1,
   },
+  scrollContent: {
+    flexGrow: 1,
+  },
   profileHeader: {
     marginHorizontal: 24,
-    marginTop: 60,
+    marginTop: 24,
     marginBottom: 24,
     borderRadius: 20,
     overflow: 'hidden',

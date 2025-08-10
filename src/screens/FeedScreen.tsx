@@ -9,12 +9,15 @@ import {
   Alert,
   Dimensions,
   RefreshControl,
+  SafeAreaView,
+  StatusBar,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { designSystem } from '../styles/designSystem';
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -39,6 +42,7 @@ interface FeedPost {
 
 export const FeedScreen: React.FC = () => {
   const { state, likePost, addFeedPost, createDanceBond } = useApp();
+  const { theme } = useTheme();
   const [refreshing, setRefreshing] = useState(false);
   const [selectedTab, setSelectedTab] = useState<'feed' | 'bonds'>('feed');
 
@@ -353,7 +357,8 @@ export const FeedScreen: React.FC = () => {
   };
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <StatusBar barStyle="light-content" backgroundColor={theme.colors.background} />
       <View style={styles.header}>
         <Text style={styles.headerTitle}>Community</Text>
         <Text style={styles.headerSubtitle}>Share your dance journey</Text>
@@ -363,6 +368,7 @@ export const FeedScreen: React.FC = () => {
       
       <ScrollView 
         style={styles.scrollView} 
+        contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
@@ -376,7 +382,7 @@ export const FeedScreen: React.FC = () => {
         )}
         <View style={styles.bottomSpacer} />
       </ScrollView>
-    </View>
+    </SafeAreaView>
   );
 };
 
@@ -385,9 +391,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: designSystem.colors.background,
   },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
   header: {
     paddingHorizontal: 24,
-    paddingTop: 60,
+    paddingTop: 24,
     paddingBottom: 16,
   },
   headerTitle: {

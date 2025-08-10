@@ -7,18 +7,22 @@ import {
   TouchableOpacity,
   TextInput,
   Dimensions,
+  SafeAreaView,
+  StatusBar,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { designSystem } from '../styles/designSystem';
 
 const { width: screenWidth } = Dimensions.get('window');
 
 export const ExploreScreen: React.FC = () => {
   const { state, selectEvent } = useApp();
+  const { theme } = useTheme();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
 
@@ -291,21 +295,28 @@ export const ExploreScreen: React.FC = () => {
   );
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>Explore</Text>
-        <Text style={styles.headerSubtitle}>Discover your next dance adventure</Text>
-      </View>
-      
-      {renderSearchHeader()}
-      {renderFilters()}
-      {renderHappeningToday()}
-      {renderTopFacilitators()}
-      {renderBonusRewards()}
-      {renderVibeOfTheWeek()}
-      
-      <View style={styles.bottomSpacer} />
-    </ScrollView>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <StatusBar barStyle="light-content" backgroundColor={theme.colors.background} />
+      <ScrollView 
+        style={styles.scrollView} 
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        <View style={styles.header}>
+          <Text style={styles.headerTitle}>Explore</Text>
+          <Text style={styles.headerSubtitle}>Discover your next dance adventure</Text>
+        </View>
+        
+        {renderSearchHeader()}
+        {renderFilters()}
+        {renderHappeningToday()}
+        {renderTopFacilitators()}
+        {renderBonusRewards()}
+        {renderVibeOfTheWeek()}
+        
+        <View style={styles.bottomSpacer} />
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
@@ -314,9 +325,15 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: designSystem.colors.background,
   },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+  },
   header: {
     paddingHorizontal: 24,
-    paddingTop: 60,
+    paddingTop: 24,
     paddingBottom: 24,
   },
   headerTitle: {

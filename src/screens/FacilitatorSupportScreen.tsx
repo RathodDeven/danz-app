@@ -8,12 +8,14 @@ import {
   TextInput,
   Alert,
   Image,
+  SafeAreaView,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
+import { useTheme } from '../contexts/ThemeContext';
 import { designSystem } from '../styles/designSystem';
 import { useNavigation } from '@react-navigation/native';
 import { nowPaymentsService } from '../services/nowPaymentsService';
@@ -34,12 +36,18 @@ interface Facilitator {
 
 export const FacilitatorSupportScreen: React.FC = () => {
   const { state } = useApp();
+  const { theme } = useTheme();
   const navigation = useNavigation();
   const [selectedType, setSelectedType] = useState<SupportType>('tip');
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('danz');
   const [customAmount, setCustomAmount] = useState('');
   const [selectedPreset, setSelectedPreset] = useState<number | null>(null);
   const [monthlyAmount, setMonthlyAmount] = useState<number>(10);
+  
+  const handleClose = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    navigation.goBack();
+  };
 
   // Mock facilitator data - would come from props/navigation params
   const facilitator: Facilitator = {
@@ -396,9 +404,23 @@ export const FacilitatorSupportScreen: React.FC = () => {
   );
 
   return (
-    <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
-      {renderHeader()}
-      {renderSupportTypes()}
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <View style={styles.modalHeader}>
+        <View style={styles.dragIndicator} />
+        <View style={styles.headerRow}>
+          <Text style={[styles.modalTitle, { color: theme.colors.text }]}>Support Facilitator</Text>
+          <TouchableOpacity 
+            style={styles.closeButton}
+            onPress={handleClose}
+          >
+            <Ionicons name="close" size={24} color={theme.colors.text} />
+          </TouchableOpacity>
+        </View>
+      </View>
+      
+      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
+        {renderHeader()}
+        {renderSupportTypes()}
       
       {selectedType === 'tip' && renderTipSection()}
       {selectedType === 'monthly' && renderMonthlySection()}
@@ -421,14 +443,48 @@ export const FacilitatorSupportScreen: React.FC = () => {
       </TouchableOpacity>
 
       <View style={styles.bottomSpacer} />
-    </ScrollView>
+      </ScrollView>
+    </SafeAreaView>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: designSystem.colors.background,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  modalHeader: {
+    paddingTop: 12,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  dragIndicator: {
+    width: 40,
+    height: 4,
+    backgroundColor: 'rgba(255, 255, 255, 0.3)',
+    borderRadius: 2,
+    alignSelf: 'center',
+    marginBottom: 12,
+  },
+  headerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '600',
+    flex: 1,
+    textAlign: 'center',
+  },
+  closeButton: {
+    position: 'absolute',
+    right: 24,
+    padding: 4,
   },
   header: {
     paddingHorizontal: 24,
