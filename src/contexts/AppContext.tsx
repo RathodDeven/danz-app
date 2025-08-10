@@ -406,6 +406,8 @@ interface AppContextType {
   completeOnboarding: (userData: Partial<User>) => Promise<void>;
   startDancing: () => void;
   stopDancing: () => void;
+  endDancing: () => void;
+  updateDanceSession: (updates: any) => void;
   joinChallenge: (challengeId: string) => void;
   registerForEvent: (eventId: string) => void;
   updateProfile: (updates: Partial<User>) => Promise<void>;
@@ -782,6 +784,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     }
   };
 
+  const endDancing = stopDancing; // Alias for consistency
+  
+  const updateDanceSession = (updates: any) => {
+    if (state.currentSession) {
+      dispatch({ type: 'UPDATE_SESSION', payload: updates });
+    }
+  };
+
   const joinChallenge = (challengeId: string) => {
     dispatch({ type: 'JOIN_CHALLENGE', payload: challengeId });
     dispatch({ 
@@ -887,6 +897,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     completeOnboarding,
     startDancing,
     stopDancing,
+    endDancing,
+    updateDanceSession,
     joinChallenge,
     registerForEvent,
     updateProfile,

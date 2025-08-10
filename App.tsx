@@ -26,6 +26,7 @@ import { SubscriptionScreen } from './src/screens/SubscriptionScreen';
 import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen';
 import { CryptoPaymentScreen } from './src/screens/CryptoPaymentScreen';
 import { AccessibilitySettingsScreen } from './src/screens/AccessibilitySettingsScreen';
+import { DanceScreen } from './src/screens/DanceScreen';
 import { ThemePreviewOverlay } from './src/components/ThemePreviewOverlay';
 import { designSystem } from './src/styles/designSystem';
 
@@ -171,6 +172,15 @@ function MainApp() {
         options={{
           presentation: 'modal',
           gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen 
+        name="DanceScreen" 
+        component={DanceScreen}
+        options={{
+          presentation: 'fullScreenModal',
+          gestureEnabled: false,
+          animation: 'slide_from_bottom',
         }}
       />
     </Stack.Navigator>

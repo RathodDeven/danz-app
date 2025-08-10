@@ -18,6 +18,7 @@ import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useGlobalStyles } from '../hooks/useGlobalStyles';
 import { designSystem } from '../styles/designSystem';
+import { useNavigation } from '@react-navigation/native';
 
 const { width: screenWidth } = Dimensions.get('window');
 const cardWidth = screenWidth - 48;
@@ -26,6 +27,7 @@ export const DashboardScreen: React.FC = () => {
   const { state, startDancing, joinChallenge } = useApp();
   const { theme } = useTheme();
   const { styles: globalStyles } = useGlobalStyles();
+  const navigation = useNavigation();
   const [currentTime, setCurrentTime] = useState(new Date());
 
   useEffect(() => {
@@ -103,6 +105,7 @@ export const DashboardScreen: React.FC = () => {
           onPress={() => {
             Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
             startDancing();
+            navigation.navigate('DanceScreen' as never);
           }}
         >
           <LinearGradient
