@@ -16,13 +16,17 @@ import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { designSystem } from '../styles/designSystem';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 
 export const ProfileScreen: React.FC = () => {
   const { state, updateProfile, logout } = useApp();
   const { theme, themeName, setTheme, availableThemes, startThemePreview } = useTheme();
   const navigation = useNavigation();
-  const [selectedTab, setSelectedTab] = useState<'overview' | 'events' | 'rewards' | 'settings'>('overview');
+  const route = useRoute();
+  
+  // Get the selected tab from navigation params if provided
+  const initialTab = (route.params as any)?.selectedTab || 'overview';
+  const [selectedTab, setSelectedTab] = useState<'overview' | 'events' | 'rewards' | 'settings'>(initialTab);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [themeModalVisible, setThemeModalVisible] = useState(false);
   const [editForm, setEditForm] = useState({
@@ -30,6 +34,13 @@ export const ProfileScreen: React.FC = () => {
     bio: state.user?.bio || '',
     city: state.user?.city || '',
   });
+  
+  // Update selected tab when navigation params change
+  React.useEffect(() => {
+    if ((route.params as any)?.selectedTab) {
+      setSelectedTab((route.params as any).selectedTab);
+    }
+  }, [route.params]);
 
   const getSubscriptionInfo = () => {
     const tier = state.user?.subscription_tier || 'free';

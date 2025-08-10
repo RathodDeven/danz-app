@@ -11,6 +11,7 @@ import { BlurView } from 'expo-blur';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useTheme, ThemeName } from '../contexts/ThemeContext';
+import { useNavigation, useNavigationState } from '@react-navigation/native';
 
 export const ThemePreviewOverlay: React.FC = () => {
   const {
@@ -21,6 +22,9 @@ export const ThemePreviewOverlay: React.FC = () => {
     endThemePreview,
     theme,
   } = useTheme();
+  
+  const navigation = useNavigation();
+  const currentRouteName = useNavigationState(state => state?.routes[state.index]?.name);
 
   const [slideAnim] = useState(new Animated.Value(-100));
   const [currentIndex, setCurrentIndex] = useState(0);
@@ -67,6 +71,13 @@ export const ThemePreviewOverlay: React.FC = () => {
   const handleClose = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     endThemePreview();
+    
+    // Navigate back to Profile screen with Settings tab if not already there
+    if (currentRouteName !== 'Profile') {
+      navigation.navigate('Profile' as never, { 
+        selectedTab: 'settings' 
+      } as never);
+    }
   };
 
   if (!isThemePreviewActive) {
