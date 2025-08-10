@@ -27,6 +27,7 @@ import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen
 import { CryptoPaymentScreen } from './src/screens/CryptoPaymentScreen';
 import { AccessibilitySettingsScreen } from './src/screens/AccessibilitySettingsScreen';
 import { DanceScreen } from './src/screens/DanceScreen';
+import { DanceSessionScreen } from './src/screens/DanceSessionScreen';
 import { ThemePreviewOverlay } from './src/components/ThemePreviewOverlay';
 import { designSystem } from './src/styles/designSystem';
 
@@ -176,7 +177,7 @@ function MainApp() {
       />
       <Stack.Screen 
         name="DanceScreen" 
-        component={DanceScreen}
+        component={DanceSessionScreen}
         options={{
           presentation: 'fullScreenModal',
           gestureEnabled: false,
