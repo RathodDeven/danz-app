@@ -127,24 +127,24 @@ export interface ResponsiveFontSizes {
 const getResponsiveFontSizes = (scale: number): ResponsiveFontSizes => {
   const finalScale = scale * deviceScaleAdjustment;
   
-  // Base sizes optimized for different device types
+  // Base sizes optimized for different device types - smaller defaults
   const baseSizes = {
-    h1: deviceType === 'small' ? 28 : 32,
-    h2: deviceType === 'small' ? 24 : 28,
-    h3: deviceType === 'small' ? 20 : 24,
-    h4: deviceType === 'small' ? 18 : 20,
-    h5: deviceType === 'small' ? 16 : 18,
-    h6: deviceType === 'small' ? 14 : 16,
-    bodyLarge: deviceType === 'small' ? 16 : 18,
-    body: deviceType === 'small' ? 14 : 16,
-    bodySmall: deviceType === 'small' ? 12 : 14,
-    button: deviceType === 'small' ? 14 : 16,
-    buttonSmall: deviceType === 'small' ? 12 : 14,
-    caption: deviceType === 'small' ? 11 : 12,
-    label: deviceType === 'small' ? 12 : 14,
-    title: deviceType === 'small' ? 24 : 28,
-    subtitle: deviceType === 'small' ? 16 : 18,
-    micro: deviceType === 'small' ? 10 : 11,
+    h1: deviceType === 'small' ? 22 : 24,
+    h2: deviceType === 'small' ? 18 : 20,
+    h3: deviceType === 'small' ? 16 : 18,
+    h4: deviceType === 'small' ? 14 : 16,
+    h5: deviceType === 'small' ? 13 : 14,
+    h6: deviceType === 'small' ? 12 : 13,
+    bodyLarge: deviceType === 'small' ? 13 : 14,
+    body: deviceType === 'small' ? 11 : 12,
+    bodySmall: deviceType === 'small' ? 10 : 11,
+    button: deviceType === 'small' ? 12 : 13,
+    buttonSmall: deviceType === 'small' ? 11 : 12,
+    caption: deviceType === 'small' ? 9 : 10,
+    label: deviceType === 'small' ? 10 : 11,
+    title: deviceType === 'small' ? 20 : 22,
+    subtitle: deviceType === 'small' ? 14 : 15,
+    micro: deviceType === 'small' ? 8 : 9,
   };
   
   // Apply scaling
@@ -225,7 +225,7 @@ const HIGH_CONTRAST_STORAGE_KEY = '@danz:highContrast';
 const BOLD_TEXT_STORAGE_KEY = '@danz:boldText';
 
 export const AccessibilityProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [fontSizeLevel, setFontSizeLevelState] = useState<FontSizeLevel>('md');
+  const [fontSizeLevel, setFontSizeLevelState] = useState<FontSizeLevel>('sm');
   const [reduceMotion, setReduceMotionState] = useState(false);
   const [highContrast, setHighContrastState] = useState(false);
   const [boldText, setBoldTextState] = useState(false);
