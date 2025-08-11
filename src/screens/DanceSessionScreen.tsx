@@ -387,44 +387,43 @@ export const DanceSessionScreen: React.FC = () => {
   );
 
   const handlePauseResume = useCallback(() => {
-    // Use functional state update to get current value
-    setIsPaused((currentIsPaused) => {
-      if (currentIsPaused) {
-        // Resume - switching from paused to active
-        
-        // Restart session timer
-        sessionTimer.current = setInterval(() => {
-          setSessionTime(prev => prev + 1);
-          if (updateEnergyRef.current) {
-            updateEnergyRef.current();
-          }
-        }, 1000);
-        
-        // Restart movement timer
-        movementTimer.current = setInterval(() => {
-          simulateMovement();
-        }, 500);
-        
-        return false; // Set isPaused to false (resumed)
-      } else {
-        // Pause - switching from active to paused
-        
-        // Stop both timers
-        if (sessionTimer.current) {
-          clearInterval(sessionTimer.current);
-          sessionTimer.current = null;
+    console.log('handlePauseResume called, current isPaused:', isPaused);
+    
+    if (isPaused) {
+      // Resume - switching from paused to active
+      console.log('Resuming...');
+      setIsPaused(false);
+      
+      // Restart session timer
+      sessionTimer.current = setInterval(() => {
+        setSessionTime(prev => prev + 1);
+        if (updateEnergyRef.current) {
+          updateEnergyRef.current();
         }
-        if (movementTimer.current) {
-          clearInterval(movementTimer.current);
-          movementTimer.current = null;
-        }
-        
-        return true; // Set isPaused to true (paused)
+      }, 1000);
+      
+      // Restart movement timer
+      movementTimer.current = setInterval(() => {
+        simulateMovement();
+      }, 500);
+    } else {
+      // Pause - switching from active to paused
+      console.log('Pausing...');
+      setIsPaused(true);
+      
+      // Stop both timers
+      if (sessionTimer.current) {
+        clearInterval(sessionTimer.current);
+        sessionTimer.current = null;
       }
-    });
+      if (movementTimer.current) {
+        clearInterval(movementTimer.current);
+        movementTimer.current = null;
+      }
+    }
     
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }, [simulateMovement]);
+  }, [isPaused, simulateMovement]);
 
   const handleEndSession = useCallback(() => {
     Alert.alert(
