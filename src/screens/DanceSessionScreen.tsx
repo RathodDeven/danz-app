@@ -69,13 +69,13 @@ export const DanceSessionScreen: React.FC = () => {
   // Wavelength visualization
   const [wavePoints, setWavePoints] = useState<WavePoint[]>([]);
   
-  // Animations - use useState with lazy initialization
-  const [pulseAnim] = useState(() => new Animated.Value(1));
-  const [backgroundAnim] = useState(() => new Animated.Value(0));
-  const [comboAnim] = useState(() => new Animated.Value(1));
-  const [achievementAnim] = useState(() => new Animated.Value(0));
-  const [energyAnim] = useState(() => new Animated.Value(1));
-  const [waveAnim] = useState(() => new Animated.Value(0));
+  // Animations - use useRef to avoid render-time side effects
+  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const backgroundAnim = useRef(new Animated.Value(0)).current;
+  const comboAnim = useRef(new Animated.Value(1)).current;
+  const achievementAnim = useRef(new Animated.Value(0)).current;
+  const energyAnim = useRef(new Animated.Value(1)).current;
+  const waveAnim = useRef(new Animated.Value(0)).current;
   
   // Accelerometer subscription
   const [subscription, setSubscription] = useState<any>(null);
@@ -87,11 +87,15 @@ export const DanceSessionScreen: React.FC = () => {
   const lastHighMovement = useRef<number>(Date.now());
 
   useEffect(() => {
-    startDanceSession();
-    startBackgroundAnimation();
-    startWaveAnimation();
+    // Defer animation and session start to next tick to avoid render-time side effects
+    const timer = setTimeout(() => {
+      startDanceSession();
+      startBackgroundAnimation();
+      startWaveAnimation();
+    }, 0);
     
     return () => {
+      clearTimeout(timer);
       if (subscription) {
         subscription.remove();
       }
@@ -933,3 +937,4 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 110, 199, 0.1)',
   },
 });
+
