@@ -163,22 +163,22 @@ export const DanceSessionScreen: React.FC = () => {
     }, 0);
   }, [achievementAnim]);
 
-  const updateEnergy = () => {
+  const updateEnergy = useCallback(() => {
     setEnergyLevel(prev => {
       if (isPaused) return Math.min(prev + 2, 100);
       if (movementIntensity > 0.7) return Math.max(prev - 1, 0);
       if (movementIntensity < 0.3) return Math.min(prev + 1, 100);
       return prev;
     });
-  };
+  }, [isPaused, movementIntensity]);
 
-  const calculateBPM = () => {
+  const calculateBPM = useCallback(() => {
     const peaks = movementHistory.current.filter(m => m > 0.6).length;
     const estimatedBPM = Math.round(peaks * 4);
     setBpm(Math.min(estimatedBPM, 180));
-  };
+  }, []);
 
-  const detectDanceStyle = (intensity: number, data: { x: number; y: number; z: number }) => {
+  const detectDanceStyle = useCallback((intensity: number, data: { x: number; y: number; z: number }) => {
     if (Math.abs(data.y) > 1.5) {
       setDanceStyle('Jumping Jack');
     } else if (Math.abs(data.x) > 1.2) {
@@ -192,7 +192,7 @@ export const DanceSessionScreen: React.FC = () => {
     } else {
       setDanceStyle('Freestyle');
     }
-  };
+  }, []);
 
   const processMovement = useCallback((data: { x: number; y: number; z: number }) => {
     // Don't process movement if paused
@@ -269,7 +269,7 @@ export const DanceSessionScreen: React.FC = () => {
       }
       return updated;
     });
-  }, [isPaused, combo, maxCombo, triggerAchievement, animateCombo]);
+  }, [isPaused, combo, maxCombo, triggerAchievement, animateCombo, calculateBPM, detectDanceStyle]);
 
   const startDanceSession = useCallback(async () => {
     try {
@@ -297,7 +297,7 @@ export const DanceSessionScreen: React.FC = () => {
     } catch (error) {
       Alert.alert('Error', 'Unable to access motion sensors. Please check your permissions.');
     }
-  }, [isActive, startPulseAnimation, processMovement]);
+  }, [isActive, startPulseAnimation, processMovement, updateEnergy]);
 
   // Use useFocusEffect to start session when screen is focused
   useFocusEffect(
@@ -330,42 +330,45 @@ export const DanceSessionScreen: React.FC = () => {
   );
 
   const handlePauseResume = useCallback(() => {
-    if (isPaused) {
-      // Resume
-      setIsPaused(false);
-      
-      // Restart timer
-      sessionTimer.current = setInterval(() => {
-        setSessionTime(prev => prev + 1);
-        updateEnergy();
-      }, 1000);
-      
-      // Restart accelerometer
-      Accelerometer.addListener(accelerometerData => {
-        setAccelerometerData(accelerometerData);
-        processMovement(accelerometerData);
-      }).then(sub => {
-        subscriptionRef.current = sub;
-      });
-    } else {
-      // Pause
-      setIsPaused(true);
-      
-      // Stop timer
-      if (sessionTimer.current) {
-        clearInterval(sessionTimer.current);
-        sessionTimer.current = null;
+    // Defer state updates to avoid scheduling during render
+    setTimeout(() => {
+      if (isPaused) {
+        // Resume
+        setIsPaused(false);
+        
+        // Restart timer
+        sessionTimer.current = setInterval(() => {
+          setSessionTime(prev => prev + 1);
+          updateEnergy();
+        }, 1000);
+        
+        // Restart accelerometer
+        Accelerometer.addListener(accelerometerData => {
+          setAccelerometerData(accelerometerData);
+          processMovement(accelerometerData);
+        }).then(sub => {
+          subscriptionRef.current = sub;
+        });
+      } else {
+        // Pause
+        setIsPaused(true);
+        
+        // Stop timer
+        if (sessionTimer.current) {
+          clearInterval(sessionTimer.current);
+          sessionTimer.current = null;
+        }
+        
+        // Stop accelerometer
+        if (subscriptionRef.current) {
+          subscriptionRef.current.remove();
+          subscriptionRef.current = null;
+        }
       }
       
-      // Stop accelerometer
-      if (subscriptionRef.current) {
-        subscriptionRef.current.remove();
-        subscriptionRef.current = null;
-      }
-    }
-    
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }, [isPaused, processMovement]);
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    }, 0);
+  }, [isPaused, processMovement, updateEnergy]);
 
   const handleEndSession = useCallback(() => {
     Alert.alert(
