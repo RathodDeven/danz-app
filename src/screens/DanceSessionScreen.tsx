@@ -343,12 +343,11 @@ export const DanceSessionScreen: React.FC = () => {
         }, 1000);
         
         // Restart accelerometer
-        Accelerometer.addListener(accelerometerData => {
+        const sub = Accelerometer.addListener(accelerometerData => {
           setAccelerometerData(accelerometerData);
           processMovement(accelerometerData);
-        }).then(sub => {
-          subscriptionRef.current = sub;
         });
+        subscriptionRef.current = sub;
       } else {
         // Pause
         setIsPaused(true);
