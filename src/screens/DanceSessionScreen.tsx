@@ -17,7 +17,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5, Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-// import { Accelerometer } from 'expo-sensors'; // DISABLED - causes errors
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
+import motionService, { MotionData } from '../services/motionService';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -56,6 +57,8 @@ export const DanceSessionScreen: React.FC = () => {
   const [earnedDANZ, setEarnedDANZ] = useState(0);
   const [caloriesBurned, setCaloriesBurned] = useState(0);
   const [bpm, setBpm] = useState(0);
+  const [motionQuality, setMotionQuality] = useState(1); // 0-1 quality score
+  const [useRealMotion, setUseRealMotion] = useState(true); // Toggle between real and simulated
   
   // Enhanced features
   const [combo, setCombo] = useState(0);
@@ -207,6 +210,91 @@ export const DanceSessionScreen: React.FC = () => {
     }
   }, []);
 
+  // Handle real motion data from sensors
+  const handleRealMotion = useCallback((motionData: MotionData) => {
+    if (isPaused) return;
+
+    const { intensity, bpm: detectedBPM, isValidMotion } = motionData;
+    
+    // Update motion quality based on validity
+    setMotionQuality(isValidMotion ? 1 : 0.5);
+    
+    // Update intensity
+    setMovementIntensity(intensity);
+    
+    // Update BPM if detected
+    if (detectedBPM) {
+      setBpm(detectedBPM);
+    }
+    
+    // Update combo based on motion quality and intensity
+    if (intensity > 0.5 && isValidMotion) {
+      const now = Date.now();
+      if (now - lastHighMovement.current < 2000) {
+        setCombo(prev => {
+          const newCombo = prev + 1;
+          if (newCombo > maxCombo) {
+            setMaxCombo(newCombo);
+          }
+          if (newCombo % 10 === 0) {
+            setTimeout(() => {
+              triggerAchievement(`${newCombo}x Combo! 🔥`);
+            }, 0);
+            animateCombo();
+          }
+          return newCombo;
+        });
+      } else {
+        setCombo(1);
+      }
+      lastHighMovement.current = now;
+    } else if (intensity < 0.2 || !isValidMotion) {
+      const now = Date.now();
+      if (now - lastHighMovement.current > 3000) {
+        setCombo(0);
+      }
+    }
+    
+    // Calculate earnings with quality multiplier
+    const qualityMultiplier = isValidMotion ? 1 : 0.3; // Reduce earnings for invalid motion
+    const comboMultiplier = 1 + (combo * 0.1);
+    const danzRate = intensity * 0.5 * comboMultiplier * qualityMultiplier;
+    setEarnedDANZ(prev => prev + danzRate);
+    
+    // Update total movement and calories
+    setTotalMovement(prev => prev + intensity * 0.1);
+    const calorieRate = intensity * 0.025 * (1 + combo * 0.05) * qualityMultiplier;
+    setCaloriesBurned(prev => prev + calorieRate);
+    
+    // Update dance style based on intensity
+    if (intensity > 0.7) {
+      setDanceStyle('Wild Style');
+    } else if (intensity > 0.5) {
+      setDanceStyle('Smooth Groove');
+    } else if (intensity > 0.3) {
+      setDanceStyle('Freestyle');
+    } else {
+      setDanceStyle('Chill Vibes');
+    }
+    
+    // Add wave visualization point
+    const now = Date.now();
+    const newPoint: WavePoint = {
+      x: (now % 3000) / 3000 * screenWidth,
+      y: screenHeight * 0.5 + ((motionData.accelerometer.y || 0) * 150),
+      intensity,
+      timestamp: now,
+    };
+    
+    setWavePoints(prev => {
+      const updated = [...prev, newPoint];
+      if (updated.length > 100) {
+        updated.shift();
+      }
+      return updated;
+    });
+  }, [isPaused, combo, maxCombo, triggerAchievement, animateCombo]);
+
   // Simplified movement simulation without accelerometer
   const simulateMovement = useCallback(() => {
     // Movement simulation runs when called by timer
@@ -290,12 +378,15 @@ export const DanceSessionScreen: React.FC = () => {
     });
   }, [combo, maxCombo, triggerAchievement, animateCombo, calculateBPM]);
 
-  const startDanceSession = useCallback(() => {
+  const startDanceSession = useCallback(async () => {
     try {
       // Check if already active to prevent double initialization
       if (isActive) return;
       
       setIsActive(true);
+      
+      // Keep screen awake during dance session
+      await activateKeepAwakeAsync();
       
       // Start session timer
       sessionTimer.current = setInterval(() => {
@@ -305,10 +396,35 @@ export const DanceSessionScreen: React.FC = () => {
         }
       }, 1000);
       
-      // Start movement simulation timer
-      movementTimer.current = setInterval(() => {
-        simulateMovement();
-      }, 500); // Simulate movement twice per second for smoother animation
+      // Try to use real motion tracking
+      if (useRealMotion) {
+        const sensors = await motionService.initialize();
+        if (sensors.accelerometer) {
+          // Start real motion tracking
+          motionService.startMotionTracking(
+            handleRealMotion,
+            (beatConfidence) => {
+              // Optional: Provide haptic feedback on beat match
+              if (beatConfidence > 0.7 && !isPaused) {
+                // Removed haptic during dance as requested
+                // Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              }
+            }
+          );
+        } else {
+          // Fallback to simulation if sensors not available
+          console.log('Motion sensors not available, using simulation');
+          setUseRealMotion(false);
+          movementTimer.current = setInterval(() => {
+            simulateMovement();
+          }, 500);
+        }
+      } else {
+        // Use simulation
+        movementTimer.current = setInterval(() => {
+          simulateMovement();
+        }, 500);
+      }
       
       startPulseAnimation();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -316,7 +432,7 @@ export const DanceSessionScreen: React.FC = () => {
       console.error('Error starting dance session:', error);
       Alert.alert('Error', 'Unable to start dance session.');
     }
-  }, [isActive, startPulseAnimation, simulateMovement]);
+  }, [isActive, isPaused, useRealMotion, startPulseAnimation, simulateMovement, handleRealMotion]);
 
   // Use useFocusEffect to start session when screen is focused
   useFocusEffect(
@@ -364,7 +480,11 @@ export const DanceSessionScreen: React.FC = () => {
           NativeModules.DevSettings.setIsShakeToShowDevMenuEnabled(true);
         }
         
-        // No accelerometer to clean up anymore
+        // Stop motion tracking
+        motionService.stopMotionTracking();
+        
+        // Deactivate keep awake
+        deactivateKeepAwake();
         
         // Clean up timers
         if (sessionTimer.current) {
@@ -593,6 +713,25 @@ export const DanceSessionScreen: React.FC = () => {
                     +{earnedDANZ.toFixed(1)} $DANZ
                   </Text>
                 </LinearGradient>
+              </View>
+              {/* Motion tracking indicator */}
+              <View style={styles.motionIndicator}>
+                <MaterialCommunityIcons 
+                  name={useRealMotion ? "motion-sensor" : "robot"} 
+                  size={16} 
+                  color={useRealMotion ? theme.colors.success : theme.colors.warning} 
+                />
+                <Text style={[globalStyles.micro, { 
+                  color: useRealMotion ? theme.colors.success : theme.colors.warning,
+                  marginLeft: 4 
+                }]}>
+                  {useRealMotion ? 'Real Motion' : 'Simulated'}
+                </Text>
+                {useRealMotion && motionQuality < 1 && (
+                  <Text style={[globalStyles.micro, { color: theme.colors.error, marginLeft: 8 }]}>
+                    Invalid Pattern!
+                  </Text>
+                )}
               </View>
             </View>
           </View>
@@ -906,6 +1045,12 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 14,
     fontWeight: '600',
+  },
+  motionIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 8,
+    justifyContent: 'center',
   },
   energyContainer: {
     marginHorizontal: 24,
