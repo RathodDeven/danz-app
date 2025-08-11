@@ -28,8 +28,8 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'card' | 'danz' | 'voucher'>('card');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
 
-  // Mock event data - in production this would come from route params or API
-  const event = state.selectedEvent || {
+  // Get event from route params or use selected event from state
+  const event = route.params?.event || state.selectedEvent || {
     id: '1',
     title: 'Sunset Salsa Session',
     facilitator: {
