@@ -117,7 +117,13 @@ export const DashboardScreen: React.FC = () => {
           </LinearGradient>
         </TouchableOpacity>
         
-        <TouchableOpacity style={[localStyles.quickActionButton, localStyles.secondaryAction, { borderColor: theme.colors.primary }]}>
+        <TouchableOpacity 
+          style={[localStyles.quickActionButton, localStyles.secondaryAction, { borderColor: theme.colors.primary }]}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            navigation.navigate('Explore' as never);
+          }}
+        >
           <Ionicons name="calendar" size={24} color={theme.colors.primary} />
           <Text style={[globalStyles.buttonTextSmall, { color: theme.colors.primary, marginTop: 8 }]}>Join Event</Text>
         </TouchableOpacity>
@@ -253,13 +259,19 @@ export const DashboardScreen: React.FC = () => {
     <View style={localStyles.eventsContainer}>
       <View style={localStyles.sectionHeader}>
         <Text style={[globalStyles.h4, { color: theme.colors.text }]}>Happening Soon 📅</Text>
-        <TouchableOpacity>
+        <TouchableOpacity onPress={() => navigation.navigate('Explore' as never)}>
           <Text style={localStyles.seeAllText}>View All</Text>
         </TouchableOpacity>
       </View>
       
       {state.events.slice(0, 2).map((event) => (
-        <TouchableOpacity key={event.id} style={localStyles.eventCard}>
+        <TouchableOpacity 
+          key={event.id} 
+          style={localStyles.eventCard}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            navigation.navigate('EventDetails' as never, { event });
+          }}>
           <View style={localStyles.eventImageContainer}>
             <LinearGradient
               colors={['rgba(255, 110, 199, 0.3)', 'rgba(185, 103, 255, 0.3)']}
