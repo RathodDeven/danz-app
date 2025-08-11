@@ -11,6 +11,7 @@ import {
   Alert,
   ScrollView,
   Modal,
+  NativeModules,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -292,7 +293,7 @@ export const DanceSessionScreen: React.FC = () => {
   const startDanceSession = useCallback(async () => {
     try {
       // Check if already active to prevent double initialization
-      if (isActive) return;
+      if (isActive || subscriptionRef.current) return;
       
       const isAvailable = await Accelerometer.isAvailableAsync();
       if (!isAvailable) {
@@ -332,29 +333,60 @@ export const DanceSessionScreen: React.FC = () => {
     useCallback(() => {
       let isScreenActive = true;
       
+      // Disable shake gesture for dev menu when in dance mode
+      if (__DEV__ && NativeModules.DevSettings) {
+        NativeModules.DevSettings.setIsShakeToShowDevMenuEnabled(false);
+      }
+      
+      // Reset state when screen gains focus to prevent stale state issues
+      setIsActive(false);
+      setIsPaused(false);
+      setSessionTime(0);
+      setMovementIntensity(0);
+      setTotalMovement(0);
+      setEarnedDANZ(0);
+      setCaloriesBurned(0);
+      setBpm(0);
+      setCombo(0);
+      setEnergyLevel(100);
+      movementHistory.current = [];
+      
       // Start session and animations when screen gains focus
       const timer = setTimeout(() => {
-        if (isScreenActive) {
+        if (isScreenActive && !isActive) {
           startDanceSession();
           startBackgroundAnimation();
           startWaveAnimation();
         }
-      }, 100); // Small delay to ensure proper mounting
+      }, 200); // Slightly longer delay to ensure state is settled
       
       // Cleanup when screen loses focus
       return () => {
         isScreenActive = false;
         clearTimeout(timer);
+        
+        // Re-enable shake gesture when leaving dance mode
+        if (__DEV__ && NativeModules.DevSettings) {
+          NativeModules.DevSettings.setIsShakeToShowDevMenuEnabled(true);
+        }
+        
+        // Clean up accelerometer subscription
         if (subscriptionRef.current) {
           subscriptionRef.current.remove();
           subscriptionRef.current = null;
         }
+        
+        // Clean up timer
         if (sessionTimer.current) {
           clearInterval(sessionTimer.current);
           sessionTimer.current = null;
         }
+        
+        // Reset active state
+        setIsActive(false);
+        setIsPaused(false);
       };
-    }, [])
+    }, [startDanceSession, startBackgroundAnimation, startWaveAnimation, isActive])
   );
 
   const handlePauseResume = useCallback(() => {
