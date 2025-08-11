@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   View,
   Text,
@@ -9,6 +9,7 @@ import {
   Alert,
   SafeAreaView,
   StatusBar,
+  Animated,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -27,6 +28,11 @@ export const MapScreen: React.FC = () => {
   const [selectedFilter, setSelectedFilter] = useState<string>('now');
   const [selectedEvent, setSelectedEvent] = useState<any>(null);
   const [locationPermission, setLocationPermission] = useState<boolean>(false);
+  const [showFullList, setShowFullList] = useState<boolean>(false);
+  
+  // Animation values for map shrinking
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const mapHeight = useRef(new Animated.Value(250)).current;
 
   const filters = [
     { id: 'now', label: 'Now' },
@@ -48,6 +54,17 @@ export const MapScreen: React.FC = () => {
 
   useEffect(() => {
     requestLocationPermission();
+    
+    // Set up scroll listener for map height animation
+    const listener = scrollY.addListener(({ value }) => {
+      // Shrink map as user scrolls (from 250 to 150)
+      const newHeight = Math.max(150, 250 - value * 0.5);
+      mapHeight.setValue(newHeight);
+    });
+    
+    return () => {
+      scrollY.removeListener(listener);
+    };
   }, []);
 
   const requestLocationPermission = async () => {
@@ -170,7 +187,7 @@ export const MapScreen: React.FC = () => {
   );
 
   const renderMapView = () => (
-    <View style={styles.mapContainer}>
+    <Animated.View style={[styles.mapContainer, { height: showFullList ? 0 : mapHeight }]}>
       {/* Mock Map View */}
       <LinearGradient
         colors={[designSystem.colors.background, designSystem.colors.surface]}
@@ -238,19 +255,26 @@ export const MapScreen: React.FC = () => {
           </View>
         </BlurView>
       </View>
-    </View>
+    </Animated.View>
   );
 
   const renderEventsList = () => (
     <View style={styles.eventsListContainer}>
       <View style={styles.eventsListHeader}>
         <Text style={styles.eventsListTitle}>Nearby Events ({mockMapEvents.length})</Text>
-        <TouchableOpacity>
-          <Text style={styles.listViewToggle}>List View</Text>
+        <TouchableOpacity onPress={() => setShowFullList(!showFullList)}>
+          <Text style={styles.listViewToggle}>{showFullList ? 'Show Map' : 'Full List'}</Text>
         </TouchableOpacity>
       </View>
       
-      <ScrollView style={styles.eventsList} showsVerticalScrollIndicator={false}>
+      <Animated.ScrollView 
+        style={styles.eventsList} 
+        showsVerticalScrollIndicator={false}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false }
+        )}
+        scrollEventThrottle={16}>
         {mockMapEvents.map((event) => (
           <TouchableOpacity
             key={event.id}
@@ -295,7 +319,7 @@ export const MapScreen: React.FC = () => {
             <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
           </TouchableOpacity>
         ))}
-      </ScrollView>
+      </Animated.ScrollView>
     </View>
   );
 
@@ -450,7 +474,6 @@ const styles = StyleSheet.create({
     color: designSystem.colors.primary,
   },
   mapContainer: {
-    height: 250,
     marginHorizontal: 24,
     marginBottom: 24,
     borderRadius: 20,

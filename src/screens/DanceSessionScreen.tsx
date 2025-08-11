@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import {
   View,
   Text,
@@ -41,10 +41,10 @@ interface Achievement {
 }
 
 export const DanceSessionScreen: React.FC = () => {
-  const navigation = useNavigation();
   const { state, updateDanceSession, endDancing } = useApp();
   const { theme } = useTheme();
   const { styles: globalStyles } = useGlobalStyles();
+  const navigation = useNavigation();
   
   // Dance session state
   const [isActive, setIsActive] = useState(true);
@@ -69,13 +69,23 @@ export const DanceSessionScreen: React.FC = () => {
   // Wavelength visualization
   const [wavePoints, setWavePoints] = useState<WavePoint[]>([]);
   
-  // Animations
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const backgroundAnim = useRef(new Animated.Value(0)).current;
-  const comboAnim = useRef(new Animated.Value(1)).current;
-  const achievementAnim = useRef(new Animated.Value(0)).current;
-  const energyAnim = useRef(new Animated.Value(1)).current;
-  const waveAnim = useRef(new Animated.Value(0)).current;
+  // Animations - lazy initialization to avoid render-time side effects
+  const pulseAnim = useRef<Animated.Value>();
+  const backgroundAnim = useRef<Animated.Value>();
+  const comboAnim = useRef<Animated.Value>();
+  const achievementAnim = useRef<Animated.Value>();
+  const energyAnim = useRef<Animated.Value>();
+  const waveAnim = useRef<Animated.Value>();
+  
+  // Initialize animations on first use
+  if (!pulseAnim.current) {
+    pulseAnim.current = new Animated.Value(1);
+    backgroundAnim.current = new Animated.Value(0);
+    comboAnim.current = new Animated.Value(1);
+    achievementAnim.current = new Animated.Value(0);
+    energyAnim.current = new Animated.Value(1);
+    waveAnim.current = new Animated.Value(0);
+  }
   
   // Accelerometer subscription
   const [subscription, setSubscription] = useState<any>(null);
@@ -127,6 +137,9 @@ export const DanceSessionScreen: React.FC = () => {
   };
 
   const processMovement = (data: { x: number; y: number; z: number }) => {
+    // Don't process movement if paused
+    if (isPaused) return;
+    
     const magnitude = Math.sqrt(data.x ** 2 + data.y ** 2 + data.z ** 2);
     const normalizedMagnitude = Math.min(magnitude / 2, 1);
     
@@ -231,12 +244,12 @@ export const DanceSessionScreen: React.FC = () => {
   const startPulseAnimation = () => {
     Animated.loop(
       Animated.sequence([
-        Animated.timing(pulseAnim, {
+        Animated.timing(pulseAnim.current!, {
           toValue: 1.3,
           duration: 500,
           useNativeDriver: true,
         }),
-        Animated.timing(pulseAnim, {
+        Animated.timing(pulseAnim.current!, {
           toValue: 1,
           duration: 500,
           useNativeDriver: true,
@@ -247,7 +260,7 @@ export const DanceSessionScreen: React.FC = () => {
 
   const startBackgroundAnimation = () => {
     Animated.loop(
-      Animated.timing(backgroundAnim, {
+      Animated.timing(backgroundAnim.current!, {
         toValue: 1,
         duration: 10000,
         useNativeDriver: false,
@@ -257,7 +270,7 @@ export const DanceSessionScreen: React.FC = () => {
 
   const startWaveAnimation = () => {
     Animated.loop(
-      Animated.timing(waveAnim, {
+      Animated.timing(waveAnim.current!, {
         toValue: 1,
         duration: 3000,
         useNativeDriver: true,
@@ -267,12 +280,12 @@ export const DanceSessionScreen: React.FC = () => {
 
   const animateCombo = () => {
     Animated.sequence([
-      Animated.timing(comboAnim, {
+      Animated.timing(comboAnim.current!, {
         toValue: 1.5,
         duration: 200,
         useNativeDriver: true,
       }),
-      Animated.spring(comboAnim, {
+      Animated.spring(comboAnim.current!, {
         toValue: 1,
         friction: 3,
         useNativeDriver: true,
@@ -285,13 +298,13 @@ export const DanceSessionScreen: React.FC = () => {
     setShowAchievement(true);
     
     Animated.sequence([
-      Animated.timing(achievementAnim, {
+      Animated.timing(achievementAnim.current!, {
         toValue: 1,
         duration: 300,
         useNativeDriver: true,
       }),
       Animated.delay(2000),
-      Animated.timing(achievementAnim, {
+      Animated.timing(achievementAnim.current!, {
         toValue: 0,
         duration: 300,
         useNativeDriver: true,
@@ -301,12 +314,45 @@ export const DanceSessionScreen: React.FC = () => {
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
   };
 
-  const handlePauseResume = () => {
-    setIsPaused(!isPaused);
+  const handlePauseResume = useCallback(() => {
+    if (isPaused) {
+      // Resume
+      setIsPaused(false);
+      
+      // Restart timer
+      sessionTimer.current = setInterval(() => {
+        setSessionTime(prev => prev + 1);
+        updateEnergy();
+      }, 1000);
+      
+      // Restart accelerometer
+      Accelerometer.addListener(accelerometerData => {
+        setAccelerometerData(accelerometerData);
+        processMovement(accelerometerData);
+      }).then(sub => {
+        setSubscription(sub);
+      });
+    } else {
+      // Pause
+      setIsPaused(true);
+      
+      // Stop timer
+      if (sessionTimer.current) {
+        clearInterval(sessionTimer.current);
+        sessionTimer.current = null;
+      }
+      
+      // Stop accelerometer
+      if (subscription) {
+        subscription.remove();
+        setSubscription(null);
+      }
+    }
+    
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  };
+  }, [isPaused, subscription]);
 
-  const handleEndSession = () => {
+  const handleEndSession = useCallback(() => {
     Alert.alert(
       'End Dance Session?',
       `Amazing session! You've earned ${earnedDANZ.toFixed(2)} $DANZ with a ${maxCombo}x max combo!`,
@@ -328,7 +374,7 @@ export const DanceSessionScreen: React.FC = () => {
         },
       ]
     );
-  };
+  }, [earnedDANZ, maxCombo, subscription, endDancing, navigation]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -362,7 +408,7 @@ export const DanceSessionScreen: React.FC = () => {
                   backgroundColor: getIntensityColor(),
                   opacity,
                   transform: [{
-                    scaleY: waveAnim.interpolate({
+                    scaleY: waveAnim.current!.interpolate({
                       inputRange: [0, 0.5, 1],
                       outputRange: [1, 1.2, 1],
                     })
@@ -416,7 +462,7 @@ export const DanceSessionScreen: React.FC = () => {
     </Modal>
   );
 
-  const interpolatedBackground = backgroundAnim.interpolate({
+  const interpolatedBackground = backgroundAnim.current!.interpolate({
     inputRange: [0, 0.5, 1],
     outputRange: [theme.colors.primary, theme.colors.secondary, theme.colors.accent],
   });
@@ -481,17 +527,6 @@ export const DanceSessionScreen: React.FC = () => {
                     +{earnedDANZ.toFixed(1)} $DANZ
                   </Text>
                 </LinearGradient>
-                
-                {combo > 0 && (
-                  <Animated.View 
-                    style={[
-                      styles.comboBadge,
-                      { transform: [{ scale: comboAnim }] }
-                    ]}
-                  >
-                    <Text style={styles.comboText}>{combo}x</Text>
-                  </Animated.View>
-                )}
               </View>
             </View>
           </View>
@@ -527,7 +562,7 @@ export const DanceSessionScreen: React.FC = () => {
               style={[
                 styles.centralOrb,
                 {
-                  transform: [{ scale: pulseAnim }],
+                  transform: [{ scale: pulseAnim.current! }],
                   backgroundColor: getIntensityColor(),
                   opacity: 0.2 + (movementIntensity * 0.6),
                   shadowColor: getIntensityColor(),
@@ -592,10 +627,10 @@ export const DanceSessionScreen: React.FC = () => {
                 <MaterialCommunityIcons name="trophy" size={20} color={theme.colors.primary} />
               </View>
               <Text style={[globalStyles.h4, { color: theme.colors.text }]}>
-                {maxCombo}
+                {combo > 0 ? `${combo}x` : maxCombo}
               </Text>
               <Text style={[globalStyles.micro, { color: theme.colors.textSecondary }]}>
-                MAX
+                {combo > 0 ? 'COMBO' : 'MAX'}
               </Text>
             </View>
           </View>
@@ -670,12 +705,12 @@ export const DanceSessionScreen: React.FC = () => {
             styles.achievementNotification,
             {
               transform: [{
-                translateY: achievementAnim.interpolate({
+                translateY: achievementAnim.current!.interpolate({
                   inputRange: [0, 1],
                   outputRange: [-100, 0],
                 })
               }],
-              opacity: achievementAnim,
+              opacity: achievementAnim.current!,
             }
           ]}
         >
@@ -754,19 +789,6 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 14,
     fontWeight: '600',
-  },
-  comboBadge: {
-    backgroundColor: 'rgba(255, 107, 107, 0.2)',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 107, 107, 0.3)',
-  },
-  comboText: {
-    color: '#ff6b6b',
-    fontSize: 14,
-    fontWeight: 'bold',
   },
   energyContainer: {
     marginHorizontal: 24,
