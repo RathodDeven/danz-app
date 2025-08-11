@@ -31,10 +31,10 @@ interface WavePoint {
 }
 
 export const DanceScreen: React.FC = () => {
+  const navigation = useNavigation();
   const { state, updateDanceSession, endDancing } = useApp();
   const { theme } = useTheme();
   const { styles: globalStyles } = useGlobalStyles();
-  const navigation = useNavigation();
   
   // Dance session state
   const [isActive, setIsActive] = useState(false);

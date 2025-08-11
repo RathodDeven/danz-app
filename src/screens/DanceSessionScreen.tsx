@@ -41,10 +41,10 @@ interface Achievement {
 }
 
 export const DanceSessionScreen: React.FC = () => {
+  const navigation = useNavigation();
   const { state, updateDanceSession, endDancing } = useApp();
   const { theme } = useTheme();
   const { styles: globalStyles } = useGlobalStyles();
-  const navigation = useNavigation();
   
   // Dance session state
   const [isActive, setIsActive] = useState(true);
@@ -69,23 +69,13 @@ export const DanceSessionScreen: React.FC = () => {
   // Wavelength visualization
   const [wavePoints, setWavePoints] = useState<WavePoint[]>([]);
   
-  // Animations - lazy initialization to avoid render-time side effects
-  const pulseAnim = useRef<Animated.Value>();
-  const backgroundAnim = useRef<Animated.Value>();
-  const comboAnim = useRef<Animated.Value>();
-  const achievementAnim = useRef<Animated.Value>();
-  const energyAnim = useRef<Animated.Value>();
-  const waveAnim = useRef<Animated.Value>();
-  
-  // Initialize animations on first use
-  if (!pulseAnim.current) {
-    pulseAnim.current = new Animated.Value(1);
-    backgroundAnim.current = new Animated.Value(0);
-    comboAnim.current = new Animated.Value(1);
-    achievementAnim.current = new Animated.Value(0);
-    energyAnim.current = new Animated.Value(1);
-    waveAnim.current = new Animated.Value(0);
-  }
+  // Animations - use useState with lazy initialization
+  const [pulseAnim] = useState(() => new Animated.Value(1));
+  const [backgroundAnim] = useState(() => new Animated.Value(0));
+  const [comboAnim] = useState(() => new Animated.Value(1));
+  const [achievementAnim] = useState(() => new Animated.Value(0));
+  const [energyAnim] = useState(() => new Animated.Value(1));
+  const [waveAnim] = useState(() => new Animated.Value(0));
   
   // Accelerometer subscription
   const [subscription, setSubscription] = useState<any>(null);
@@ -244,12 +234,12 @@ export const DanceSessionScreen: React.FC = () => {
   const startPulseAnimation = () => {
     Animated.loop(
       Animated.sequence([
-        Animated.timing(pulseAnim.current!, {
+        Animated.timing(pulseAnim, {
           toValue: 1.3,
           duration: 500,
           useNativeDriver: true,
         }),
-        Animated.timing(pulseAnim.current!, {
+        Animated.timing(pulseAnim, {
           toValue: 1,
           duration: 500,
           useNativeDriver: true,
@@ -260,7 +250,7 @@ export const DanceSessionScreen: React.FC = () => {
 
   const startBackgroundAnimation = () => {
     Animated.loop(
-      Animated.timing(backgroundAnim.current!, {
+      Animated.timing(backgroundAnim, {
         toValue: 1,
         duration: 10000,
         useNativeDriver: false,
@@ -270,7 +260,7 @@ export const DanceSessionScreen: React.FC = () => {
 
   const startWaveAnimation = () => {
     Animated.loop(
-      Animated.timing(waveAnim.current!, {
+      Animated.timing(waveAnim, {
         toValue: 1,
         duration: 3000,
         useNativeDriver: true,
@@ -280,12 +270,12 @@ export const DanceSessionScreen: React.FC = () => {
 
   const animateCombo = () => {
     Animated.sequence([
-      Animated.timing(comboAnim.current!, {
+      Animated.timing(comboAnim, {
         toValue: 1.5,
         duration: 200,
         useNativeDriver: true,
       }),
-      Animated.spring(comboAnim.current!, {
+      Animated.spring(comboAnim, {
         toValue: 1,
         friction: 3,
         useNativeDriver: true,
@@ -298,13 +288,13 @@ export const DanceSessionScreen: React.FC = () => {
     setShowAchievement(true);
     
     Animated.sequence([
-      Animated.timing(achievementAnim.current!, {
+      Animated.timing(achievementAnim, {
         toValue: 1,
         duration: 300,
         useNativeDriver: true,
       }),
       Animated.delay(2000),
-      Animated.timing(achievementAnim.current!, {
+      Animated.timing(achievementAnim, {
         toValue: 0,
         duration: 300,
         useNativeDriver: true,
@@ -408,7 +398,7 @@ export const DanceSessionScreen: React.FC = () => {
                   backgroundColor: getIntensityColor(),
                   opacity,
                   transform: [{
-                    scaleY: waveAnim.current!.interpolate({
+                    scaleY: waveAnim.interpolate({
                       inputRange: [0, 0.5, 1],
                       outputRange: [1, 1.2, 1],
                     })
@@ -462,7 +452,7 @@ export const DanceSessionScreen: React.FC = () => {
     </Modal>
   );
 
-  const interpolatedBackground = backgroundAnim.current!.interpolate({
+  const interpolatedBackground = backgroundAnim.interpolate({
     inputRange: [0, 0.5, 1],
     outputRange: [theme.colors.primary, theme.colors.secondary, theme.colors.accent],
   });
@@ -562,7 +552,7 @@ export const DanceSessionScreen: React.FC = () => {
               style={[
                 styles.centralOrb,
                 {
-                  transform: [{ scale: pulseAnim.current! }],
+                  transform: [{ scale: pulseAnim }],
                   backgroundColor: getIntensityColor(),
                   opacity: 0.2 + (movementIntensity * 0.6),
                   shadowColor: getIntensityColor(),
@@ -705,12 +695,12 @@ export const DanceSessionScreen: React.FC = () => {
             styles.achievementNotification,
             {
               transform: [{
-                translateY: achievementAnim.current!.interpolate({
+                translateY: achievementAnim.interpolate({
                   inputRange: [0, 1],
                   outputRange: [-100, 0],
                 })
               }],
-              opacity: achievementAnim.current!,
+              opacity: achievementAnim,
             }
           ]}
         >
