@@ -14,6 +14,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import { useNavigation } from '@react-navigation/native';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { designSystem } from '../styles/designSystem';
@@ -23,6 +24,7 @@ const { width: screenWidth } = Dimensions.get('window');
 export const ExploreScreen: React.FC = () => {
   const { state, selectEvent } = useApp();
   const { theme } = useTheme();
+  const navigation = useNavigation();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFilter, setSelectedFilter] = useState<string>('all');
 
@@ -76,7 +78,7 @@ export const ExploreScreen: React.FC = () => {
   const handleEventPress = (event: any) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     selectEvent(event);
-    // Navigate to event details modal
+    navigation.navigate('EventDetails' as never, { event });
   };
 
   const renderSearchHeader = () => (
