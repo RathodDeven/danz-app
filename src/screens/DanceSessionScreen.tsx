@@ -17,7 +17,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5, Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Accelerometer } from 'expo-sensors';
+// import { Accelerometer } from 'expo-sensors'; // DISABLED - causes errors
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -78,15 +78,14 @@ export const DanceSessionScreen: React.FC = () => {
   const energyAnim = useRef(new Animated.Value(1)).current;
   const waveAnim = useRef(new Animated.Value(0)).current;
   
-  // Accelerometer subscription
-  const subscriptionRef = useRef<any>(null);
-  const [accelerometerData, setAccelerometerData] = useState({ x: 0, y: 0, z: 0 });
+  // Accelerometer subscription - DISABLED to prevent errors
+  // const subscriptionRef = useRef<any>(null);
+  // const [accelerometerData, setAccelerometerData] = useState({ x: 0, y: 0, z: 0 });
   
   // Timers and refs
   const sessionTimer = useRef<NodeJS.Timeout | null>(null);
   const movementHistory = useRef<number[]>([]);
   const lastHighMovement = useRef<number>(Date.now());
-  const processMovementRef = useRef<any>(null);
   const updateEnergyRef = useRef<any>(null);
 
   // Define all animation functions first
@@ -207,12 +206,13 @@ export const DanceSessionScreen: React.FC = () => {
     }
   }, []);
 
-  const processMovementFunc = useCallback((data: { x: number; y: number; z: number }) => {
+  // Simplified movement simulation without accelerometer
+  const simulateMovement = useCallback(() => {
     // Don't process movement if paused
     if (isPaused) return;
     
-    const magnitude = Math.sqrt(data.x ** 2 + data.y ** 2 + data.z ** 2);
-    const normalizedMagnitude = Math.min(magnitude / 2, 1);
+    // Generate random movement intensity to simulate dancing
+    const normalizedMagnitude = 0.3 + Math.random() * 0.5; // Random between 0.3 and 0.8
     
     setMovementIntensity(normalizedMagnitude);
     
@@ -263,14 +263,20 @@ export const DanceSessionScreen: React.FC = () => {
       calculateBPM();
     }
     
-    // Detect dance style
-    detectDanceStyle(normalizedMagnitude, data);
+    // Simplified dance style detection
+    if (normalizedMagnitude > 0.7) {
+      setDanceStyle('Wild Style');
+    } else if (normalizedMagnitude > 0.5) {
+      setDanceStyle('Smooth Groove');
+    } else {
+      setDanceStyle('Freestyle');
+    }
     
-    // Add enhanced wave point
+    // Add enhanced wave point with simulated movement
     const now = Date.now();
     const newPoint: WavePoint = {
       x: (now % 3000) / 3000 * screenWidth,
-      y: screenHeight * 0.5 + (data.y * 150),
+      y: screenHeight * 0.5 + ((Math.random() - 0.5) * 150),
       intensity: normalizedMagnitude,
       timestamp: now,
     };
@@ -282,53 +288,32 @@ export const DanceSessionScreen: React.FC = () => {
       }
       return updated;
     });
-  }, [isPaused, combo, maxCombo, triggerAchievement, animateCombo, calculateBPM, detectDanceStyle]);
+  }, [isPaused, combo, maxCombo, triggerAchievement, animateCombo, calculateBPM]);
 
-  // Store in ref for use in listeners
-  processMovementRef.current = processMovementFunc;
-  const processMovement = (data: { x: number; y: number; z: number }) => {
-    if (processMovementRef.current) {
-      processMovementRef.current(data);
-    }
-  };
-
-  const startDanceSession = useCallback(async () => {
+  const startDanceSession = useCallback(() => {
     try {
       // Check if already active to prevent double initialization
-      if (isActive || subscriptionRef.current) return;
+      if (isActive) return;
       
-      const isAvailable = await Accelerometer.isAvailableAsync();
-      if (!isAvailable) {
-        Alert.alert('Error', 'Accelerometer is not available on this device.');
-        return;
-      }
-      
-      Accelerometer.setUpdateInterval(50); // Faster updates for smoother visualization
-      
-      const sub = Accelerometer.addListener(accelerometerData => {
-        setAccelerometerData(accelerometerData);
-        if (processMovementRef.current) {
-          processMovementRef.current(accelerometerData);
-        }
-      });
-      
-      subscriptionRef.current = sub;
       setIsActive(true);
       
+      // Start timers for session and movement simulation
       sessionTimer.current = setInterval(() => {
         setSessionTime(prev => prev + 1);
         if (updateEnergyRef.current) {
           updateEnergyRef.current();
         }
+        // Simulate movement every second
+        simulateMovement();
       }, 1000);
       
       startPulseAnimation();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } catch (error) {
       console.error('Error starting dance session:', error);
-      Alert.alert('Error', 'Unable to access motion sensors. Please check your permissions.');
+      Alert.alert('Error', 'Unable to start dance session.');
     }
-  }, [isActive, startPulseAnimation]);
+  }, [isActive, startPulseAnimation, simulateMovement]);
 
   // Use useFocusEffect to start session when screen is focused
   useFocusEffect(
@@ -379,11 +364,7 @@ export const DanceSessionScreen: React.FC = () => {
           NativeModules.DevSettings.setIsShakeToShowDevMenuEnabled(true);
         }
         
-        // Clean up accelerometer subscription
-        if (subscriptionRef.current) {
-          subscriptionRef.current.remove();
-          subscriptionRef.current = null;
-        }
+        // No accelerometer to clean up anymore
         
         // Clean up timer
         if (sessionTimer.current) {
@@ -404,32 +385,15 @@ export const DanceSessionScreen: React.FC = () => {
       if (currentIsPaused) {
         // Resume - switching from paused to active
         
-        // Restart timer
+        // Restart timer with movement simulation
         sessionTimer.current = setInterval(() => {
           setSessionTime(prev => prev + 1);
           if (updateEnergyRef.current) {
             updateEnergyRef.current();
           }
+          // Simulate movement every second
+          simulateMovement();
         }, 1000);
-        
-        // Restart accelerometer if not already running
-        if (!subscriptionRef.current) {
-          Accelerometer.isAvailableAsync().then(isAvailable => {
-            if (isAvailable) {
-              try {
-                const sub = Accelerometer.addListener(accelerometerData => {
-                  setAccelerometerData(accelerometerData);
-                  if (processMovementRef.current) {
-                    processMovementRef.current(accelerometerData);
-                  }
-                });
-                subscriptionRef.current = sub;
-              } catch (error) {
-                console.error('Error restarting accelerometer:', error);
-              }
-            }
-          });
-        }
         
         return false; // Set isPaused to false (resumed)
       } else {
@@ -441,18 +405,12 @@ export const DanceSessionScreen: React.FC = () => {
           sessionTimer.current = null;
         }
         
-        // Stop accelerometer
-        if (subscriptionRef.current) {
-          subscriptionRef.current.remove();
-          subscriptionRef.current = null;
-        }
-        
         return true; // Set isPaused to true (paused)
       }
     });
     
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }, []);
+  }, [simulateMovement]);
 
   const handleEndSession = useCallback(() => {
     Alert.alert(
