@@ -124,7 +124,7 @@ export const DanceSessionScreen: React.FC = () => {
     ).start();
   }, [waveAnim]);
 
-  const animateCombo = () => {
+  const animateCombo = useCallback(() => {
     Animated.sequence([
       Animated.timing(comboAnim, {
         toValue: 1.5,
@@ -137,28 +137,31 @@ export const DanceSessionScreen: React.FC = () => {
         useNativeDriver: true,
       }),
     ]).start();
-  };
+  }, [comboAnim]);
 
-  const triggerAchievement = (text: string) => {
-    setAchievementText(text);
-    setShowAchievement(true);
-    
-    Animated.sequence([
-      Animated.timing(achievementAnim, {
-        toValue: 1,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-      Animated.delay(2000),
-      Animated.timing(achievementAnim, {
-        toValue: 0,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-    ]).start(() => setShowAchievement(false));
-    
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  };
+  const triggerAchievement = useCallback((text: string) => {
+    // Defer state updates and animations to next tick
+    setTimeout(() => {
+      setAchievementText(text);
+      setShowAchievement(true);
+      
+      Animated.sequence([
+        Animated.timing(achievementAnim, {
+          toValue: 1,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+        Animated.delay(2000),
+        Animated.timing(achievementAnim, {
+          toValue: 0,
+          duration: 300,
+          useNativeDriver: true,
+        }),
+      ]).start(() => setShowAchievement(false));
+      
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    }, 0);
+  }, [achievementAnim]);
 
   const updateEnergy = () => {
     setEnergyLevel(prev => {
@@ -210,7 +213,10 @@ export const DanceSessionScreen: React.FC = () => {
             setMaxCombo(newCombo);
           }
           if (newCombo % 10 === 0) {
-            triggerAchievement(`${newCombo}x Combo! 🔥`);
+            // Defer achievement trigger to avoid scheduling updates during movement processing
+            setTimeout(() => {
+              triggerAchievement(`${newCombo}x Combo! 🔥`);
+            }, 0);
             animateCombo();
           }
           return newCombo;
@@ -263,7 +269,7 @@ export const DanceSessionScreen: React.FC = () => {
       }
       return updated;
     });
-  }, [isPaused, combo, maxCombo]);
+  }, [isPaused, combo, maxCombo, triggerAchievement, animateCombo]);
 
   const startDanceSession = useCallback(async () => {
     try {
@@ -453,7 +459,10 @@ export const DanceSessionScreen: React.FC = () => {
               onPress={() => {
                 setCurrentSong(song);
                 setShowMusicModal(false);
-                triggerAchievement(`Now playing: ${song} 🎵`);
+                // Defer achievement trigger to avoid scheduling updates during render
+                setTimeout(() => {
+                  triggerAchievement(`Now playing: ${song} 🎵`);
+                }, 100);
               }}
             >
               <MaterialCommunityIcons 
@@ -672,7 +681,10 @@ export const DanceSessionScreen: React.FC = () => {
               style={[styles.actionButton, { backgroundColor: theme.colors.card }]}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                triggerAchievement('Snapshot saved! 📸');
+                // Defer achievement trigger
+                setTimeout(() => {
+                  triggerAchievement('Snapshot saved! 📸');
+                }, 50);
               }}
             >
               <Ionicons name="camera" size={24} color={theme.colors.primary} />
@@ -698,7 +710,10 @@ export const DanceSessionScreen: React.FC = () => {
               style={[styles.actionButton, { backgroundColor: theme.colors.card }]}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                triggerAchievement('Shared to feed! 🎉');
+                // Defer achievement trigger
+                setTimeout(() => {
+                  triggerAchievement('Shared to feed! 🎉');
+                }, 50);
               }}
             >
               <Ionicons name="share-social" size={24} color={theme.colors.primary} />
