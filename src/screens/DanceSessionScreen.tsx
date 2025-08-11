@@ -81,10 +81,12 @@ export const DanceSessionScreen: React.FC = () => {
   const subscriptionRef = useRef<any>(null);
   const [accelerometerData, setAccelerometerData] = useState({ x: 0, y: 0, z: 0 });
   
-  // Timers
+  // Timers and refs
   const sessionTimer = useRef<NodeJS.Timeout | null>(null);
   const movementHistory = useRef<number[]>([]);
   const lastHighMovement = useRef<number>(Date.now());
+  const processMovementRef = useRef<any>(null);
+  const updateEnergyRef = useRef<any>(null);
 
   // Define all animation functions first
   const startPulseAnimation = useCallback(() => {
@@ -163,7 +165,7 @@ export const DanceSessionScreen: React.FC = () => {
     }, 0);
   }, [achievementAnim]);
 
-  const updateEnergy = useCallback(() => {
+  const updateEnergyFunc = useCallback(() => {
     setEnergyLevel(prev => {
       if (isPaused) return Math.min(prev + 2, 100);
       if (movementIntensity > 0.7) return Math.max(prev - 1, 0);
@@ -171,6 +173,14 @@ export const DanceSessionScreen: React.FC = () => {
       return prev;
     });
   }, [isPaused, movementIntensity]);
+
+  // Store in ref for use in intervals
+  updateEnergyRef.current = updateEnergyFunc;
+  const updateEnergy = () => {
+    if (updateEnergyRef.current) {
+      updateEnergyRef.current();
+    }
+  };
 
   const calculateBPM = useCallback(() => {
     const peaks = movementHistory.current.filter(m => m > 0.6).length;
@@ -194,7 +204,7 @@ export const DanceSessionScreen: React.FC = () => {
     }
   }, []);
 
-  const processMovement = useCallback((data: { x: number; y: number; z: number }) => {
+  const processMovementFunc = useCallback((data: { x: number; y: number; z: number }) => {
     // Don't process movement if paused
     if (isPaused) return;
     
@@ -271,6 +281,14 @@ export const DanceSessionScreen: React.FC = () => {
     });
   }, [isPaused, combo, maxCombo, triggerAchievement, animateCombo, calculateBPM, detectDanceStyle]);
 
+  // Store in ref for use in listeners
+  processMovementRef.current = processMovementFunc;
+  const processMovement = (data: { x: number; y: number; z: number }) => {
+    if (processMovementRef.current) {
+      processMovementRef.current(data);
+    }
+  };
+
   const startDanceSession = useCallback(async () => {
     try {
       // Check if already active to prevent double initialization
@@ -297,7 +315,7 @@ export const DanceSessionScreen: React.FC = () => {
     } catch (error) {
       Alert.alert('Error', 'Unable to access motion sensors. Please check your permissions.');
     }
-  }, [isActive, startPulseAnimation, processMovement, updateEnergy]);
+  }, [isActive, startPulseAnimation]);
 
   // Use useFocusEffect to start session when screen is focused
   useFocusEffect(
@@ -330,12 +348,12 @@ export const DanceSessionScreen: React.FC = () => {
   );
 
   const handlePauseResume = useCallback(() => {
-    // Defer state updates to avoid scheduling during render
-    setTimeout(() => {
-      if (isPaused) {
-        // Resume
-        setIsPaused(false);
-        
+    if (isPaused) {
+      // Resume
+      setIsPaused(false);
+      
+      // Defer timer and accelerometer restart to avoid issues
+      requestAnimationFrame(() => {
         // Restart timer
         sessionTimer.current = setInterval(() => {
           setSessionTime(prev => prev + 1);
@@ -343,31 +361,35 @@ export const DanceSessionScreen: React.FC = () => {
         }, 1000);
         
         // Restart accelerometer
-        const sub = Accelerometer.addListener(accelerometerData => {
-          setAccelerometerData(accelerometerData);
-          processMovement(accelerometerData);
-        });
-        subscriptionRef.current = sub;
-      } else {
-        // Pause
-        setIsPaused(true);
-        
-        // Stop timer
-        if (sessionTimer.current) {
-          clearInterval(sessionTimer.current);
-          sessionTimer.current = null;
+        try {
+          const sub = Accelerometer.addListener(accelerometerData => {
+            setAccelerometerData(accelerometerData);
+            processMovement(accelerometerData);
+          });
+          subscriptionRef.current = sub;
+        } catch (error) {
+          console.error('Error restarting accelerometer:', error);
         }
-        
-        // Stop accelerometer
-        if (subscriptionRef.current) {
-          subscriptionRef.current.remove();
-          subscriptionRef.current = null;
-        }
+      });
+    } else {
+      // Pause
+      setIsPaused(true);
+      
+      // Stop timer
+      if (sessionTimer.current) {
+        clearInterval(sessionTimer.current);
+        sessionTimer.current = null;
       }
       
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    }, 0);
-  }, [isPaused, processMovement, updateEnergy]);
+      // Stop accelerometer
+      if (subscriptionRef.current) {
+        subscriptionRef.current.remove();
+        subscriptionRef.current = null;
+      }
+    }
+    
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+  }, [isPaused]);
 
   const handleEndSession = useCallback(() => {
     Alert.alert(
