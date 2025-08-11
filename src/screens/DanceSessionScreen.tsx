@@ -108,14 +108,16 @@ export const DanceSessionScreen: React.FC = () => {
   }, [pulseAnim]);
 
   const startBackgroundAnimation = useCallback(() => {
-    Animated.loop(
-      Animated.timing(backgroundAnim, {
-        toValue: 1,
-        duration: 10000,
-        useNativeDriver: false,
-      })
-    ).start();
-  }, [backgroundAnim]);
+    // Disabled background animation as it may cause useInsertionEffect warnings
+    // due to using theme colors with useNativeDriver: false
+    // Animated.loop(
+    //   Animated.timing(backgroundAnim, {
+    //     toValue: 1,
+    //     duration: 10000,
+    //     useNativeDriver: false,
+    //   })
+    // ).start();
+  }, []);
 
   const startWaveAnimation = useCallback(() => {
     Animated.loop(
@@ -365,6 +367,13 @@ export const DanceSessionScreen: React.FC = () => {
         isScreenActive = false;
         clearTimeout(timer);
         
+        // Stop all animations
+        pulseAnim.stopAnimation();
+        waveAnim.stopAnimation();
+        comboAnim.stopAnimation();
+        achievementAnim.stopAnimation();
+        energyAnim.stopAnimation();
+        
         // Re-enable shake gesture when leaving dance mode
         if (__DEV__ && NativeModules.DevSettings) {
           NativeModules.DevSettings.setIsShakeToShowDevMenuEnabled(true);
@@ -390,22 +399,11 @@ export const DanceSessionScreen: React.FC = () => {
   );
 
   const handlePauseResume = useCallback(() => {
-    if (isPaused) {
-      // Resume
-      setIsPaused(false);
-      
-      // Clean up any existing subscriptions first to prevent duplicates
-      if (subscriptionRef.current) {
-        subscriptionRef.current.remove();
-        subscriptionRef.current = null;
-      }
-      if (sessionTimer.current) {
-        clearInterval(sessionTimer.current);
-        sessionTimer.current = null;
-      }
-      
-      // Defer timer and accelerometer restart to avoid issues
-      setTimeout(async () => {
+    // Use functional state update to get current value
+    setIsPaused((currentIsPaused) => {
+      if (currentIsPaused) {
+        // Resume - switching from paused to active
+        
         // Restart timer
         sessionTimer.current = setInterval(() => {
           setSessionTime(prev => prev + 1);
@@ -414,41 +412,47 @@ export const DanceSessionScreen: React.FC = () => {
           }
         }, 1000);
         
-        // Restart accelerometer
-        try {
-          const isAvailable = await Accelerometer.isAvailableAsync();
-          if (isAvailable) {
-            const sub = Accelerometer.addListener(accelerometerData => {
-              setAccelerometerData(accelerometerData);
-              if (processMovementRef.current) {
-                processMovementRef.current(accelerometerData);
+        // Restart accelerometer if not already running
+        if (!subscriptionRef.current) {
+          Accelerometer.isAvailableAsync().then(isAvailable => {
+            if (isAvailable) {
+              try {
+                const sub = Accelerometer.addListener(accelerometerData => {
+                  setAccelerometerData(accelerometerData);
+                  if (processMovementRef.current) {
+                    processMovementRef.current(accelerometerData);
+                  }
+                });
+                subscriptionRef.current = sub;
+              } catch (error) {
+                console.error('Error restarting accelerometer:', error);
               }
-            });
-            subscriptionRef.current = sub;
-          }
-        } catch (error) {
-          console.error('Error restarting accelerometer:', error);
+            }
+          });
         }
-      }, 100);
-    } else {
-      // Pause
-      setIsPaused(true);
-      
-      // Stop timer
-      if (sessionTimer.current) {
-        clearInterval(sessionTimer.current);
-        sessionTimer.current = null;
+        
+        return false; // Set isPaused to false (resumed)
+      } else {
+        // Pause - switching from active to paused
+        
+        // Stop timer
+        if (sessionTimer.current) {
+          clearInterval(sessionTimer.current);
+          sessionTimer.current = null;
+        }
+        
+        // Stop accelerometer
+        if (subscriptionRef.current) {
+          subscriptionRef.current.remove();
+          subscriptionRef.current = null;
+        }
+        
+        return true; // Set isPaused to true (paused)
       }
-      
-      // Stop accelerometer
-      if (subscriptionRef.current) {
-        subscriptionRef.current.remove();
-        subscriptionRef.current = null;
-      }
-    }
+    });
     
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }, [isPaused]);
+  }, []);
 
   const handleEndSession = useCallback(() => {
     Alert.alert(
@@ -563,24 +567,20 @@ export const DanceSessionScreen: React.FC = () => {
     </Modal>
   );
 
-  const interpolatedBackground = backgroundAnim.interpolate({
-    inputRange: [0, 0.5, 1],
-    outputRange: [theme.colors.primary, theme.colors.secondary, theme.colors.accent],
-  });
+  // Removed animated background to prevent useInsertionEffect warnings
+  // const interpolatedBackground = backgroundAnim.interpolate({
+  //   inputRange: [0, 0.5, 1],
+  //   outputRange: [theme.colors.primary, theme.colors.secondary, theme.colors.accent],
+  // });
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <StatusBar barStyle="light-content" backgroundColor={theme.colors.background} />
       
-      {/* Animated Background */}
-      <Animated.View 
-        style={[
-          StyleSheet.absoluteFillObject,
-          {
-            backgroundColor: interpolatedBackground,
-            opacity: 0.1,
-          }
-        ]}
+      {/* Static gradient background instead of animated */}
+      <LinearGradient
+        colors={[theme.colors.primary + '1A', theme.colors.secondary + '1A']}
+        style={StyleSheet.absoluteFillObject}
       />
       
       <View style={styles.innerContainer}>
