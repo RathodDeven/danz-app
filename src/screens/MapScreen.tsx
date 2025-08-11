@@ -16,6 +16,7 @@ import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Location from 'expo-location';
 import * as Haptics from 'expo-haptics';
+import { useNavigation } from '@react-navigation/native';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { designSystem } from '../styles/designSystem';
@@ -25,6 +26,7 @@ const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 export const MapScreen: React.FC = () => {
   const { state, setUserLocation, selectEvent } = useApp();
   const { theme } = useTheme();
+  const navigation = useNavigation();
   const [selectedFilter, setSelectedFilter] = useState<string>('now');
   const [selectedEvent, setSelectedEvent] = useState<any>(null);
   const [locationPermission, setLocationPermission] = useState<boolean>(false);
@@ -352,7 +354,7 @@ export const MapScreen: React.FC = () => {
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
                 selectEvent(selectedEvent);
-                // Navigate to event details
+                navigation.navigate('EventDetails' as never, { event: selectedEvent });
               }}
             >
               <LinearGradient
