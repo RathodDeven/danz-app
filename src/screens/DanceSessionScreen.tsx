@@ -294,12 +294,19 @@ export const DanceSessionScreen: React.FC = () => {
       // Check if already active to prevent double initialization
       if (isActive) return;
       
-      await Accelerometer.isAvailableAsync();
+      const isAvailable = await Accelerometer.isAvailableAsync();
+      if (!isAvailable) {
+        Alert.alert('Error', 'Accelerometer is not available on this device.');
+        return;
+      }
+      
       Accelerometer.setUpdateInterval(50); // Faster updates for smoother visualization
       
       const sub = Accelerometer.addListener(accelerometerData => {
         setAccelerometerData(accelerometerData);
-        processMovement(accelerometerData);
+        if (processMovementRef.current) {
+          processMovementRef.current(accelerometerData);
+        }
       });
       
       subscriptionRef.current = sub;
@@ -307,12 +314,15 @@ export const DanceSessionScreen: React.FC = () => {
       
       sessionTimer.current = setInterval(() => {
         setSessionTime(prev => prev + 1);
-        updateEnergy();
+        if (updateEnergyRef.current) {
+          updateEnergyRef.current();
+        }
       }, 1000);
       
       startPulseAnimation();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     } catch (error) {
+      console.error('Error starting dance session:', error);
       Alert.alert('Error', 'Unable to access motion sensors. Please check your permissions.');
     }
   }, [isActive, startPulseAnimation]);
@@ -352,25 +362,42 @@ export const DanceSessionScreen: React.FC = () => {
       // Resume
       setIsPaused(false);
       
+      // Clean up any existing subscriptions first to prevent duplicates
+      if (subscriptionRef.current) {
+        subscriptionRef.current.remove();
+        subscriptionRef.current = null;
+      }
+      if (sessionTimer.current) {
+        clearInterval(sessionTimer.current);
+        sessionTimer.current = null;
+      }
+      
       // Defer timer and accelerometer restart to avoid issues
-      requestAnimationFrame(() => {
+      setTimeout(async () => {
         // Restart timer
         sessionTimer.current = setInterval(() => {
           setSessionTime(prev => prev + 1);
-          updateEnergy();
+          if (updateEnergyRef.current) {
+            updateEnergyRef.current();
+          }
         }, 1000);
         
         // Restart accelerometer
         try {
-          const sub = Accelerometer.addListener(accelerometerData => {
-            setAccelerometerData(accelerometerData);
-            processMovement(accelerometerData);
-          });
-          subscriptionRef.current = sub;
+          const isAvailable = await Accelerometer.isAvailableAsync();
+          if (isAvailable) {
+            const sub = Accelerometer.addListener(accelerometerData => {
+              setAccelerometerData(accelerometerData);
+              if (processMovementRef.current) {
+                processMovementRef.current(accelerometerData);
+              }
+            });
+            subscriptionRef.current = sub;
+          }
         } catch (error) {
           console.error('Error restarting accelerometer:', error);
         }
-      });
+      }, 100);
     } else {
       // Pause
       setIsPaused(true);
