@@ -84,6 +84,7 @@ export const DanceSessionScreen: React.FC = () => {
   
   // Timers and refs
   const sessionTimer = useRef<NodeJS.Timeout | null>(null);
+  const movementTimer = useRef<NodeJS.Timeout | null>(null);
   const movementHistory = useRef<number[]>([]);
   const lastHighMovement = useRef<number>(Date.now());
   const updateEnergyRef = useRef<any>(null);
@@ -208,8 +209,7 @@ export const DanceSessionScreen: React.FC = () => {
 
   // Simplified movement simulation without accelerometer
   const simulateMovement = useCallback(() => {
-    // Don't process movement if paused
-    if (isPaused) return;
+    // Movement simulation runs when called by timer
     
     // Generate random movement intensity to simulate dancing
     const normalizedMagnitude = 0.3 + Math.random() * 0.5; // Random between 0.3 and 0.8
@@ -288,7 +288,7 @@ export const DanceSessionScreen: React.FC = () => {
       }
       return updated;
     });
-  }, [isPaused, combo, maxCombo, triggerAchievement, animateCombo, calculateBPM]);
+  }, [combo, maxCombo, triggerAchievement, animateCombo, calculateBPM]);
 
   const startDanceSession = useCallback(() => {
     try {
@@ -297,15 +297,18 @@ export const DanceSessionScreen: React.FC = () => {
       
       setIsActive(true);
       
-      // Start timers for session and movement simulation
+      // Start session timer
       sessionTimer.current = setInterval(() => {
         setSessionTime(prev => prev + 1);
         if (updateEnergyRef.current) {
           updateEnergyRef.current();
         }
-        // Simulate movement every second
-        simulateMovement();
       }, 1000);
+      
+      // Start movement simulation timer
+      movementTimer.current = setInterval(() => {
+        simulateMovement();
+      }, 500); // Simulate movement twice per second for smoother animation
       
       startPulseAnimation();
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -366,10 +369,14 @@ export const DanceSessionScreen: React.FC = () => {
         
         // No accelerometer to clean up anymore
         
-        // Clean up timer
+        // Clean up timers
         if (sessionTimer.current) {
           clearInterval(sessionTimer.current);
           sessionTimer.current = null;
+        }
+        if (movementTimer.current) {
+          clearInterval(movementTimer.current);
+          movementTimer.current = null;
         }
         
         // Reset active state
@@ -385,24 +392,31 @@ export const DanceSessionScreen: React.FC = () => {
       if (currentIsPaused) {
         // Resume - switching from paused to active
         
-        // Restart timer with movement simulation
+        // Restart session timer
         sessionTimer.current = setInterval(() => {
           setSessionTime(prev => prev + 1);
           if (updateEnergyRef.current) {
             updateEnergyRef.current();
           }
-          // Simulate movement every second
-          simulateMovement();
         }, 1000);
+        
+        // Restart movement timer
+        movementTimer.current = setInterval(() => {
+          simulateMovement();
+        }, 500);
         
         return false; // Set isPaused to false (resumed)
       } else {
         // Pause - switching from active to paused
         
-        // Stop timer
+        // Stop both timers
         if (sessionTimer.current) {
           clearInterval(sessionTimer.current);
           sessionTimer.current = null;
+        }
+        if (movementTimer.current) {
+          clearInterval(movementTimer.current);
+          movementTimer.current = null;
         }
         
         return true; // Set isPaused to true (paused)
@@ -422,11 +436,12 @@ export const DanceSessionScreen: React.FC = () => {
           text: 'End Session',
           style: 'default',
           onPress: () => {
-            if (subscriptionRef.current) {
-              subscriptionRef.current.remove();
-            }
+            // Clean up all timers
             if (sessionTimer.current) {
               clearInterval(sessionTimer.current);
+            }
+            if (movementTimer.current) {
+              clearInterval(movementTimer.current);
             }
             endDancing();
             navigation.goBack();
