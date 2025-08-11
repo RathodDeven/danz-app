@@ -17,7 +17,7 @@ import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5, Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { Accelerometer } from 'expo-sensors';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation, useFocusEffect } from '@react-navigation/native';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useGlobalStyles } from '../hooks/useGlobalStyles';
@@ -47,7 +47,7 @@ export const DanceSessionScreen: React.FC = () => {
   const { styles: globalStyles } = useGlobalStyles();
   
   // Dance session state
-  const [isActive, setIsActive] = useState(true);
+  const [isActive, setIsActive] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [sessionTime, setSessionTime] = useState(0);
   const [movementIntensity, setMovementIntensity] = useState(0);
@@ -86,47 +86,108 @@ export const DanceSessionScreen: React.FC = () => {
   const movementHistory = useRef<number[]>([]);
   const lastHighMovement = useRef<number>(Date.now());
 
-  useEffect(() => {
-    // Defer animation and session start to next tick to avoid render-time side effects
-    const timer = setTimeout(() => {
-      startDanceSession();
-      startBackgroundAnimation();
-      startWaveAnimation();
-    }, 0);
-    
-    return () => {
-      clearTimeout(timer);
-      if (subscription) {
-        subscription.remove();
-      }
-      if (sessionTimer.current) {
-        clearInterval(sessionTimer.current);
-      }
-    };
-  }, []);
+  // Define all animation functions first
+  const startPulseAnimation = useCallback(() => {
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulseAnim, {
+          toValue: 1.3,
+          duration: 500,
+          useNativeDriver: true,
+        }),
+        Animated.timing(pulseAnim, {
+          toValue: 1,
+          duration: 500,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+  }, [pulseAnim]);
 
-  const startDanceSession = async () => {
-    try {
-      await Accelerometer.isAvailableAsync();
-      Accelerometer.setUpdateInterval(50); // Faster updates for smoother visualization
-      
-      const sub = Accelerometer.addListener(accelerometerData => {
-        setAccelerometerData(accelerometerData);
-        processMovement(accelerometerData);
-      });
-      
-      setSubscription(sub);
-      setIsActive(true);
-      
-      sessionTimer.current = setInterval(() => {
-        setSessionTime(prev => prev + 1);
-        updateEnergy();
-      }, 1000);
-      
-      startPulseAnimation();
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    } catch (error) {
-      Alert.alert('Error', 'Unable to access motion sensors. Please check your permissions.');
+  const startBackgroundAnimation = useCallback(() => {
+    Animated.loop(
+      Animated.timing(backgroundAnim, {
+        toValue: 1,
+        duration: 10000,
+        useNativeDriver: false,
+      })
+    ).start();
+  }, [backgroundAnim]);
+
+  const startWaveAnimation = useCallback(() => {
+    Animated.loop(
+      Animated.timing(waveAnim, {
+        toValue: 1,
+        duration: 3000,
+        useNativeDriver: true,
+      })
+    ).start();
+  }, [waveAnim]);
+
+  const animateCombo = () => {
+    Animated.sequence([
+      Animated.timing(comboAnim, {
+        toValue: 1.5,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.spring(comboAnim, {
+        toValue: 1,
+        friction: 3,
+        useNativeDriver: true,
+      }),
+    ]).start();
+  };
+
+  const triggerAchievement = (text: string) => {
+    setAchievementText(text);
+    setShowAchievement(true);
+    
+    Animated.sequence([
+      Animated.timing(achievementAnim, {
+        toValue: 1,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+      Animated.delay(2000),
+      Animated.timing(achievementAnim, {
+        toValue: 0,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start(() => setShowAchievement(false));
+    
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+  };
+
+  const updateEnergy = () => {
+    setEnergyLevel(prev => {
+      if (isPaused) return Math.min(prev + 2, 100);
+      if (movementIntensity > 0.7) return Math.max(prev - 1, 0);
+      if (movementIntensity < 0.3) return Math.min(prev + 1, 100);
+      return prev;
+    });
+  };
+
+  const calculateBPM = () => {
+    const peaks = movementHistory.current.filter(m => m > 0.6).length;
+    const estimatedBPM = Math.round(peaks * 4);
+    setBpm(Math.min(estimatedBPM, 180));
+  };
+
+  const detectDanceStyle = (intensity: number, data: { x: number; y: number; z: number }) => {
+    if (Math.abs(data.y) > 1.5) {
+      setDanceStyle('Jumping Jack');
+    } else if (Math.abs(data.x) > 1.2) {
+      setDanceStyle('Hip Hop');
+    } else if (intensity > 0.7 && intensity < 0.9) {
+      setDanceStyle('Smooth Groove');
+    } else if (intensity > 0.9) {
+      setDanceStyle('Wild Style');
+    } else if (intensity < 0.3) {
+      setDanceStyle('Chill Vibes');
+    } else {
+      setDanceStyle('Freestyle');
     }
   };
 
@@ -204,109 +265,58 @@ export const DanceSessionScreen: React.FC = () => {
     });
   };
 
-  const calculateBPM = () => {
-    const peaks = movementHistory.current.filter(m => m > 0.6).length;
-    const estimatedBPM = Math.round(peaks * 4);
-    setBpm(Math.min(estimatedBPM, 180));
-  };
-
-  const detectDanceStyle = (intensity: number, data: { x: number; y: number; z: number }) => {
-    if (Math.abs(data.y) > 1.5) {
-      setDanceStyle('Jumping Jack');
-    } else if (Math.abs(data.x) > 1.2) {
-      setDanceStyle('Hip Hop');
-    } else if (intensity > 0.7 && intensity < 0.9) {
-      setDanceStyle('Smooth Groove');
-    } else if (intensity > 0.9) {
-      setDanceStyle('Wild Style');
-    } else if (intensity < 0.3) {
-      setDanceStyle('Chill Vibes');
-    } else {
-      setDanceStyle('Freestyle');
+  const startDanceSession = useCallback(async () => {
+    try {
+      // Check if already active to prevent double initialization
+      if (isActive) return;
+      
+      await Accelerometer.isAvailableAsync();
+      Accelerometer.setUpdateInterval(50); // Faster updates for smoother visualization
+      
+      const sub = Accelerometer.addListener(accelerometerData => {
+        setAccelerometerData(accelerometerData);
+        processMovement(accelerometerData);
+      });
+      
+      setSubscription(sub);
+      setIsActive(true);
+      
+      sessionTimer.current = setInterval(() => {
+        setSessionTime(prev => prev + 1);
+        updateEnergy();
+      }, 1000);
+      
+      startPulseAnimation();
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    } catch (error) {
+      Alert.alert('Error', 'Unable to access motion sensors. Please check your permissions.');
     }
-  };
+  }, [isActive, startPulseAnimation]);
 
-  const updateEnergy = () => {
-    setEnergyLevel(prev => {
-      if (isPaused) return Math.min(prev + 2, 100);
-      if (movementIntensity > 0.7) return Math.max(prev - 1, 0);
-      if (movementIntensity < 0.3) return Math.min(prev + 1, 100);
-      return prev;
-    });
-  };
-
-  const startPulseAnimation = () => {
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1.3,
-          duration: 500,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 500,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-  };
-
-  const startBackgroundAnimation = () => {
-    Animated.loop(
-      Animated.timing(backgroundAnim, {
-        toValue: 1,
-        duration: 10000,
-        useNativeDriver: false,
-      })
-    ).start();
-  };
-
-  const startWaveAnimation = () => {
-    Animated.loop(
-      Animated.timing(waveAnim, {
-        toValue: 1,
-        duration: 3000,
-        useNativeDriver: true,
-      })
-    ).start();
-  };
-
-  const animateCombo = () => {
-    Animated.sequence([
-      Animated.timing(comboAnim, {
-        toValue: 1.5,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-      Animated.spring(comboAnim, {
-        toValue: 1,
-        friction: 3,
-        useNativeDriver: true,
-      }),
-    ]).start();
-  };
-
-  const triggerAchievement = (text: string) => {
-    setAchievementText(text);
-    setShowAchievement(true);
-    
-    Animated.sequence([
-      Animated.timing(achievementAnim, {
-        toValue: 1,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-      Animated.delay(2000),
-      Animated.timing(achievementAnim, {
-        toValue: 0,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-    ]).start(() => setShowAchievement(false));
-    
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  };
+  // Use useFocusEffect to start session when screen is focused
+  useFocusEffect(
+    useCallback(() => {
+      // Start session and animations when screen gains focus
+      const timer = setTimeout(() => {
+        startDanceSession();
+        startBackgroundAnimation();
+        startWaveAnimation();
+      }, 100); // Small delay to ensure proper mounting
+      
+      // Cleanup when screen loses focus
+      return () => {
+        clearTimeout(timer);
+        if (subscription) {
+          subscription.remove();
+          setSubscription(null);
+        }
+        if (sessionTimer.current) {
+          clearInterval(sessionTimer.current);
+          sessionTimer.current = null;
+        }
+      };
+    }, [startDanceSession, startBackgroundAnimation, startWaveAnimation])
+  );
 
   const handlePauseResume = useCallback(() => {
     if (isPaused) {
@@ -937,4 +947,3 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(255, 110, 199, 0.1)',
   },
 });
-
