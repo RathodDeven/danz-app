@@ -873,31 +873,37 @@ export const DanceSessionScreen: React.FC = () => {
                     <Animated.View style={[
                       styles.musicBar,
                       {
-                        height: pulseAnim.interpolate({
-                          inputRange: [1, 1.3],
-                          outputRange: [8, 16],
-                        }),
                         backgroundColor: theme.colors.primary,
+                        transform: [{
+                          scaleY: pulseAnim.interpolate({
+                            inputRange: [1, 1.3],
+                            outputRange: [0.8, 1.6],
+                          })
+                        }]
                       }
                     ]} />
                     <Animated.View style={[
                       styles.musicBar,
                       {
-                        height: pulseAnim.interpolate({
-                          inputRange: [1, 1.3],
-                          outputRange: [12, 20],
-                        }),
                         backgroundColor: theme.colors.secondary,
+                        transform: [{
+                          scaleY: pulseAnim.interpolate({
+                            inputRange: [1, 1.3],
+                            outputRange: [1.2, 2.0],
+                          })
+                        }]
                       }
                     ]} />
                     <Animated.View style={[
                       styles.musicBar,
                       {
-                        height: pulseAnim.interpolate({
-                          inputRange: [1, 1.3],
-                          outputRange: [6, 14],
-                        }),
                         backgroundColor: theme.colors.accent,
+                        transform: [{
+                          scaleY: pulseAnim.interpolate({
+                            inputRange: [1, 1.3],
+                            outputRange: [0.6, 1.4],
+                          })
+                        }]
                       }
                     ]} />
                   </View>
@@ -1147,6 +1153,7 @@ const styles = StyleSheet.create({
   },
   musicBar: {
     width: 3,
+    height: 10,
     borderRadius: 2,
   },
   actionButtons: {
