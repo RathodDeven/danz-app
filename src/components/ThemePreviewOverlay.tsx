@@ -21,6 +21,7 @@ export const ThemePreviewOverlay: React.FC = () => {
     setPreviewTheme,
     endThemePreview,
     theme,
+    setTheme,
   } = useTheme();
   
   // Navigation hooks - safely handle if not in navigation context
@@ -76,6 +77,21 @@ export const ThemePreviewOverlay: React.FC = () => {
     const newIndex = currentIndex === themeNames.length - 1 ? 0 : currentIndex + 1;
     setCurrentIndex(newIndex);
     setPreviewTheme(themeNames[newIndex]);
+  };
+
+  const handleUseTheme = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    // Apply the currently previewed theme
+    const selectedTheme = themeNames[currentIndex];
+    setTheme(selectedTheme);
+    endThemePreview();
+    
+    // Navigate back to Profile screen with Settings tab if navigation is available
+    if (navigation && currentRouteName !== 'Profile') {
+      navigation.navigate('Profile' as never, { 
+        selectedTab: 'settings' 
+      } as never);
+    }
   };
 
   const handleClose = () => {
@@ -162,6 +178,11 @@ export const ThemePreviewOverlay: React.FC = () => {
                 <Text style={[styles.themeCount, { color: theme.colors.textSecondary }]}>
                   {currentIndex + 1} of {themeNames.length}
                 </Text>
+                {theme.name === themeNames[currentIndex] && (
+                  <Text style={[styles.currentTheme, { color: theme.colors.success }]}>
+                    Current Theme
+                  </Text>
+                )}
               </View>
 
               <TouchableOpacity
@@ -173,13 +194,23 @@ export const ThemePreviewOverlay: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity
-              style={[styles.closeButton, { backgroundColor: theme.colors.error + '20' }]}
-              onPress={handleClose}
-              activeOpacity={0.8}
-            >
-              <Ionicons name="close" size={28} color={theme.colors.error} />
-            </TouchableOpacity>
+            <View style={styles.actionButtons}>
+              <TouchableOpacity
+                style={[styles.useThemeButton, { backgroundColor: theme.colors.primary + '20' }]}
+                onPress={handleUseTheme}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="checkmark" size={24} color={theme.colors.primary} />
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.closeButton, { backgroundColor: theme.colors.error + '20' }]}
+                onPress={handleClose}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="close" size={24} color={theme.colors.error} />
+              </TouchableOpacity>
+            </View>
           </View>
         </SafeAreaView>
       </BlurView>
@@ -271,12 +302,28 @@ const styles = StyleSheet.create({
   themeCount: {
     fontSize: 11,
   },
+  currentTheme: {
+    fontSize: 10,
+    fontWeight: '600',
+    marginTop: 2,
+  },
+  actionButtons: {
+    flexDirection: 'row',
+    gap: 8,
+    marginLeft: 12,
+  },
+  useThemeButton: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
   closeButton: {
     width: 36,
     height: 36,
     borderRadius: 18,
     justifyContent: 'center',
     alignItems: 'center',
-    marginLeft: 8,
   },
 });
