@@ -78,7 +78,7 @@ export const DanceSessionScreen: React.FC = () => {
   const waveAnim = useRef(new Animated.Value(0)).current;
   
   // Accelerometer subscription
-  const [subscription, setSubscription] = useState<any>(null);
+  const subscriptionRef = useRef<any>(null);
   const [accelerometerData, setAccelerometerData] = useState({ x: 0, y: 0, z: 0 });
   
   // Timers
@@ -191,7 +191,7 @@ export const DanceSessionScreen: React.FC = () => {
     }
   };
 
-  const processMovement = (data: { x: number; y: number; z: number }) => {
+  const processMovement = useCallback((data: { x: number; y: number; z: number }) => {
     // Don't process movement if paused
     if (isPaused) return;
     
@@ -263,7 +263,7 @@ export const DanceSessionScreen: React.FC = () => {
       }
       return updated;
     });
-  };
+  }, [isPaused, combo, maxCombo]);
 
   const startDanceSession = useCallback(async () => {
     try {
@@ -278,7 +278,7 @@ export const DanceSessionScreen: React.FC = () => {
         processMovement(accelerometerData);
       });
       
-      setSubscription(sub);
+      subscriptionRef.current = sub;
       setIsActive(true);
       
       sessionTimer.current = setInterval(() => {
@@ -291,31 +291,36 @@ export const DanceSessionScreen: React.FC = () => {
     } catch (error) {
       Alert.alert('Error', 'Unable to access motion sensors. Please check your permissions.');
     }
-  }, [isActive, startPulseAnimation]);
+  }, [isActive, startPulseAnimation, processMovement]);
 
   // Use useFocusEffect to start session when screen is focused
   useFocusEffect(
     useCallback(() => {
+      let isScreenActive = true;
+      
       // Start session and animations when screen gains focus
       const timer = setTimeout(() => {
-        startDanceSession();
-        startBackgroundAnimation();
-        startWaveAnimation();
+        if (isScreenActive) {
+          startDanceSession();
+          startBackgroundAnimation();
+          startWaveAnimation();
+        }
       }, 100); // Small delay to ensure proper mounting
       
       // Cleanup when screen loses focus
       return () => {
+        isScreenActive = false;
         clearTimeout(timer);
-        if (subscription) {
-          subscription.remove();
-          setSubscription(null);
+        if (subscriptionRef.current) {
+          subscriptionRef.current.remove();
+          subscriptionRef.current = null;
         }
         if (sessionTimer.current) {
           clearInterval(sessionTimer.current);
           sessionTimer.current = null;
         }
       };
-    }, [startDanceSession, startBackgroundAnimation, startWaveAnimation])
+    }, [])
   );
 
   const handlePauseResume = useCallback(() => {
@@ -334,7 +339,7 @@ export const DanceSessionScreen: React.FC = () => {
         setAccelerometerData(accelerometerData);
         processMovement(accelerometerData);
       }).then(sub => {
-        setSubscription(sub);
+        subscriptionRef.current = sub;
       });
     } else {
       // Pause
@@ -347,14 +352,14 @@ export const DanceSessionScreen: React.FC = () => {
       }
       
       // Stop accelerometer
-      if (subscription) {
-        subscription.remove();
-        setSubscription(null);
+      if (subscriptionRef.current) {
+        subscriptionRef.current.remove();
+        subscriptionRef.current = null;
       }
     }
     
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  }, [isPaused, subscription]);
+  }, [isPaused, processMovement]);
 
   const handleEndSession = useCallback(() => {
     Alert.alert(
@@ -366,8 +371,8 @@ export const DanceSessionScreen: React.FC = () => {
           text: 'End Session',
           style: 'default',
           onPress: () => {
-            if (subscription) {
-              subscription.remove();
+            if (subscriptionRef.current) {
+              subscriptionRef.current.remove();
             }
             if (sessionTimer.current) {
               clearInterval(sessionTimer.current);
@@ -378,7 +383,7 @@ export const DanceSessionScreen: React.FC = () => {
         },
       ]
     );
-  }, [earnedDANZ, maxCombo, subscription, endDancing, navigation]);
+  }, [earnedDANZ, maxCombo, endDancing, navigation]);
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
