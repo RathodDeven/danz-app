@@ -164,7 +164,7 @@ export const DanceSessionScreen: React.FC = () => {
         }),
       ]).start(() => setShowAchievement(false));
       
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      // Removed haptic feedback during dancing
     }, 0);
   }, [achievementAnim]);
 
@@ -341,19 +341,16 @@ export const DanceSessionScreen: React.FC = () => {
       setEnergyLevel(100);
       movementHistory.current = [];
       
-      // Start session and animations when screen gains focus
-      const timer = setTimeout(() => {
-        if (isScreenActive && !isActive) {
-          startDanceSession();
-          startBackgroundAnimation();
-          startWaveAnimation();
-        }
-      }, 200); // Slightly longer delay to ensure state is settled
+      // Start session and animations immediately when screen gains focus
+      if (isScreenActive && !isActive) {
+        startDanceSession();
+        startBackgroundAnimation();
+        startWaveAnimation();
+      }
       
       // Cleanup when screen loses focus
       return () => {
         isScreenActive = false;
-        clearTimeout(timer);
         
         // Stop all animations
         pulseAnim.stopAnimation();
@@ -387,11 +384,8 @@ export const DanceSessionScreen: React.FC = () => {
   );
 
   const handlePauseResume = useCallback(() => {
-    console.log('handlePauseResume called, current isPaused:', isPaused);
-    
     if (isPaused) {
       // Resume - switching from paused to active
-      console.log('Resuming...');
       setIsPaused(false);
       
       // Restart session timer
@@ -408,7 +402,6 @@ export const DanceSessionScreen: React.FC = () => {
       }, 500);
     } else {
       // Pause - switching from active to paused
-      console.log('Pausing...');
       setIsPaused(true);
       
       // Stop both timers
@@ -708,7 +701,7 @@ export const DanceSessionScreen: React.FC = () => {
             </View>
           </View>
 
-          {/* Music Player */}
+          {/* Music Player with Visual Indicator */}
           <TouchableOpacity 
             style={styles.musicPlayer}
             onPress={() => setShowMusicModal(true)}
@@ -717,14 +710,59 @@ export const DanceSessionScreen: React.FC = () => {
               colors={['rgba(255,255,255,0.05)', 'rgba(255,255,255,0.02)']}
               style={styles.musicPlayerGradient}
             >
-              <MaterialCommunityIcons name="music" size={20} color={theme.colors.primary} />
+              <Animated.View style={{
+                transform: [{
+                  scale: pulseAnim.interpolate({
+                    inputRange: [1, 1.3],
+                    outputRange: [1, 1.2],
+                  })
+                }]
+              }}>
+                <MaterialCommunityIcons name="music" size={20} color={theme.colors.primary} />
+              </Animated.View>
+              
               <View style={styles.musicInfo}>
                 <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>
                   Now Playing
                 </Text>
-                <Text style={[globalStyles.text, { color: theme.colors.text }]}>
-                  {currentSong}
-                </Text>
+                <View style={styles.musicTitleRow}>
+                  <Text style={[globalStyles.text, { color: theme.colors.text }]}>
+                    {currentSong}
+                  </Text>
+                  {/* Music visualization bars */}
+                  <View style={styles.musicBars}>
+                    <Animated.View style={[
+                      styles.musicBar,
+                      {
+                        height: pulseAnim.interpolate({
+                          inputRange: [1, 1.3],
+                          outputRange: [8, 16],
+                        }),
+                        backgroundColor: theme.colors.primary,
+                      }
+                    ]} />
+                    <Animated.View style={[
+                      styles.musicBar,
+                      {
+                        height: pulseAnim.interpolate({
+                          inputRange: [1, 1.3],
+                          outputRange: [12, 20],
+                        }),
+                        backgroundColor: theme.colors.secondary,
+                      }
+                    ]} />
+                    <Animated.View style={[
+                      styles.musicBar,
+                      {
+                        height: pulseAnim.interpolate({
+                          inputRange: [1, 1.3],
+                          outputRange: [6, 14],
+                        }),
+                        backgroundColor: theme.colors.accent,
+                      }
+                    ]} />
+                  </View>
+                </View>
               </View>
               <Feather name="chevron-right" size={20} color={theme.colors.textSecondary} />
             </LinearGradient>
@@ -735,7 +773,7 @@ export const DanceSessionScreen: React.FC = () => {
             <TouchableOpacity 
               style={[styles.actionButton, { backgroundColor: theme.colors.card }]}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                // Removed haptic feedback during dancing
                 // Defer achievement trigger
                 setTimeout(() => {
                   triggerAchievement('Snapshot saved! 📸');
@@ -764,7 +802,7 @@ export const DanceSessionScreen: React.FC = () => {
             <TouchableOpacity 
               style={[styles.actionButton, { backgroundColor: theme.colors.card }]}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                // Removed haptic feedback during dancing
                 // Defer achievement trigger
                 setTimeout(() => {
                   triggerAchievement('Shared to feed! 🎉');
@@ -950,6 +988,21 @@ const styles = StyleSheet.create({
   },
   musicInfo: {
     flex: 1,
+  },
+  musicTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+  },
+  musicBars: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    gap: 3,
+    marginLeft: 8,
+  },
+  musicBar: {
+    width: 3,
+    borderRadius: 2,
   },
   actionButtons: {
     flexDirection: 'row',
