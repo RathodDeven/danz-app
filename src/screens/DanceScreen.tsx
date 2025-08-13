@@ -8,6 +8,7 @@ import {
   SafeAreaView,
   StatusBar,
   Animated,
+  Platform,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -17,6 +18,7 @@ import Svg, { Circle, Defs, LinearGradient as SvgGradient, Stop } from 'react-na
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useNavigation } from '@react-navigation/native';
+import { hs, vs, fs, ms } from '../utils/responsive';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
@@ -153,13 +155,18 @@ export const DanceScreen: React.FC = () => {
     navigation.goBack();
   };
 
+  const handleMinimize = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    navigation.goBack();
+  };
+
   const renderHeader = () => (
     <View style={styles.header}>
       <TouchableOpacity 
         style={styles.closeButton} 
         onPress={handleStop}
       >
-        <Ionicons name="close" size={24} color="white" />
+        <Ionicons name="close" size={ms(24)} color="white" />
       </TouchableOpacity>
       
       <View style={styles.liveIndicator}>
@@ -167,7 +174,12 @@ export const DanceScreen: React.FC = () => {
         <Text style={styles.liveText}>DANCING</Text>
       </View>
       
-      <View style={styles.placeholder} />
+      <TouchableOpacity 
+        style={styles.minimizeButton} 
+        onPress={handleMinimize}
+      >
+        <Feather name="minimize-2" size={ms(22)} color="white" />
+      </TouchableOpacity>
     </View>
   );
 
@@ -366,9 +378,17 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
   },
   closeButton: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: ms(40),
+    height: ms(40),
+    borderRadius: ms(20),
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  minimizeButton: {
+    width: ms(40),
+    height: ms(40),
+    borderRadius: ms(20),
     backgroundColor: 'rgba(255,255,255,0.1)',
     justifyContent: 'center',
     alignItems: 'center',
@@ -395,7 +415,7 @@ const styles = StyleSheet.create({
     letterSpacing: 1,
   },
   placeholder: {
-    width: 40,
+    width: ms(40),
   },
   deviceStatusContainer: {
     paddingHorizontal: 24,

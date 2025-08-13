@@ -28,7 +28,6 @@ import { CryptoPaymentScreen } from './src/screens/CryptoPaymentScreen';
 import { AccessibilitySettingsScreen } from './src/screens/AccessibilitySettingsScreen';
 import { DanceScreen } from './src/screens/DanceScreen';
 import { ThemePreviewOverlay } from './src/components/ThemePreviewOverlay';
-import { DanzNowPopup } from './src/components/DanzNowPopup';
 import { CustomTabBar } from './src/components/CustomTabBar';
 import { DanceStartModal } from './src/components/DanceStartModal';
 import { designSystem } from './src/styles/designSystem';
@@ -179,7 +178,7 @@ function MainApp() {
 }
 
 function AppContent() {
-  const { state, closeDanzNowPopup } = useApp();
+  const { state } = useApp();
   const { theme } = useTheme();
   const [showSplash, setShowSplash] = React.useState(true);
   
@@ -239,10 +238,6 @@ function AppContent() {
       <StatusBar style="light" />
       <MainApp />
       <ThemePreviewOverlay />
-      <DanzNowPopup 
-        visible={state.showDanzNowPopup} 
-        onClose={closeDanzNowPopup}
-      />
     </NavigationContainer>
   );
 }

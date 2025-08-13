@@ -230,7 +230,7 @@ export const DashboardScreen = () => {
                   <Text style={styles.challengeTitle}>Morning Mover</Text>
                   <Text style={styles.challengeDesc}>Dance for 10 minutes before noon</Text>
                   <View style={styles.challengeReward}>
-                    <MaterialCommunityIcons name="coin" size={ms(16)} color="#05FFA1" />
+                    <MaterialCommunityIcons name="cash" size={ms(16)} color="#05FFA1" />
                     <Text style={styles.challengeRewardText}>+25 $DANZ</Text>
                   </View>
                 </LinearGradient>
@@ -244,7 +244,7 @@ export const DashboardScreen = () => {
                   <Text style={styles.challengeTitle}>Beat Master</Text>
                   <Text style={styles.challengeDesc}>Hit 150+ BPM for 30 seconds</Text>
                   <View style={styles.challengeReward}>
-                    <MaterialCommunityIcons name="coin" size={ms(16)} color="#FF6B6B" />
+                    <MaterialCommunityIcons name="cash" size={ms(16)} color="#FF6B6B" />
                     <Text style={styles.challengeRewardText}>+50 $DANZ</Text>
                   </View>
                 </LinearGradient>

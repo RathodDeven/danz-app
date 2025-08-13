@@ -486,8 +486,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const user = JSON.parse(userStr);
         dispatch({ type: 'SET_USER', payload: user });
         dispatch({ type: 'SET_AUTHENTICATED', payload: true });
-        // Show DANZ NOW popup for returning users
-        dispatch({ type: 'SET_DANZ_NOW_POPUP', payload: true });
+        // Don't show any popups - go straight to app
       }
       
       // Load wallet
