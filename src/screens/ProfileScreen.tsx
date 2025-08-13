@@ -108,7 +108,13 @@ export const ProfileScreen: React.FC = () => {
                 {state.user?.name?.charAt(0).toUpperCase() || 'D'}
               </Text>
             </View>
-            <TouchableOpacity style={styles.editAvatarButton}>
+            <TouchableOpacity 
+              style={styles.editAvatarButton}
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                Alert.alert('Avatar', 'Avatar upload coming soon!');
+              }}
+            >
               <Ionicons name="camera" size={16} color="white" />
             </TouchableOpacity>
           </View>
@@ -157,7 +163,9 @@ export const ProfileScreen: React.FC = () => {
   const renderQuickStats = () => (
     <View style={styles.quickStats}>
       <View style={styles.statCard}>
-        <Text style={[globalStyles.h3, { color: theme.colors.text }]}>{state.wallet.balance.toLocaleString()}</Text>
+        <Text style={[globalStyles.h3, { color: theme.colors.text }]}>
+          {(state.wallet.balance + (state.danceSession?.danzEarned || 0)).toLocaleString()}
+        </Text>
         <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>$DANZ</Text>
       </View>
       <View style={styles.statCard}>
@@ -422,12 +430,24 @@ export const ProfileScreen: React.FC = () => {
 
       <View style={styles.settingsSection}>
         <Text style={[globalStyles.h5, { color: theme.colors.text, marginBottom: 12 }]}>Preferences</Text>
-        <TouchableOpacity style={styles.settingsItem}>
+        <TouchableOpacity 
+          style={styles.settingsItem}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Alert.alert('Notifications', 'Notification settings coming soon!');
+          }}
+        >
           <Ionicons name="notifications-outline" size={20} color={designSystem.colors.text} />
           <Text style={[globalStyles.text, { color: theme.colors.text }]}>Notifications</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.settingsItem}>
+        <TouchableOpacity 
+          style={styles.settingsItem}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Alert.alert('Location', 'Location settings coming soon!');
+          }}
+        >
           <Ionicons name="location-outline" size={20} color={designSystem.colors.text} />
           <Text style={[globalStyles.text, { color: theme.colors.text }]}>Location</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
@@ -436,12 +456,31 @@ export const ProfileScreen: React.FC = () => {
 
       <View style={styles.settingsSection}>
         <Text style={[globalStyles.h5, { color: theme.colors.text, marginBottom: 12 }]}>Support</Text>
-        <TouchableOpacity style={styles.settingsItem}>
+        <TouchableOpacity 
+          style={styles.settingsItem}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Alert.alert(
+              'Help & FAQ',
+              'Common questions:\n\n• How do I earn $DANZ?\nDance with the app open to earn tokens!\n\n• What is a Dance Bond?\nConnect with other dancers to share the flow!\n\n• How do challenges work?\nComplete daily challenges for bonus rewards!'
+            );
+          }}
+        >
           <Ionicons name="help-circle-outline" size={20} color={designSystem.colors.text} />
           <Text style={[globalStyles.text, { color: theme.colors.text }]}>Help & FAQ</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.settingsItem}>
+        <TouchableOpacity 
+          style={styles.settingsItem}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+            Alert.alert(
+              'Privacy Policy',
+              'Your privacy is important to us. We collect minimal data to provide the best dance experience while keeping your information secure.',
+              [{ text: 'OK' }]
+            );
+          }}
+        >
           <Ionicons name="shield-outline" size={20} color={designSystem.colors.text} />
           <Text style={[globalStyles.text, { color: theme.colors.text }]}>Privacy Policy</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />

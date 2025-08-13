@@ -171,7 +171,7 @@ export const DanceScreen: React.FC = () => {
       
       <View style={styles.liveIndicator}>
         <View style={styles.liveDot} />
-        <Text style={styles.liveText}>DANCING</Text>
+        <Text style={styles.liveText}>🔥 DANCING</Text>
       </View>
       
       <TouchableOpacity 

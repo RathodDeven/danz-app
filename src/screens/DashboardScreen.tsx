@@ -21,11 +21,18 @@ const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 export const DashboardScreen = () => {
   const navigation = useNavigation<any>();
-  const { state } = useApp();
+  const { state, showToast } = useApp();
   const { theme } = useTheme();
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
-  const wallet = state.wallet || { balance: 0, todayEarnings: 0, streak: 0 };
+  
+  // Calculate actual stats from dance sessions
+  const todayMinutes = state.danceSession?.duration ? Math.floor(state.danceSession.duration / 60) : 0;
+  const todayCalories = state.danceSession?.caloriesBurned || 0;
+  const todaySongs = state.danceSession?.duration ? Math.floor(state.danceSession.duration / 30) : 0;
+  const todayEarnings = state.danceSession?.danzEarned || 0;
+  
+  const wallet = state.wallet || { balance: 0, todayEarnings: todayEarnings, streak: 0 };
 
   useEffect(() => {
     Animated.parallel([
@@ -80,6 +87,10 @@ export const DashboardScreen = () => {
   const handleDanceNow = () => {
     navigation.navigate('DanceScreen');
   };
+  
+  const handleChallenge = (challengeName: string, reward: number) => {
+    showToast(`Challenge "${challengeName}" started! Complete it to earn ${reward} $DANZ`, 'success');
+  };
 
   return (
     <LinearGradient
@@ -124,7 +135,7 @@ export const DashboardScreen = () => {
           >
             <View style={styles.walletHeader}>
               <Text style={styles.walletTitle}>$DANZ Balance</Text>
-              <TouchableOpacity>
+              <TouchableOpacity onPress={() => showToast('Wallet feature coming soon!', 'info')}>
                 <MaterialCommunityIcons name="wallet-outline" size={ms(20)} color="#B967FF" />
               </TouchableOpacity>
             </View>
@@ -134,7 +145,7 @@ export const DashboardScreen = () => {
             <View style={styles.walletStats}>
               <View style={styles.walletStat}>
                 <Text style={styles.walletStatLabel}>Today</Text>
-                <Text style={styles.walletStatValue}>+{wallet.todayEarnings}</Text>
+                <Text style={styles.walletStatValue}>+{todayEarnings}</Text>
               </View>
               <View style={styles.walletStatDivider} />
               <View style={styles.walletStat}>
@@ -186,7 +197,7 @@ export const DashboardScreen = () => {
                 <View style={styles.activityItem}>
                   <MaterialCommunityIcons name="fire" size={ms(24)} color="#FF6B6B" />
                   <View style={styles.activityInfo}>
-                    <Text style={styles.activityValue}>0</Text>
+                    <Text style={styles.activityValue}>{todayMinutes}</Text>
                     <Text style={styles.activityLabel}>Minutes</Text>
                   </View>
                 </View>
@@ -194,7 +205,7 @@ export const DashboardScreen = () => {
                 <View style={styles.activityItem}>
                   <MaterialCommunityIcons name="lightning-bolt" size={ms(24)} color="#FFD700" />
                   <View style={styles.activityInfo}>
-                    <Text style={styles.activityValue}>0</Text>
+                    <Text style={styles.activityValue}>{todayCalories}</Text>
                     <Text style={styles.activityLabel}>Calories</Text>
                   </View>
                 </View>
@@ -202,7 +213,7 @@ export const DashboardScreen = () => {
                 <View style={styles.activityItem}>
                   <MaterialCommunityIcons name="music" size={ms(24)} color="#B967FF" />
                   <View style={styles.activityInfo}>
-                    <Text style={styles.activityValue}>0</Text>
+                    <Text style={styles.activityValue}>{todaySongs}</Text>
                     <Text style={styles.activityLabel}>Songs</Text>
                   </View>
                 </View>
@@ -222,7 +233,11 @@ export const DashboardScreen = () => {
             </View>
 
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.challengesScroll}>
-              <View style={styles.challengeCard}>
+              <TouchableOpacity 
+                style={styles.challengeCard}
+                onPress={() => handleChallenge('Morning Mover', 25)}
+                activeOpacity={0.8}
+              >
                 <LinearGradient
                   colors={['rgba(5, 255, 161, 0.1)', 'rgba(1, 255, 247, 0.1)']}
                   style={styles.challengeGradient}
@@ -234,9 +249,13 @@ export const DashboardScreen = () => {
                     <Text style={styles.challengeRewardText}>+25 $DANZ</Text>
                   </View>
                 </LinearGradient>
-              </View>
+              </TouchableOpacity>
 
-              <View style={styles.challengeCard}>
+              <TouchableOpacity 
+                style={styles.challengeCard}
+                onPress={() => handleChallenge('Beat Master', 50)}
+                activeOpacity={0.8}
+              >
                 <LinearGradient
                   colors={['rgba(255, 107, 107, 0.1)', 'rgba(255, 20, 147, 0.1)']}
                   style={styles.challengeGradient}
@@ -248,7 +267,7 @@ export const DashboardScreen = () => {
                     <Text style={styles.challengeRewardText}>+50 $DANZ</Text>
                   </View>
                 </LinearGradient>
-              </View>
+              </TouchableOpacity>
             </ScrollView>
           </View>
         </AnimatedCard>
