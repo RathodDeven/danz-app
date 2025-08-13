@@ -138,6 +138,9 @@ export interface AppState {
   
   // Movement
   currentSession: MovementSession | null;
+  
+  // UI State
+  showDanzNowPopup: boolean;
   sessionHistory: MovementSession[];
   totalActiveMinutes: number;
   
@@ -166,6 +169,7 @@ const initialState: AppState = {
   user: null,
   isAuthenticated: false,
   hasCompletedOnboarding: false,
+  showDanzNowPopup: false,
   wallet: {
     balance: 0,
     todayEarnings: 0,
@@ -194,6 +198,7 @@ type AppAction =
   | { type: 'SET_USER'; payload: User | null }
   | { type: 'SET_AUTHENTICATED'; payload: boolean }
   | { type: 'SET_ONBOARDING_COMPLETE'; payload: boolean }
+  | { type: 'SET_DANZ_NOW_POPUP'; payload: boolean }
   | { type: 'UPDATE_WALLET'; payload: Partial<WalletData> }
   | { type: 'ADD_EARNINGS'; payload: number }
   | { type: 'START_SESSION'; payload: MovementSession }
@@ -233,6 +238,9 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
     
     case 'SET_ONBOARDING_COMPLETE':
       return { ...state, hasCompletedOnboarding: action.payload };
+    
+    case 'SET_DANZ_NOW_POPUP':
+      return { ...state, showDanzNowPopup: action.payload };
     
     case 'UPDATE_WALLET':
       return { 
@@ -416,6 +424,7 @@ interface AppContextType {
   addFeedPost: (post: Omit<FeedPost, 'id' | 'timestamp'>) => void;
   createDanceBond: (partnerId: string, partnerName: string) => void;
   setUserLocation: (location: { latitude: number; longitude: number } | null) => void;
+  closeDanzNowPopup: () => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -466,6 +475,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const user = JSON.parse(userStr);
         dispatch({ type: 'SET_USER', payload: user });
         dispatch({ type: 'SET_AUTHENTICATED', payload: true });
+        // Show DANZ NOW popup for returning users
+        dispatch({ type: 'SET_DANZ_NOW_POPUP', payload: true });
       }
       
       // Load wallet
@@ -682,6 +693,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       dispatch({ type: 'SET_USER', payload: mockUser });
       dispatch({ type: 'SET_AUTHENTICATED', payload: true });
       
+      // Show DANZ NOW popup for returning users
+      dispatch({ type: 'SET_DANZ_NOW_POPUP', payload: true });
+      
       // Initialize wallet for new user
       dispatch({ type: 'UPDATE_WALLET', payload: {
         balance: 100, // Welcome bonus
@@ -888,6 +902,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     dispatch({ type: 'SET_USER_LOCATION', payload: location });
   };
 
+  const closeDanzNowPopup = () => {
+    dispatch({ type: 'SET_DANZ_NOW_POPUP', payload: false });
+  };
+
   const value: AppContextType = {
     state,
     dispatch,
@@ -907,6 +925,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     addFeedPost,
     createDanceBond,
     setUserLocation,
+    closeDanzNowPopup,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;

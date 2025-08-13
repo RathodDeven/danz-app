@@ -1,0 +1,221 @@
+import React from 'react';
+import {
+  View,
+  TouchableOpacity,
+  StyleSheet,
+  Image,
+  Dimensions,
+  Platform,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { BlurView } from 'expo-blur';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useTheme } from '../contexts/ThemeContext';
+
+const { width: screenWidth } = Dimensions.get('window');
+
+interface CustomTabBarProps {
+  state: any;
+  descriptors: any;
+  navigation: any;
+  onDanzPress: () => void;
+}
+
+export const CustomTabBar: React.FC<CustomTabBarProps> = ({
+  state,
+  descriptors,
+  navigation,
+  onDanzPress,
+}) => {
+  const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
+
+  const getIconName = (routeName: string, focused: boolean) => {
+    switch (routeName) {
+      case 'Home':
+        return focused ? 'home' : 'home-outline';
+      case 'Discover':
+        return focused ? 'compass' : 'compass-outline';
+      case 'Feed':
+        return focused ? 'view-grid' : 'view-grid-outline';
+      case 'Profile':
+        return focused ? 'person' : 'person-outline';
+      default:
+        return 'circle';
+    }
+  };
+
+  // Calculate proper spacing for icons around the center DANZ button
+  const renderTabIcon = (route: any, index: number) => {
+    const { options } = descriptors[route.key];
+    const isFocused = state.index === index;
+    const iconName = getIconName(route.name, isFocused);
+    const color = isFocused ? theme.colors.primary : theme.colors.textSecondary;
+
+    const onPress = () => {
+      const event = navigation.emit({
+        type: 'tabPress',
+        target: route.key,
+        canPreventDefault: true,
+      });
+
+      if (!isFocused && !event.defaultPrevented) {
+        navigation.navigate(route.name);
+      }
+    };
+
+    return (
+      <TouchableOpacity
+        key={index}
+        onPress={onPress}
+        style={styles.tab}
+      >
+        {route.name === 'Feed' ? (
+          <MaterialCommunityIcons name={iconName as any} size={24} color={color} />
+        ) : (
+          <Ionicons name={iconName as any} size={24} color={color} />
+        )}
+      </TouchableOpacity>
+    );
+  };
+
+  return (
+    <View style={[styles.container, { paddingBottom: insets.bottom }]}>
+      <BlurView intensity={80} style={styles.blurContainer}>
+        <View style={styles.tabBar}>
+          {/* Left side tabs */}
+          <View style={styles.leftTabs}>
+            {state.routes.slice(0, 2).map((route: any, index: number) => 
+              renderTabIcon(route, index)
+            )}
+          </View>
+
+          {/* Center space for DANZ button */}
+          <View style={styles.centerSpace} />
+
+          {/* Right side tabs */}
+          <View style={styles.rightTabs}>
+            {state.routes.slice(2).map((route: any, index: number) => 
+              renderTabIcon(route, index + 2)
+            )}
+          </View>
+        </View>
+      </BlurView>
+
+      {/* Raised DANZ NOW Button */}
+      <TouchableOpacity
+        style={styles.danzButtonContainer}
+        onPress={onDanzPress}
+        activeOpacity={0.9}
+      >
+        <LinearGradient
+          colors={['#FF6B6B', '#FF1493', '#B967FF']}
+          style={styles.danzButtonGradient}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        >
+          <View style={styles.danzButtonInner}>
+            <Image
+              source={require('../../assets/DANZ ICON WHITE.png')}
+              style={styles.danzIcon}
+              resizeMode="contain"
+            />
+          </View>
+        </LinearGradient>
+        
+        {/* Glow effect */}
+        <LinearGradient
+          colors={['rgba(255, 20, 147, 0.3)', 'rgba(185, 103, 255, 0.3)', 'transparent']}
+          style={styles.glowEffect}
+          start={{ x: 0.5, y: 0 }}
+          end={{ x: 0.5, y: 1 }}
+        />
+      </TouchableOpacity>
+    </View>
+  );
+};
+
+const styles = StyleSheet.create({
+  container: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+  },
+  blurContainer: {
+    flexDirection: 'row',
+    backgroundColor: 'rgba(10, 10, 15, 0.85)',
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  tabBar: {
+    flex: 1,
+    flexDirection: 'row',
+    height: Platform.OS === 'ios' ? 60 : 56,
+    alignItems: 'center',
+    paddingHorizontal: 10,
+  },
+  leftTabs: {
+    flexDirection: 'row',
+    flex: 1,
+    justifyContent: 'space-around',
+    alignItems: 'center',
+  },
+  rightTabs: {
+    flexDirection: 'row',
+    flex: 1,
+    justifyContent: 'space-around',
+    alignItems: 'center',
+  },
+  centerSpace: {
+    width: 90, // Space for the DANZ button
+  },
+  tab: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    height: '100%',
+    paddingHorizontal: 10,
+  },
+  danzButtonContainer: {
+    position: 'absolute',
+    top: -25,
+    left: screenWidth / 2 - 35,
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    elevation: 10,
+    shadowColor: '#FF1493',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.4,
+    shadowRadius: 15,
+    zIndex: 10,
+  },
+  danzButtonGradient: {
+    width: 70,
+    height: 70,
+    borderRadius: 35,
+    padding: 3,
+  },
+  danzButtonInner: {
+    flex: 1,
+    backgroundColor: 'rgba(10, 10, 15, 0.9)',
+    borderRadius: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  danzIcon: {
+    width: 32,
+    height: 32,
+  },
+  glowEffect: {
+    position: 'absolute',
+    top: 10,
+    left: -10,
+    right: -10,
+    bottom: -20,
+    borderRadius: 40,
+    zIndex: -1,
+  },
+});

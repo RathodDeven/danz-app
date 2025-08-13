@@ -44,13 +44,22 @@ class MotionService {
   private onBeatMatch?: (confidence: number) => void;
   private isRecording: boolean = false;
 
-  // Anti-cheat thresholds
-  private readonly MIN_VARIANCE = 0.1; // Too consistent = likely fake
-  private readonly MAX_VARIANCE = 3.0; // Too random = likely shaking
-  private readonly MIN_PERIODICITY = 0.3; // Minimum rhythm consistency
+  // Motion tracking settings
   private readonly MAX_CONTINUOUS_MOTION = 600000; // 10 minutes max continuous
 
+  private initialized = false;
+  private sensorStatus = {
+    accelerometer: false,
+    gyroscope: false,
+    deviceMotion: false,
+  };
+
   async initialize() {
+    // Only initialize once
+    if (this.initialized) {
+      return this.sensorStatus;
+    }
+    
     // Check sensor availability
     const [accelAvailable, gyroAvailable, motionAvailable] = await Promise.all([
       Accelerometer.isAvailableAsync(),
@@ -58,28 +67,36 @@ class MotionService {
       DeviceMotion.isAvailableAsync(),
     ]);
 
-    console.log('Motion sensors available:', {
-      accelerometer: accelAvailable,
-      gyroscope: gyroAvailable,
-      deviceMotion: motionAvailable,
-    });
-
-    // Set update intervals
-    Accelerometer.setUpdateInterval(this.updateInterval);
-    Gyroscope.setUpdateInterval(this.updateInterval);
-    DeviceMotion.setUpdateInterval(this.updateInterval);
-
-    return {
+    this.sensorStatus = {
       accelerometer: accelAvailable,
       gyroscope: gyroAvailable,
       deviceMotion: motionAvailable,
     };
+
+    console.log('Motion sensors available:', this.sensorStatus);
+
+    // Set update intervals
+    if (accelAvailable) {
+      Accelerometer.setUpdateInterval(this.updateInterval);
+    }
+    if (gyroAvailable) {
+      Gyroscope.setUpdateInterval(this.updateInterval);
+    }
+    if (motionAvailable) {
+      DeviceMotion.setUpdateInterval(this.updateInterval);
+    }
+
+    this.initialized = true;
+    return this.sensorStatus;
   }
 
   startMotionTracking(
     onUpdate: (data: MotionData) => void,
     onBeat?: (confidence: number) => void
   ) {
+    // Stop any existing tracking first to prevent multiple subscriptions
+    this.stopMotionTracking();
+    
     this.onMotionUpdate = onUpdate;
     this.onBeatMatch = onBeat;
     this.isRecording = true;
@@ -88,11 +105,19 @@ class MotionService {
     let lastAccel: AccelerometerMeasurement | null = null;
     let lastGyro: GyroscopeMeasurement | null = null;
     let lastMotion: DeviceMotionMeasurement | null = null;
+    
+    // Use a throttle to prevent too frequent updates
+    let lastProcessTime = 0;
+    const minProcessInterval = 100; // Minimum 100ms between updates
 
     // Start accelerometer
     this.subscriptions.accelerometer = Accelerometer.addListener((data) => {
       lastAccel = data;
-      this.processMotionData(lastAccel, lastGyro, lastMotion);
+      const now = Date.now();
+      if (now - lastProcessTime >= minProcessInterval) {
+        lastProcessTime = now;
+        this.processMotionData(lastAccel, lastGyro, lastMotion);
+      }
     });
 
     // Start gyroscope (optional, might not be available on all devices)
@@ -142,9 +167,6 @@ class MotionService {
     // Calculate intensity from accelerometer
     const intensity = this.calculateIntensity(accel);
     
-    // Validate motion pattern (anti-cheat)
-    const isValid = this.validateMotionPattern(intensity, now);
-
     // Detect beat/rhythm
     const bpm = this.detectBPM(intensity, now);
 
@@ -155,7 +177,7 @@ class MotionService {
       deviceMotion: motion || undefined,
       intensity,
       bpm,
-      isValidMotion: isValid,
+      isValidMotion: true, // Always valid now - no anti-cheat
     };
 
     // Store in history (keep last 10 seconds)
@@ -188,33 +210,7 @@ class MotionService {
     return Math.min(adjusted * 2, 1); // Scale to 0-1, cap at 1
   }
 
-  private validateMotionPattern(intensity: number, timestamp: number): boolean {
-    if (this.motionHistory.length < 10) return true; // Not enough data yet
-
-    // Calculate pattern metrics
-    const pattern = this.analyzeMotionPattern();
-
-    // Check for phone shaking (high variance, no periodicity)
-    if (pattern.variance > this.MAX_VARIANCE && pattern.periodicity < this.MIN_PERIODICITY) {
-      console.log('Detected phone shaking pattern');
-      return false;
-    }
-
-    // Check for too consistent motion (likely fake)
-    if (pattern.variance < this.MIN_VARIANCE) {
-      console.log('Motion too consistent, possible fake');
-      return false;
-    }
-
-    // Check for continuous motion without breaks
-    const sessionDuration = timestamp - this.motionHistory[0].timestamp;
-    if (sessionDuration > this.MAX_CONTINUOUS_MOTION && pattern.avgIntensity > 0.5) {
-      console.log('Continuous high-intensity motion for too long');
-      return false;
-    }
-
-    return true;
-  }
+  // Removed anti-cheat validation - no longer needed
 
   private analyzeMotionPattern(): MotionPattern {
     const intensities = this.motionHistory.map(m => m.intensity);
@@ -307,15 +303,12 @@ class MotionService {
     if (this.motionHistory.length === 0) return null;
 
     const pattern = this.analyzeMotionPattern();
-    const validMotions = this.motionHistory.filter(m => m.isValidMotion);
-    const validityRate = validMotions.length / this.motionHistory.length;
 
     return {
       sessionDuration: Date.now() - this.motionHistory[0].timestamp,
       avgIntensity: pattern.avgIntensity,
       peakCount: pattern.peakCount,
       consistency: pattern.consistency,
-      validityRate,
       estimatedCalories: this.estimateCalories(pattern.avgIntensity),
     };
   }
@@ -339,6 +332,9 @@ class MotionService {
     // Clear data
     this.motionHistory = [];
     this.beatTimings = [];
+    
+    // Don't reset initialized flag - sensors remain available
+    // this.initialized = false;
   }
 }
 

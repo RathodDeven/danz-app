@@ -11,6 +11,7 @@ import {
   Alert,
   ActivityIndicator,
   Dimensions,
+  Image,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
@@ -100,12 +101,11 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
         <View style={styles.content}>
           {/* Logo */}
           <View style={styles.logoContainer}>
-            <LinearGradient
-              colors={designSystem.colors.gradients.primary}
-              style={styles.logoBg}
-            >
-              <Text style={styles.logoText}>$DANZ</Text>
-            </LinearGradient>
+            <Image 
+              source={require('../../assets/DANZ LOGO.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
             <Text style={styles.tagline}>Move. Connect. Earn.</Text>
           </View>
 
@@ -307,19 +307,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: verticalScale(20),
   },
-  logoBg: {
-    width: scale(80),
-    height: scale(80),
-    borderRadius: scale(40),
-    alignItems: 'center',
-    justifyContent: 'center',
+  logoImage: {
+    width: scale(100),
+    height: scale(100),
     marginBottom: verticalScale(10),
-  },
-  logoText: {
-    fontSize: moderateScale(20),
-    color: designSystem.colors.text,
-    fontWeight: 'bold',
-    letterSpacing: 2,
   },
   tagline: {
     fontSize: moderateScale(14),

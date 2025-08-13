@@ -129,13 +129,13 @@ export const ThemePreviewOverlay: React.FC = () => {
               { backgroundColor: theme.colors.surface + 'F0' }
             ]}
           >
-            <View style={styles.header}>
+            <View style={styles.leftSection}>
               <Text style={[styles.title, { color: theme.colors.text }]}>
                 Try Themes
               </Text>
             </View>
 
-            <View style={styles.controls}>
+            <View style={styles.centerSection}>
               <TouchableOpacity
                 style={[styles.arrowButton, { backgroundColor: theme.colors.card }]}
                 onPress={handlePreviousTheme}
@@ -194,7 +194,7 @@ export const ThemePreviewOverlay: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            <View style={styles.actionButtons}>
+            <View style={styles.rightSection}>
               <TouchableOpacity
                 style={[styles.useThemeButton, { backgroundColor: theme.colors.primary + '20' }]}
                 onPress={handleUseTheme}
@@ -236,6 +236,7 @@ const styles = StyleSheet.create({
   content: {
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 12,
     marginHorizontal: 12,
@@ -250,19 +251,26 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 10,
   },
-  header: {
-    marginRight: 16,
+  leftSection: {
+    minWidth: 80,
   },
   title: {
     fontSize: 16,
     fontWeight: '600',
   },
-  controls: {
+  centerSection: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 12,
+    paddingHorizontal: 8,
+  },
+  rightSection: {
+    flexDirection: 'row',
+    gap: 8,
+    minWidth: 80,
+    justifyContent: 'flex-end',
   },
   arrowButton: {
     width: 36,
@@ -273,7 +281,7 @@ const styles = StyleSheet.create({
   },
   themeInfo: {
     alignItems: 'center',
-    minWidth: 140,
+    minWidth: 120,
   },
   themePreview: {
     width: 80,
@@ -306,11 +314,6 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: '600',
     marginTop: 2,
-  },
-  actionButtons: {
-    flexDirection: 'row',
-    gap: 8,
-    marginLeft: 12,
   },
   useThemeButton: {
     width: 36,

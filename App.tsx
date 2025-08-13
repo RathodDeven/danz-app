@@ -1,11 +1,12 @@
 import React from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { View, Text, StyleSheet, ActivityIndicator, Image, Dimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import { VideoView, useVideoPlayer } from 'expo-video';
 
 // Context Providers
 import { AppProvider, useApp } from './src/contexts/AppContext';
@@ -16,8 +17,7 @@ import { AccessibilityProvider, useAccessibility } from './src/contexts/Accessib
 import { AuthScreen } from './src/screens/AuthScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
-import { ExploreScreen } from './src/screens/ExploreScreen';
-import { MapScreen } from './src/screens/MapScreen';
+import { DiscoverScreen } from './src/screens/DiscoverScreen';
 import { FeedScreen } from './src/screens/FeedScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { CreateEventScreen } from './src/screens/CreateEventScreen';
@@ -27,8 +27,10 @@ import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen
 import { CryptoPaymentScreen } from './src/screens/CryptoPaymentScreen';
 import { AccessibilitySettingsScreen } from './src/screens/AccessibilitySettingsScreen';
 import { DanceScreen } from './src/screens/DanceScreen';
-import { DanceSessionScreen } from './src/screens/DanceSessionScreen';
 import { ThemePreviewOverlay } from './src/components/ThemePreviewOverlay';
+import { DanzNowPopup } from './src/components/DanzNowPopup';
+import { CustomTabBar } from './src/components/CustomTabBar';
+import { DanceStartModal } from './src/components/DanceStartModal';
 import { designSystem } from './src/styles/designSystem';
 
 const Tab = createBottomTabNavigator();
@@ -39,90 +41,78 @@ function MainTabs() {
   const { theme } = useTheme();
   const { fontSizes } = useAccessibility();
   const userRole = state.user?.role;
+  const [showDanceModal, setShowDanceModal] = React.useState(false);
 
   return (
-    <Tab.Navigator
-      screenOptions={{
-        headerShown: false,
-        tabBarStyle: {
-          backgroundColor: theme.colors.surface,
-          borderTopColor: theme.colors.border,
-          height: designSystem.layout.tabBarHeight,
-          paddingBottom: designSystem.layout.isProMax ? 15 : 20,
-          paddingTop: designSystem.layout.isProMax ? 8 : 10,
-        },
-        tabBarActiveTintColor: theme.colors.primary,
-        tabBarInactiveTintColor: theme.colors.textSecondary,
-        tabBarLabelStyle: {
-          fontSize: fontSizes.caption,
-        },
-        tabBarIconStyle: {
-          marginTop: designSystem.layout.isProMax ? 2 : 4,
-        },
-      }}
-    >
-      <Tab.Screen
-        name="Home"
-        component={DashboardScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="home" size={size} color={color} />
-          ),
+    <>
+      <Tab.Navigator
+        screenOptions={{
+          headerShown: false,
         }}
-      />
-      <Tab.Screen
-        name="Explore"
-        component={ExploreScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="search" size={size} color={color} />
-          ),
-          tabBarLabel: 'Explore',
-        }}
-      />
-      <Tab.Screen
-        name="Map"
-        component={MapScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="location" size={size} color={color} />
-          ),
-          tabBarLabel: 'Map',
-        }}
-      />
-      <Tab.Screen
-        name="Feed"
-        component={FeedScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="heart" size={size} color={color} />
-          ),
-          tabBarLabel: 'Feed',
-        }}
-      />
-      <Tab.Screen
-        name="Profile"
-        component={ProfileScreen}
-        options={{
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person" size={size} color={color} />
-          ),
-          tabBarLabel: 'My DANZ',
-        }}
-      />
-      {userRole === 'facilitator' && (
+        tabBar={(props) => (
+          <CustomTabBar 
+            {...props} 
+            onDanzPress={() => setShowDanceModal(true)}
+          />
+        )}
+      >
         <Tab.Screen
-          name="Create"
-          component={CreateEventScreen}
+          name="Home"
+          component={DashboardScreen}
           options={{
             tabBarIcon: ({ color, size }) => (
-              <Ionicons name="add-circle" size={size} color={color} />
+              <Ionicons name="home" size={size} color={color} />
             ),
-            tabBarLabel: 'Create',
           }}
         />
-      )}
-    </Tab.Navigator>
+        <Tab.Screen
+          name="Discover"
+          component={DiscoverScreen}
+          options={{
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="compass" size={size} color={color} />
+            ),
+            tabBarLabel: 'Discover',
+          }}
+        />
+        <Tab.Screen
+          name="Feed"
+          component={FeedScreen}
+          options={{
+            tabBarIcon: ({ color, size }) => (
+              <MaterialCommunityIcons name="view-grid" size={size} color={color} />
+            ),
+            tabBarLabel: 'Feed',
+          }}
+        />
+        <Tab.Screen
+          name="Profile"
+          component={ProfileScreen}
+          options={{
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="person" size={size} color={color} />
+            ),
+            tabBarLabel: 'My DANZ',
+          }}
+        />
+        {userRole === 'facilitator' && (
+          <Tab.Screen
+            name="Create"
+            component={CreateEventScreen}
+            options={{
+              tabBarIcon: ({ color, size }) => (
+                <Ionicons name="add-circle" size={size} color={color} />
+              ),
+              tabBarLabel: 'Create',
+            }}
+          />
+        )}
+      </Tab.Navigator>
+      <DanceStartModal 
+        visible={showDanceModal} 
+        onClose={() => setShowDanceModal(false)}
+      />
+    </>
   );
 }
 
@@ -177,7 +167,7 @@ function MainApp() {
       />
       <Stack.Screen 
         name="DanceScreen" 
-        component={DanceSessionScreen}
+        component={DanceScreen}
         options={{
           presentation: 'fullScreenModal',
           gestureEnabled: false,
@@ -189,9 +179,16 @@ function MainApp() {
 }
 
 function AppContent() {
-  const { state } = useApp();
+  const { state, closeDanzNowPopup } = useApp();
   const { theme } = useTheme();
   const [showSplash, setShowSplash] = React.useState(true);
+  
+  // Initialize video player for splash screen
+  const videoPlayer = useVideoPlayer(require('./assets/DancingDanz.mp4'), (player) => {
+    player.loop = true;
+    player.muted = true;
+    player.play();
+  });
 
   React.useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), 2500);
@@ -201,17 +198,26 @@ function AppContent() {
   // Show splash screen
   if (showSplash) {
     return (
-      <LinearGradient colors={[theme.colors.background, theme.colors.surface]} style={styles.container}>
-        <StatusBar style="light" />
+      <View style={styles.splashContainer}>
+        <VideoView
+          player={videoPlayer}
+          style={StyleSheet.absoluteFill}
+          contentFit="cover"
+        />
+        <LinearGradient 
+          colors={['rgba(26, 0, 51, 0.7)', 'rgba(45, 27, 105, 0.8)', 'rgba(10, 0, 51, 0.9)']} 
+          style={StyleSheet.absoluteFill}
+        />
         <View style={styles.loading}>
-          <View style={[styles.logo, { borderColor: theme.colors.primary, backgroundColor: theme.colors.primary + '20' }]}>
-            <Text style={[styles.dollar, { color: theme.colors.primary }]}>$</Text>
-            <Text style={[styles.danz, { color: theme.colors.text }]}>DANZ</Text>
-          </View>
-          <Text style={[styles.tagline, { color: theme.colors.textSecondary }]}>Move. Connect. Earn.</Text>
+          <Image 
+            source={require('./assets/DANZ LOGO.png')} 
+            style={styles.splashLogo}
+            resizeMode="contain"
+          />
+          <Text style={[styles.tagline, { color: '#ffffff' }]}>Move. Connect. Earn.</Text>
           <View style={[styles.pulseDot, { backgroundColor: theme.colors.primary }]} />
         </View>
-      </LinearGradient>
+      </View>
     );
   }
 
@@ -240,9 +246,15 @@ function AppContent() {
         <MainApp />
       )}
       <ThemePreviewOverlay />
+      <DanzNowPopup 
+        visible={state.showDanzNowPopup} 
+        onClose={closeDanzNowPopup}
+      />
     </NavigationContainer>
   );
 }
+
+const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 export default function App() {
   return (
@@ -260,35 +272,20 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  splashContainer: {
+    flex: 1,
+    backgroundColor: '#0A0A0F',
+  },
   loading: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+    zIndex: 1,
   },
-  logo: {
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    justifyContent: 'center',
-    alignItems: 'center',
-    borderWidth: 3,
+  splashLogo: {
+    width: Math.min(screenWidth * 0.6, 250),
+    height: Math.min(screenWidth * 0.6, 250),
     marginBottom: 32,
-    shadowOffset: {
-      width: 0,
-      height: 0,
-    },
-    shadowOpacity: 0.5,
-    shadowRadius: 20,
-    elevation: 20,
-  },
-  dollar: {
-    fontSize: 32,
-    fontWeight: 'bold',
-  },
-  danz: {
-    fontSize: 36,
-    fontWeight: 'bold',
-    letterSpacing: 3,
   },
   tagline: {
     fontSize: 22,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   Text,
@@ -8,459 +8,346 @@ import {
   SafeAreaView,
   StatusBar,
   Animated,
-  Alert,
-  ScrollView,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import { Accelerometer } from 'expo-sensors';
-import { useNavigation } from '@react-navigation/native';
+import Svg, { Circle, Defs, LinearGradient as SvgGradient, Stop } from 'react-native-svg';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
-import { useGlobalStyles } from '../hooks/useGlobalStyles';
-import { designSystem } from '../styles/designSystem';
+import { useNavigation } from '@react-navigation/native';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-interface WavePoint {
-  x: number;
-  y: number;
-  timestamp: number;
-}
+// Ring dimensions for dance timer
+const RING_SIZE = screenWidth * 0.75;
+const STROKE_WIDTH = 20;
+const RADIUS = (RING_SIZE - STROKE_WIDTH) / 2;
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
 export const DanceScreen: React.FC = () => {
-  const navigation = useNavigation();
-  const { state, updateDanceSession, endDancing } = useApp();
+  const { state, stopDancing, updateDanceSession } = useApp();
   const { theme } = useTheme();
-  const { styles: globalStyles } = useGlobalStyles();
+  const navigation = useNavigation();
   
-  // Dance session state
-  const [isActive, setIsActive] = useState(false);
-  const [isPaused, setIsPaused] = useState(false);
-  const [sessionTime, setSessionTime] = useState(0);
-  const [movementIntensity, setMovementIntensity] = useState(0);
-  const [totalMovement, setTotalMovement] = useState(0);
-  const [earnedDANZ, setEarnedDANZ] = useState(0);
-  const [caloriesBurned, setCaloriesBurned] = useState(0);
+  const [seconds, setSeconds] = useState(0);
   const [bpm, setBpm] = useState(0);
+  const [isActive, setIsActive] = useState(true);
+  const [danzEarned, setDanzEarned] = useState(0);
   
-  // Wavelength visualization
-  const [wavePoints, setWavePoints] = useState<WavePoint[]>([]);
-  const animatedValue = useRef(new Animated.Value(0)).current;
+  // Animation values
   const pulseAnim = useRef(new Animated.Value(1)).current;
+  const glowAnim = useRef(new Animated.Value(0)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const beatAnim = useRef(new Animated.Value(1)).current;
   
-  // Accelerometer subscription
-  const [subscription, setSubscription] = useState<any>(null);
-  const [accelerometerData, setAccelerometerData] = useState({ x: 0, y: 0, z: 0 });
+  // Calculate progress (3 minute sessions)
+  const sessionGoal = 180; // 3 minutes in seconds
+  const progress = Math.min((seconds / sessionGoal) * 100, 100);
+  const strokeDashoffset = CIRCUMFERENCE * (1 - progress / 100);
   
-  // Timers
-  const sessionTimer = useRef<NodeJS.Timeout | null>(null);
-  const movementHistory = useRef<number[]>([]);
-
   useEffect(() => {
-    // Start the session when screen loads
-    startDanceSession();
-    
-    return () => {
-      // Cleanup on unmount
-      if (subscription) {
-        subscription.remove();
-      }
-      if (sessionTimer.current) {
-        clearInterval(sessionTimer.current);
-      }
-    };
-  }, []);
+    // Fade in
+    Animated.timing(fadeAnim, {
+      toValue: 1,
+      duration: 800,
+      useNativeDriver: true,
+    }).start();
 
-  const startDanceSession = async () => {
-    // Request accelerometer permissions and start tracking
-    try {
-      await Accelerometer.isAvailableAsync();
-      Accelerometer.setUpdateInterval(100); // Update every 100ms
-      
-      const sub = Accelerometer.addListener(accelerometerData => {
-        setAccelerometerData(accelerometerData);
-        processMovement(accelerometerData);
-      });
-      
-      setSubscription(sub);
-      setIsActive(true);
-      
-      // Start session timer
-      sessionTimer.current = setInterval(() => {
-        setSessionTime(prev => prev + 1);
-      }, 1000);
-      
-      // Start pulse animation
-      startPulseAnimation();
-      
-      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    } catch (error) {
-      Alert.alert('Error', 'Unable to access motion sensors. Please check your permissions.');
-    }
-  };
-
-  const processMovement = (data: { x: number; y: number; z: number }) => {
-    // Calculate movement intensity from accelerometer data
-    const magnitude = Math.sqrt(data.x ** 2 + data.y ** 2 + data.z ** 2);
-    const normalizedMagnitude = Math.min(magnitude / 2, 1); // Normalize to 0-1
-    
-    setMovementIntensity(normalizedMagnitude);
-    
-    // Update total movement (cumulative)
-    setTotalMovement(prev => prev + normalizedMagnitude * 0.1);
-    
-    // Calculate earned DANZ based on movement
-    const danzRate = normalizedMagnitude * 0.5; // Earn up to 0.5 DANZ per update
-    setEarnedDANZ(prev => prev + danzRate);
-    
-    // Calculate calories (rough estimate)
-    const calorieRate = normalizedMagnitude * 0.02;
-    setCaloriesBurned(prev => prev + calorieRate);
-    
-    // Estimate BPM from movement pattern
-    movementHistory.current.push(normalizedMagnitude);
-    if (movementHistory.current.length > 30) {
-      movementHistory.current.shift();
-      calculateBPM();
-    }
-    
-    // Add wave point for visualization
-    const now = Date.now();
-    const newPoint: WavePoint = {
-      x: (now % 5000) / 5000 * screenWidth,
-      y: screenHeight * 0.5 + (data.y * 100),
-      timestamp: now,
-    };
-    
-    setWavePoints(prev => {
-      const updated = [...prev, newPoint];
-      // Keep only last 50 points
-      if (updated.length > 50) {
-        updated.shift();
-      }
-      return updated;
-    });
-  };
-
-  const calculateBPM = () => {
-    // Simple BPM estimation from movement peaks
-    const peaks = movementHistory.current.filter(m => m > 0.6).length;
-    const estimatedBPM = Math.round(peaks * 4); // Peaks in 30 frames * 4 for per minute
-    setBpm(Math.min(estimatedBPM, 180)); // Cap at 180 BPM
-  };
-
-  const startPulseAnimation = () => {
+    // Pulse animation
     Animated.loop(
       Animated.sequence([
         Animated.timing(pulseAnim, {
-          toValue: 1.2,
-          duration: 500,
+          toValue: 1.05,
+          duration: 1500,
           useNativeDriver: true,
         }),
         Animated.timing(pulseAnim, {
           toValue: 1,
-          duration: 500,
+          duration: 1500,
           useNativeDriver: true,
         }),
       ])
     ).start();
+
+    // Glow animation
+    Animated.loop(
+      Animated.sequence([
+        Animated.timing(glowAnim, {
+          toValue: 1,
+          duration: 2000,
+          useNativeDriver: true,
+        }),
+        Animated.timing(glowAnim, {
+          toValue: 0.3,
+          duration: 2000,
+          useNativeDriver: true,
+        }),
+      ])
+    ).start();
+  }, []);
+
+  // Timer effect
+  useEffect(() => {
+    let interval: NodeJS.Timeout | null = null;
+    
+    if (isActive) {
+      interval = setInterval(() => {
+        setSeconds(s => s + 1);
+        
+        // Simulate BPM changes
+        if (Math.random() > 0.7) {
+          setBpm(Math.floor(Math.random() * 40) + 100);
+          
+          // Beat animation
+          Animated.sequence([
+            Animated.timing(beatAnim, {
+              toValue: 1.2,
+              duration: 100,
+              useNativeDriver: true,
+            }),
+            Animated.timing(beatAnim, {
+              toValue: 1,
+              duration: 100,
+              useNativeDriver: true,
+            }),
+          ]).start();
+        }
+        
+        // Calculate earnings (0.5 DANZ per second for demo)
+        setDanzEarned(prev => prev + 0.5);
+      }, 1000);
+    } else if (!isActive && seconds !== 0) {
+      if (interval) clearInterval(interval);
+    }
+    
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isActive, seconds]);
+
+  const formatTime = (totalSeconds: number) => {
+    const mins = Math.floor(totalSeconds / 60);
+    const secs = totalSeconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
   const handlePauseResume = () => {
-    if (isPaused) {
-      // Resume
-      setIsPaused(false);
-      sessionTimer.current = setInterval(() => {
-        setSessionTime(prev => prev + 1);
-      }, 1000);
-      
-      if (subscription) {
-        subscription.remove();
-      }
-      
-      const sub = Accelerometer.addListener(accelerometerData => {
-        setAccelerometerData(accelerometerData);
-        processMovement(accelerometerData);
-      });
-      
-      setSubscription(sub);
-    } else {
-      // Pause
-      setIsPaused(true);
-      if (sessionTimer.current) {
-        clearInterval(sessionTimer.current);
-      }
-      if (subscription) {
-        subscription.remove();
-      }
-    }
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    setIsActive(!isActive);
+  };
+
+  const handleStop = () => {
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  };
-
-  const handleEndSession = () => {
-    Alert.alert(
-      'End Dance Session?',
-      `You've earned ${earnedDANZ.toFixed(2)} $DANZ!`,
-      [
-        { text: 'Keep Dancing', style: 'cancel' },
-        {
-          text: 'End Session',
-          style: 'destructive',
-          onPress: () => {
-            // Clean up and navigate back
-            if (subscription) {
-              subscription.remove();
-            }
-            if (sessionTimer.current) {
-              clearInterval(sessionTimer.current);
-            }
-            
-            // Update app state with session results
-            endDancing();
-            
-            navigation.goBack();
-          },
-        },
-      ]
-    );
-  };
-
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-  };
-
-  const renderWaveform = () => {
-    if (wavePoints.length < 2) return null;
+    // Update session data
+    updateDanceSession({
+      duration: seconds,
+      danzEarned: Math.floor(danzEarned),
+      movementScore: Math.floor(Math.random() * 30) + 70,
+      caloriesBurned: Math.floor(seconds * 0.15),
+    });
     
-    const pathData = wavePoints.reduce((path, point, index) => {
-      if (index === 0) {
-        return `M ${point.x} ${point.y}`;
-      }
-      return `${path} L ${point.x} ${point.y}`;
-    }, '');
-    
-    return (
-      <View style={styles.waveformContainer}>
-        <View style={styles.waveformBackground}>
-          {/* Render wavelength lines */}
-          {wavePoints.map((point, index) => (
-            <View
-              key={index}
-              style={[
-                styles.waveLine,
-                {
-                  left: point.x,
-                  height: Math.abs(point.y - screenHeight * 0.5),
-                  top: Math.min(point.y, screenHeight * 0.5),
-                  backgroundColor: theme.colors.primary,
-                  opacity: 0.3 + (movementIntensity * 0.7),
-                },
-              ]}
-            />
-          ))}
-        </View>
-      </View>
-    );
+    stopDancing();
+    navigation.goBack();
   };
 
-  const getIntensityColor = () => {
-    if (movementIntensity < 0.3) return theme.colors.success;
-    if (movementIntensity < 0.6) return theme.colors.warning;
-    return theme.colors.accent;
-  };
-
-  const getIntensityLabel = () => {
-    if (movementIntensity < 0.3) return 'Light';
-    if (movementIntensity < 0.6) return 'Moderate';
-    return 'Intense';
-  };
-
-  return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
-      <StatusBar barStyle="light-content" backgroundColor={theme.colors.background} />
-      
-      <View style={styles.innerContainer}>
-        {/* Header */}
-        <View style={styles.header}>
-        <TouchableOpacity onPress={handleEndSession} style={styles.closeButton}>
-          <Ionicons name="close" size={28} color={theme.colors.text} />
-        </TouchableOpacity>
-        <Text style={[globalStyles.h3, { color: theme.colors.text }]}>Dance Session</Text>
-        <TouchableOpacity onPress={handlePauseResume} style={styles.pauseButton}>
-          <Ionicons 
-            name={isPaused ? 'play' : 'pause'} 
-            size={28} 
-            color={theme.colors.text} 
-          />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView 
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
+  const renderHeader = () => (
+    <View style={styles.header}>
+      <TouchableOpacity 
+        style={styles.closeButton} 
+        onPress={handleStop}
       >
-        {/* Timer and Earnings */}
-        <View style={styles.statsTop}>
-        <View style={styles.timerContainer}>
-          <Text style={{ 
-            color: theme.colors.text, 
-            fontSize: 32, 
-            fontWeight: 'bold', 
-            lineHeight: 40,
-            textAlign: 'center',
-            includeFontPadding: false,
-          }}>
-            {formatTime(sessionTime)}
-          </Text>
-          <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>
-            Session Time
-          </Text>
-        </View>
-        
-        <View style={styles.earningsContainer}>
-          <LinearGradient
-            colors={theme.gradients.primary}
-            style={styles.earningsGradient}
-          >
-            <Text style={[globalStyles.h2, { color: 'white' }]}>
-              +{earnedDANZ.toFixed(2)}
-            </Text>
-            <Text style={[globalStyles.caption, { color: 'white' }]}>$DANZ Earned</Text>
-          </LinearGradient>
-        </View>
+        <Ionicons name="close" size={24} color="white" />
+      </TouchableOpacity>
+      
+      <View style={styles.liveIndicator}>
+        <View style={styles.liveDot} />
+        <Text style={styles.liveText}>DANCING</Text>
       </View>
+      
+      <View style={styles.placeholder} />
+    </View>
+  );
 
-      {/* Movement Visualization */}
-      <View style={styles.visualizationContainer}>
-        <Animated.View 
-          style={[
-            styles.centralOrb,
-            {
-              transform: [{ scale: pulseAnim }],
-              backgroundColor: getIntensityColor(),
-              opacity: 0.3 + (movementIntensity * 0.7),
-            },
-          ]}
-        />
-        
-        <View style={styles.intensityMeter}>
-          <Text style={[globalStyles.h4, { color: getIntensityColor() }]}>
-            {getIntensityLabel()} Movement
-          </Text>
-          <View style={styles.intensityBar}>
-            <View 
-              style={[
-                styles.intensityFill,
-                {
-                  width: `${movementIntensity * 100}%`,
-                  backgroundColor: getIntensityColor(),
-                },
-              ]}
-            />
+  const renderDeviceStatus = () => (
+    <View style={styles.deviceStatusContainer}>
+      <View style={styles.deviceStatus}>
+        <View style={styles.deviceIconContainer}>
+          <MaterialCommunityIcons name="watch" size={20} color="#05FFA1" />
+          <Animated.View 
+            style={[
+              styles.connectionPulse,
+              {
+                opacity: glowAnim,
+                transform: [{ scale: pulseAnim }],
+              }
+            ]}
+          />
+        </View>
+        <View style={styles.deviceInfo}>
+          <Text style={styles.deviceName}>DANZ Band Active</Text>
+          <View style={styles.deviceStatusRow}>
+            <View style={styles.connectedDot} />
+            <Text style={styles.deviceStatusText}>Connected • 98% Battery</Text>
           </View>
         </View>
-
-        {/* Waveform Visualization */}
-        {renderWaveform()}
       </View>
+    </View>
+  );
 
-      {/* Live Stats Grid */}
-      <View style={styles.statsGrid}>
-        <View style={[styles.statCard, { backgroundColor: theme.colors.card }]}>
-          <MaterialCommunityIcons name="fire" size={24} color={theme.colors.accent} />
-          <Text style={[globalStyles.h3, { color: theme.colors.text }]}>
-            {caloriesBurned.toFixed(0)}
-          </Text>
-          <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>
-            Calories
-          </Text>
-        </View>
-        
-        <View style={[styles.statCard, { backgroundColor: theme.colors.card }]}>
-          <MaterialCommunityIcons name="heart-pulse" size={24} color={theme.colors.error} />
-          <Text style={[globalStyles.h3, { color: theme.colors.text }]}>
-            {bpm}
-          </Text>
-          <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>
-            BPM
-          </Text>
-        </View>
-        
-        <View style={[styles.statCard, { backgroundColor: theme.colors.card }]}>
-          <MaterialCommunityIcons name="lightning-bolt" size={24} color={theme.colors.warning} />
-          <Text style={[globalStyles.h3, { color: theme.colors.text }]}>
-            {totalMovement.toFixed(0)}
-          </Text>
-          <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>
-            Moves
-          </Text>
+  const renderProgressRing = () => (
+    <View style={styles.progressContainer}>
+      {/* Glow effect */}
+      <Animated.View
+        style={[
+          styles.glowEffect,
+          {
+            opacity: glowAnim,
+            transform: [{ scale: pulseAnim }],
+          },
+        ]}
+      >
+        <LinearGradient
+          colors={['#FF6B6B', '#FF1493', '#B967FF', 'transparent']}
+          style={styles.glowGradient}
+        />
+      </Animated.View>
+
+      {/* SVG Progress Ring */}
+      <Svg width={RING_SIZE} height={RING_SIZE} style={styles.progressRing}>
+        <Defs>
+          <SvgGradient id="danceGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <Stop offset="0%" stopColor="#FF6B6B" />
+            <Stop offset="50%" stopColor="#FF1493" />
+            <Stop offset="100%" stopColor="#B967FF" />
+          </SvgGradient>
+        </Defs>
+
+        {/* Background ring */}
+        <Circle
+          cx={RING_SIZE / 2}
+          cy={RING_SIZE / 2}
+          r={RADIUS}
+          stroke="rgba(255,255,255,0.1)"
+          strokeWidth={STROKE_WIDTH}
+          fill="none"
+        />
+
+        {/* Progress ring */}
+        <Circle
+          cx={RING_SIZE / 2}
+          cy={RING_SIZE / 2}
+          r={RADIUS}
+          stroke="url(#danceGradient)"
+          strokeWidth={STROKE_WIDTH}
+          fill="none"
+          strokeDasharray={CIRCUMFERENCE}
+          strokeDashoffset={strokeDashoffset}
+          strokeLinecap="round"
+          transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
+        />
+      </Svg>
+
+      {/* Center content */}
+      <View style={styles.ringCenter}>
+        <Animated.Text 
+          style={[
+            styles.timerText,
+            { transform: [{ scale: beatAnim }] }
+          ]}
+        >
+          {formatTime(seconds)}
+        </Animated.Text>
+        <Text style={styles.bpmText}>{bpm || '--'} BPM</Text>
+        <View style={styles.earnedContainer}>
+          <Text style={styles.earnedAmount}>{Math.floor(danzEarned)}</Text>
+          <Text style={styles.earnedLabel}>$DANZ EARNED</Text>
         </View>
       </View>
+    </View>
+  );
 
-      {/* Motivational Text */}
-      <View style={styles.motivationContainer}>
-        <Text style={[globalStyles.h4, { color: theme.colors.primary, textAlign: 'center' }]}>
-          {movementIntensity > 0.6 ? '🔥 Keep it up! You\'re on fire!' :
-           movementIntensity > 0.3 ? '✨ Great rhythm! Feel the beat!' :
-           isPaused ? '⏸️ Session Paused' :
-           '💃 Move to the music!'}
+  const renderStats = () => (
+    <View style={styles.statsGrid}>
+      <View style={styles.statCard}>
+        <MaterialCommunityIcons name="fire" size={24} color="#FF6B6B" />
+        <Text style={styles.statValue}>
+          {Math.floor(seconds * 0.15)}
         </Text>
+        <Text style={styles.statLabel}>Calories</Text>
       </View>
+      
+      <View style={styles.statCard}>
+        <MaterialCommunityIcons name="lightning-bolt" size={24} color="#FFD700" />
+        <Text style={styles.statValue}>
+          {Math.floor(Math.random() * 30) + 70}
+        </Text>
+        <Text style={styles.statLabel}>Score</Text>
+      </View>
+      
+      <View style={styles.statCard}>
+        <MaterialCommunityIcons name="music-note" size={24} color="#B967FF" />
+        <Text style={styles.statValue}>
+          {Math.floor(seconds / 30)}
+        </Text>
+        <Text style={styles.statLabel}>Songs</Text>
+      </View>
+    </View>
+  );
 
-      {/* Action Buttons */}
-      <View style={styles.actionButtons}>
-        <TouchableOpacity 
-          style={[styles.actionButton, { backgroundColor: theme.colors.card }]}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            // Add music selection functionality
-          }}
+  const renderControls = () => (
+    <View style={styles.controls}>
+      <TouchableOpacity
+        style={styles.controlButton}
+        onPress={handlePauseResume}
+        activeOpacity={0.9}
+      >
+        <LinearGradient
+          colors={isActive ? ['#FF6B6B', '#FF1493'] : ['#4ADE80', '#22C55E']}
+          style={styles.controlGradient}
         >
-          <MaterialCommunityIcons name="music" size={24} color={theme.colors.primary} />
-          <Text style={[globalStyles.buttonTextSmall, { color: theme.colors.primary }]}>
-            Music
-          </Text>
-        </TouchableOpacity>
+          <Ionicons 
+            name={isActive ? 'pause' : 'play'} 
+            size={32} 
+            color="white" 
+          />
+        </LinearGradient>
+      </TouchableOpacity>
+      
+      <TouchableOpacity
+        style={[styles.controlButton, styles.stopButton]}
+        onPress={handleStop}
+        activeOpacity={0.9}
+      >
+        <View style={styles.stopButtonInner}>
+          <Ionicons name="stop" size={32} color="#FF6B6B" />
+        </View>
+      </TouchableOpacity>
+    </View>
+  );
+
+  return (
+    <LinearGradient
+      colors={['#1A0033', '#2D1B69', '#0A0033']}
+      style={styles.container}
+    >
+      <SafeAreaView style={styles.safeArea}>
+        <StatusBar barStyle="light-content" />
         
-        <TouchableOpacity 
-          style={[styles.actionButton, styles.primaryActionButton]}
-          onPress={handlePauseResume}
-        >
-          <LinearGradient
-            colors={theme.gradients.primary}
-            style={styles.actionButtonGradient}
-          >
-            <Ionicons 
-              name={isPaused ? 'play' : 'pause'} 
-              size={32} 
-              color="white" 
-            />
-          </LinearGradient>
-        </TouchableOpacity>
-        
-        <TouchableOpacity 
-          style={[styles.actionButton, { backgroundColor: theme.colors.card }]}
-          onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            // Add share functionality
-          }}
-        >
-          <Ionicons name="share-social" size={24} color={theme.colors.primary} />
-          <Text style={[globalStyles.buttonTextSmall, { color: theme.colors.primary }]}>
-            Share
-          </Text>
-        </TouchableOpacity>
-      </View>
-      </ScrollView>
-      </View>
-    </SafeAreaView>
+        <Animated.View style={{ opacity: fadeAnim, flex: 1 }}>
+          {renderHeader()}
+          {renderDeviceStatus()}
+          
+          <View style={styles.content}>
+            {renderProgressRing()}
+            {renderStats()}
+            {renderControls()}
+          </View>
+        </Animated.View>
+      </SafeAreaView>
+    </LinearGradient>
   );
 };
 
@@ -468,151 +355,227 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  innerContainer: {
+  safeArea: {
     flex: 1,
-  },
-  scrollView: {
-    flex: 1,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    paddingTop: 10,
-    paddingBottom: 20,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: 24,
-    paddingVertical: 10,
-    height: 50,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+    paddingVertical: 16,
   },
   closeButton: {
     width: 40,
     height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(255,255,255,0.1)',
     justifyContent: 'center',
     alignItems: 'center',
   },
-  pauseButton: {
+  liveIndicator: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255,107,107,0.2)',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 20,
+    gap: 8,
+  },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#FF6B6B',
+  },
+  liveText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#FF6B6B',
+    letterSpacing: 1,
+  },
+  placeholder: {
+    width: 40,
+  },
+  deviceStatusContainer: {
+    paddingHorizontal: 24,
+    marginBottom: 20,
+  },
+  deviceStatus: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(5, 255, 161, 0.1)',
+    borderRadius: 16,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: 'rgba(5, 255, 161, 0.2)',
+  },
+  deviceIconContainer: {
     width: 40,
     height: 40,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  statsTop: {
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingTop: 30,
-    marginBottom: 24,
-  },
-  timerContainer: {
-    alignItems: 'center',
-    marginBottom: 16,
-    minHeight: 80,
-    justifyContent: 'center',
-  },
-  earningsContainer: {
     borderRadius: 20,
-    overflow: 'hidden',
-  },
-  earningsGradient: {
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    alignItems: 'center',
-  },
-  visualizationContainer: {
-    height: 200,
-    marginHorizontal: 24,
-    marginBottom: 24,
-    position: 'relative',
+    backgroundColor: 'rgba(5, 255, 161, 0.15)',
     justifyContent: 'center',
     alignItems: 'center',
+    marginRight: 12,
+    position: 'relative',
   },
-  centralOrb: {
-    width: 120,
-    height: 120,
-    borderRadius: 60,
+  connectionPulse: {
     position: 'absolute',
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: 'rgba(5, 255, 161, 0.2)',
   },
-  intensityMeter: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
+  deviceInfo: {
+    flex: 1,
+  },
+  deviceName: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: 'white',
+    marginBottom: 4,
+  },
+  deviceStatusRow: {
+    flexDirection: 'row',
     alignItems: 'center',
+    gap: 6,
   },
-  intensityBar: {
-    width: '100%',
-    height: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 2,
-    marginTop: 8,
+  connectedDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#05FFA1',
+  },
+  deviceStatusText: {
+    fontSize: 12,
+    color: 'rgba(5, 255, 161, 0.8)',
+    fontWeight: '500',
+  },
+  content: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    paddingVertical: 20,
+  },
+  progressContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
+  glowEffect: {
+    position: 'absolute',
+    width: RING_SIZE * 1.2,
+    height: RING_SIZE * 1.2,
+    borderRadius: RING_SIZE * 0.6,
     overflow: 'hidden',
   },
-  intensityFill: {
+  glowGradient: {
+    width: '100%',
     height: '100%',
-    borderRadius: 2,
   },
-  waveformContainer: {
+  progressRing: {
+    position: 'relative',
+  },
+  ringCenter: {
     position: 'absolute',
     top: 0,
     left: 0,
-    right: 0,
-    bottom: 0,
+    width: RING_SIZE,
+    height: RING_SIZE,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
-  waveformBackground: {
-    flex: 1,
-    position: 'relative',
+  timerText: {
+    fontSize: 64,
+    fontWeight: '900',
+    color: 'white',
+    textShadowColor: 'rgba(255,255,255,0.3)',
+    textShadowOffset: { width: 0, height: 0 },
+    textShadowRadius: 20,
   },
-  waveLine: {
-    position: 'absolute',
-    width: 2,
-    borderRadius: 1,
+  bpmText: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: 'rgba(255,255,255,0.6)',
+    marginTop: 8,
+  },
+  earnedContainer: {
+    marginTop: 24,
+    alignItems: 'center',
+  },
+  earnedAmount: {
+    fontSize: 36,
+    fontWeight: '800',
+    color: '#FFD700',
+  },
+  earnedLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: 'rgba(255,255,255,0.5)',
+    letterSpacing: 2,
+    marginTop: 4,
   },
   statsGrid: {
     flexDirection: 'row',
+    gap: 16,
     paddingHorizontal: 24,
-    marginBottom: 24,
-    gap: 12,
   },
   statCard: {
     flex: 1,
+    backgroundColor: 'rgba(255,255,255,0.05)',
+    borderRadius: 20,
     padding: 16,
-    borderRadius: 16,
     alignItems: 'center',
-    gap: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.1)',
   },
-  motivationContainer: {
-    paddingHorizontal: 24,
-    marginBottom: 32,
+  statValue: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: 'white',
+    marginTop: 8,
   },
-  actionButtons: {
+  statLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: 'rgba(255,255,255,0.5)',
+    letterSpacing: 1,
+    marginTop: 4,
+  },
+  controls: {
     flexDirection: 'row',
+    gap: 20,
     paddingHorizontal: 24,
-    gap: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
-  actionButton: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: 4,
-  },
-  primaryActionButton: {
+  controlButton: {
     width: 80,
     height: 80,
     borderRadius: 40,
     overflow: 'hidden',
+    elevation: 10,
+    shadowColor: '#FF1493',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 15,
   },
-  actionButtonGradient: {
+  controlGradient: {
     width: '100%',
     height: '100%',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  stopButton: {
+    backgroundColor: 'rgba(255,255,255,0.1)',
+    overflow: 'visible',
+  },
+  stopButtonInner: {
+    width: '100%',
+    height: '100%',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderWidth: 2,
+    borderColor: 'rgba(255,107,107,0.3)',
+    borderRadius: 40,
   },
 });
