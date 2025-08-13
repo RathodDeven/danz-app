@@ -1,587 +1,454 @@
-import React, { useEffect, useState, useRef } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
+import React, { useEffect, useRef } from 'react';
+import { 
+  View, 
+  Text, 
+  StyleSheet, 
   ScrollView,
-  TouchableOpacity,
-  Dimensions,
-  SafeAreaView,
-  StatusBar,
+  TouchableOpacity, 
   Animated,
+  Dimensions,
+  Platform,
+  Image
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5, Feather } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import Svg, { Circle, Defs, LinearGradient as SvgGradient, Stop, G } from 'react-native-svg';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
+import { useNavigation } from '@react-navigation/native';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
-import { useGlobalStyles } from '../hooks/useGlobalStyles';
-import { useNavigation } from '@react-navigation/native';
+import { hs, vs, fs, rd } from '../utils/responsive';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-// Progress ring dimensions
-const RING_SIZE = screenWidth * 0.65;
-const STROKE_WIDTH = 18;
-const RADIUS = (RING_SIZE - STROKE_WIDTH) / 2;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-
-export const DashboardScreen: React.FC = () => {
-  const { state, startDancing } = useApp();
+export const DashboardScreen = () => {
+  const navigation = useNavigation<any>();
+  const { state } = useApp();
   const { theme } = useTheme();
-  const { styles: globalStyles } = useGlobalStyles();
-  const navigation = useNavigation();
-  
-  // Animation values
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
-  const rotateAnim = useRef(new Animated.Value(0)).current;
   const fadeAnim = useRef(new Animated.Value(0)).current;
-  
-  // Calculate progress (example: based on today's earnings vs daily goal)
-  const dailyGoal = 500;
-  const progress = Math.min((state.wallet.todayEarnings / dailyGoal) * 100, 100);
-  const strokeDashoffset = CIRCUMFERENCE * (1 - progress / 100);
-  
-  // Week days with different states
-  const weekDays = [
-    { day: 'M', status: 'completed', value: 450 },
-    { day: 'T', status: 'completed', value: 520 },
-    { day: 'W', status: 'completed', value: 380 },
-    { day: 'T', status: 'current', value: state.wallet.todayEarnings },
-    { day: 'F', status: 'upcoming', value: 0 },
-    { day: 'S', status: 'missed', value: 0 },
-    { day: 'S', status: 'upcoming', value: 0 },
-  ];
+  const slideAnim = useRef(new Animated.Value(50)).current;
+  const wallet = state.wallet || { balance: 0, todayEarnings: 0, streak: 0 };
 
   useEffect(() => {
-    // Fade in animation
-    Animated.timing(fadeAnim, {
-      toValue: 1,
-      duration: 1000,
-      useNativeDriver: true,
-    }).start();
-
-    // Pulse animation for the button
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulseAnim, {
-          toValue: 1.1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulseAnim, {
-          toValue: 1,
-          duration: 1000,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-
-    // Glow animation
-    Animated.loop(
-      Animated.sequence([
-        Animated.timing(glowAnim, {
-          toValue: 1,
-          duration: 2000,
-          useNativeDriver: true,
-        }),
-        Animated.timing(glowAnim, {
-          toValue: 0,
-          duration: 2000,
-          useNativeDriver: true,
-        }),
-      ])
-    ).start();
-
-    // Rotate animation for active elements
-    Animated.loop(
-      Animated.timing(rotateAnim, {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
         toValue: 1,
-        duration: 30000,
+        duration: 1000,
         useNativeDriver: true,
-      })
-    ).start();
+      }),
+      Animated.spring(slideAnim, {
+        toValue: 0,
+        tension: 50,
+        friction: 8,
+        useNativeDriver: true,
+      }),
+    ]).start();
   }, []);
 
-  const handleStartDancing = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    startDancing();
-    navigation.navigate('DanceScreen' as never);
+  const AnimatedCard = ({ children, delay = 0 }: any) => {
+    const cardAnim = useRef(new Animated.Value(0)).current;
+    const cardSlide = useRef(new Animated.Value(30)).current;
+
+    useEffect(() => {
+      setTimeout(() => {
+        Animated.parallel([
+          Animated.timing(cardAnim, {
+            toValue: 1,
+            duration: 600,
+            useNativeDriver: true,
+          }),
+          Animated.spring(cardSlide, {
+            toValue: 0,
+            tension: 50,
+            friction: 8,
+            useNativeDriver: true,
+          }),
+        ]).start();
+      }, delay);
+    }, []);
+
+    return (
+      <Animated.View
+        style={{
+          opacity: cardAnim,
+          transform: [{ translateY: cardSlide }],
+        }}
+      >
+        {children}
+      </Animated.View>
+    );
   };
 
-  const renderTopBar = () => (
-    <View style={styles.topBar}>
-      {/* Avatar */}
-      <TouchableOpacity style={styles.avatarContainer}>
-        <LinearGradient
-          colors={['#FF6B6B', '#FF8E53']}
-          style={styles.avatarGradient}
-        >
-          <Text style={styles.avatarText}>
-            {state.user?.name?.charAt(0).toUpperCase() || 'D'}
-          </Text>
-        </LinearGradient>
-      </TouchableOpacity>
-
-      {/* Stats */}
-      <View style={styles.topStats}>
-        {/* Streak */}
-        <View style={styles.statItem}>
-          <MaterialCommunityIcons name="fire" size={20} color="#FF6B6B" />
-          <Text style={styles.statValue}>{state.wallet.streak}</Text>
-        </View>
-
-        {/* Coins */}
-        <View style={styles.statItem}>
-          <MaterialCommunityIcons name="currency-usd" size={20} color="#FFD700" />
-          <Text style={styles.statValue}>{state.wallet.balance}</Text>
-        </View>
-      </View>
-    </View>
-  );
-
-  const renderProgressRing = () => (
-    <View style={styles.progressContainer}>
-      {/* Glow effect behind ring */}
-      <Animated.View
-        style={[
-          styles.glowEffect,
-          {
-            opacity: glowAnim.interpolate({
-              inputRange: [0, 1],
-              outputRange: [0.3, 0.8],
-            }),
-            transform: [
-              {
-                scale: glowAnim.interpolate({
-                  inputRange: [0, 1],
-                  outputRange: [1, 1.1],
-                }),
-              },
-            ],
-          },
-        ]}
-      >
-        <LinearGradient
-          colors={['#FF6B6B', '#FF8E53', '#B967FF', 'transparent']}
-          style={styles.glowGradient}
-        />
-      </Animated.View>
-
-      {/* SVG Progress Ring */}
-      <Svg width={RING_SIZE} height={RING_SIZE} style={styles.progressRing}>
-        <Defs>
-          <SvgGradient id="progressGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-            <Stop offset="0%" stopColor="#FF6B6B" />
-            <Stop offset="50%" stopColor="#FF1493" />
-            <Stop offset="100%" stopColor="#B967FF" />
-          </SvgGradient>
-        </Defs>
-
-        {/* Background ring */}
-        <Circle
-          cx={RING_SIZE / 2}
-          cy={RING_SIZE / 2}
-          r={RADIUS}
-          stroke="rgba(255,255,255,0.05)"
-          strokeWidth={STROKE_WIDTH}
-          fill="none"
-        />
-
-        {/* Progress ring */}
-        <Circle
-          cx={RING_SIZE / 2}
-          cy={RING_SIZE / 2}
-          r={RADIUS}
-          stroke="url(#progressGradient)"
-          strokeWidth={STROKE_WIDTH}
-          fill="none"
-          strokeDasharray={CIRCUMFERENCE}
-          strokeDashoffset={strokeDashoffset}
-          strokeLinecap="round"
-          transform={`rotate(-90 ${RING_SIZE / 2} ${RING_SIZE / 2})`}
-        />
-      </Svg>
-
-      {/* Center content */}
-      <View style={styles.ringCenter}>
-        <Text style={styles.progressValue}>{state.wallet.todayEarnings}</Text>
-        <Text style={styles.progressLabel}>$DANZ TODAY</Text>
-        <Text style={styles.progressGoal}>Goal: {dailyGoal}</Text>
-      </View>
-
-      {/* Lightning button */}
-      <Animated.View
-        style={[
-          styles.lightningButton,
-          {
-            transform: [{ scale: pulseAnim }],
-          },
-        ]}
-      >
-        <TouchableOpacity
-          style={styles.lightningTouchable}
-          onPress={handleStartDancing}
-          activeOpacity={0.9}
-        >
-          <LinearGradient
-            colors={['#FF6B6B', '#FF1493', '#B967FF']}
-            style={styles.lightningGradient}
-          >
-            <Feather name="zap" size={32} color="white" />
-          </LinearGradient>
-        </TouchableOpacity>
-      </Animated.View>
-    </View>
-  );
-
-  const renderDayIndicators = () => (
-    <View style={styles.weekContainer}>
-      {weekDays.map((day, index) => (
-        <View key={index} style={styles.dayWrapper}>
-          <View
-            style={[
-              styles.dayIndicator,
-              day.status === 'completed' && styles.dayCompleted,
-              day.status === 'current' && styles.dayCurrent,
-              day.status === 'missed' && styles.dayMissed,
-            ]}
-          >
-            {day.status === 'completed' && (
-              <Ionicons name="checkmark" size={16} color="white" />
-            )}
-            {day.status === 'current' && (
-              <View style={styles.currentDot} />
-            )}
-            {day.status === 'missed' && (
-              <Ionicons name="close" size={16} color="#FF4444" />
-            )}
-          </View>
-          <Text style={styles.dayLabel}>{day.day}</Text>
-        </View>
-      ))}
-    </View>
-  );
-
-  const renderPromoBanner = () => (
-    <TouchableOpacity
-      style={styles.promoBanner}
-      onPress={() => navigation.navigate('Discover' as never)}
-      activeOpacity={0.9}
-    >
-      <LinearGradient
-        colors={['rgba(255,107,107,0.15)', 'rgba(185,103,255,0.15)']}
-        style={styles.promoGradient}
-      >
-        <View style={styles.promoContent}>
-          <MaterialCommunityIcons name="party-popper" size={24} color="#FF6B6B" />
-          <View style={styles.promoText}>
-            <Text style={styles.promoTitle}>Weekend Dance Party</Text>
-            <Text style={styles.promoSubtitle}>2x rewards • Starting in 2 days</Text>
-          </View>
-          <Ionicons name="chevron-forward" size={20} color="rgba(255,255,255,0.5)" />
-        </View>
-      </LinearGradient>
-    </TouchableOpacity>
-  );
-
-  const renderActionButtons = () => (
-    <View style={styles.actionButtons}>
-      <TouchableOpacity
-        style={styles.actionButton}
-        onPress={() => navigation.navigate('Discover' as never)}
-        activeOpacity={0.9}
-      >
-        <View style={[styles.buttonInner, styles.neumorphicShadow]}>
-          <Ionicons name="compass" size={24} color="#B967FF" />
-          <Text style={styles.buttonText}>Explore</Text>
-        </View>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={styles.actionButton}
-        onPress={() => navigation.navigate('Feed' as never)}
-        activeOpacity={0.9}
-      >
-        <View style={[styles.buttonInner, styles.neumorphicShadow]}>
-          <MaterialCommunityIcons name="heart" size={24} color="#FF1493" />
-          <Text style={styles.buttonText}>Social</Text>
-        </View>
-      </TouchableOpacity>
-
-      <TouchableOpacity
-        style={styles.actionButton}
-        onPress={() => navigation.navigate('Profile' as never)}
-        activeOpacity={0.9}
-      >
-        <View style={[styles.buttonInner, styles.neumorphicShadow]}>
-          <Ionicons name="stats-chart" size={24} color="#FFD700" />
-          <Text style={styles.buttonText}>Stats</Text>
-        </View>
-      </TouchableOpacity>
-    </View>
-  );
+  const handleDanceNow = () => {
+    navigation.navigate('DanceScreen');
+  };
 
   return (
     <LinearGradient
-      colors={['#1A0033', '#2D1B69', '#0A0033']}
+      colors={['#0A0A0F', '#1a0033', '#0A0A0F']}
       style={styles.container}
     >
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle="light-content" />
-        
-        <Animated.View style={{ opacity: fadeAnim, flex: 1 }}>
-          {renderTopBar()}
+      <ScrollView 
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header Section */}
+        <Animated.View 
+          style={[
+            styles.header,
+            {
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }],
+            }
+          ]}
+        >
+          <View style={styles.headerTop}>
+            <Image 
+              source={require('../../assets/DANZ LOGO.png')}
+              style={styles.logoImage}
+              resizeMode="contain"
+            />
+            <TouchableOpacity style={styles.notificationButton}>
+              <Ionicons name="notifications-outline" size={ms(24)} color="white" />
+            </TouchableOpacity>
+          </View>
           
-          <ScrollView
-            contentContainerStyle={styles.scrollContent}
-            showsVerticalScrollIndicator={false}
-          >
-            {renderProgressRing()}
-            {renderDayIndicators()}
-            {renderPromoBanner()}
-            {renderActionButtons()}
-          </ScrollView>
+          <Text style={styles.greeting}>Welcome back, {state.user?.name || 'Dancer'}!</Text>
+          <Text style={styles.subGreeting}>Ready to move and earn?</Text>
         </Animated.View>
-      </SafeAreaView>
+
+        {/* Wallet Card */}
+        <AnimatedCard delay={200}>
+          <LinearGradient
+            colors={['rgba(255, 20, 147, 0.1)', 'rgba(185, 103, 255, 0.1)']}
+            style={styles.walletCard}
+          >
+            <View style={styles.walletHeader}>
+              <Text style={styles.walletTitle}>$DANZ Balance</Text>
+              <TouchableOpacity>
+                <MaterialCommunityIcons name="wallet-outline" size={ms(20)} color="#B967FF" />
+              </TouchableOpacity>
+            </View>
+            
+            <Text style={styles.balanceAmount}>{wallet.balance.toFixed(2)}</Text>
+            
+            <View style={styles.walletStats}>
+              <View style={styles.walletStat}>
+                <Text style={styles.walletStatLabel}>Today</Text>
+                <Text style={styles.walletStatValue}>+{wallet.todayEarnings}</Text>
+              </View>
+              <View style={styles.walletStatDivider} />
+              <View style={styles.walletStat}>
+                <Text style={styles.walletStatLabel}>Streak</Text>
+                <Text style={styles.walletStatValue}>{wallet.streak} days</Text>
+              </View>
+            </View>
+          </LinearGradient>
+        </AnimatedCard>
+
+        {/* Quick Actions */}
+        <AnimatedCard delay={300}>
+          <View style={styles.quickActions}>
+            <TouchableOpacity 
+              style={styles.actionButton}
+              onPress={handleDanceNow}
+            >
+              <LinearGradient
+                colors={['#FF6B6B', '#FF1493']}
+                style={styles.actionGradient}
+              >
+                <MaterialCommunityIcons name="music-note" size={ms(28)} color="white" />
+                <Text style={styles.actionText}>Solo Dance</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={styles.actionButton}
+              onPress={() => navigation.navigate('Discover')}
+            >
+              <LinearGradient
+                colors={['#B967FF', '#FF1493']}
+                style={styles.actionGradient}
+              >
+                <MaterialCommunityIcons name="map-marker" size={ms(28)} color="white" />
+                <Text style={styles.actionText}>Find Events</Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
+        </AnimatedCard>
+
+        {/* Today's Activity */}
+        <AnimatedCard delay={400}>
+          <View style={styles.section}>
+            <Text style={styles.sectionTitle}>Today's Activity</Text>
+            
+            <View style={styles.activityCard}>
+              <View style={styles.activityRow}>
+                <View style={styles.activityItem}>
+                  <MaterialCommunityIcons name="fire" size={ms(24)} color="#FF6B6B" />
+                  <View style={styles.activityInfo}>
+                    <Text style={styles.activityValue}>0</Text>
+                    <Text style={styles.activityLabel}>Minutes</Text>
+                  </View>
+                </View>
+                
+                <View style={styles.activityItem}>
+                  <MaterialCommunityIcons name="lightning-bolt" size={ms(24)} color="#FFD700" />
+                  <View style={styles.activityInfo}>
+                    <Text style={styles.activityValue}>0</Text>
+                    <Text style={styles.activityLabel}>Calories</Text>
+                  </View>
+                </View>
+                
+                <View style={styles.activityItem}>
+                  <MaterialCommunityIcons name="music" size={ms(24)} color="#B967FF" />
+                  <View style={styles.activityInfo}>
+                    <Text style={styles.activityValue}>0</Text>
+                    <Text style={styles.activityLabel}>Songs</Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+          </View>
+        </AnimatedCard>
+
+        {/* Challenges Section */}
+        <AnimatedCard delay={500}>
+          <View style={styles.section}>
+            <View style={styles.sectionHeader}>
+              <Text style={styles.sectionTitle}>Daily Challenges</Text>
+              <TouchableOpacity>
+                <Text style={styles.seeAll}>See All</Text>
+              </TouchableOpacity>
+            </View>
+
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.challengesScroll}>
+              <View style={styles.challengeCard}>
+                <LinearGradient
+                  colors={['rgba(5, 255, 161, 0.1)', 'rgba(1, 255, 247, 0.1)']}
+                  style={styles.challengeGradient}
+                >
+                  <Text style={styles.challengeTitle}>Morning Mover</Text>
+                  <Text style={styles.challengeDesc}>Dance for 10 minutes before noon</Text>
+                  <View style={styles.challengeReward}>
+                    <MaterialCommunityIcons name="coin" size={ms(16)} color="#05FFA1" />
+                    <Text style={styles.challengeRewardText}>+25 $DANZ</Text>
+                  </View>
+                </LinearGradient>
+              </View>
+
+              <View style={styles.challengeCard}>
+                <LinearGradient
+                  colors={['rgba(255, 107, 107, 0.1)', 'rgba(255, 20, 147, 0.1)']}
+                  style={styles.challengeGradient}
+                >
+                  <Text style={styles.challengeTitle}>Beat Master</Text>
+                  <Text style={styles.challengeDesc}>Hit 150+ BPM for 30 seconds</Text>
+                  <View style={styles.challengeReward}>
+                    <MaterialCommunityIcons name="coin" size={ms(16)} color="#FF6B6B" />
+                    <Text style={styles.challengeRewardText}>+50 $DANZ</Text>
+                  </View>
+                </LinearGradient>
+              </View>
+            </ScrollView>
+          </View>
+        </AnimatedCard>
+      </ScrollView>
     </LinearGradient>
   );
 };
+
+const ms = (size: number) => rd.isSmallDevice ? size * 0.9 : size;
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  safeArea: {
+  scrollView: {
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 100,
+    paddingBottom: vs(100),
   },
-  topBar: {
+  header: {
+    paddingHorizontal: hs(20),
+    paddingTop: Platform.OS === 'ios' ? vs(60) : vs(40),
+    paddingBottom: vs(20),
+  },
+  headerTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 16,
+    marginBottom: vs(20),
   },
-  avatarContainer: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
-    overflow: 'hidden',
+  logoImage: {
+    width: hs(100),
+    height: vs(40),
   },
-  avatarGradient: {
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
+  notificationButton: {
+    padding: hs(8),
   },
-  avatarText: {
-    fontSize: 18,
+  greeting: {
+    fontSize: fs(28),
     fontWeight: 'bold',
     color: 'white',
+    marginBottom: vs(4),
   },
-  topStats: {
+  subGreeting: {
+    fontSize: fs(16),
+    color: 'rgba(255, 255, 255, 0.6)',
+  },
+  walletCard: {
+    marginHorizontal: hs(20),
+    marginBottom: vs(20),
+    padding: hs(20),
+    borderRadius: ms(20),
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  walletHeader: {
     flexDirection: 'row',
-    gap: 20,
-  },
-  statItem: {
-    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 6,
-    backgroundColor: 'rgba(255,255,255,0.05)',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 20,
+    marginBottom: vs(12),
   },
-  statValue: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: 'white',
-  },
-  progressContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 40,
-    marginBottom: 60,
-    position: 'relative',
-  },
-  glowEffect: {
-    position: 'absolute',
-    width: RING_SIZE * 1.2,
-    height: RING_SIZE * 1.2,
-    borderRadius: RING_SIZE * 0.6,
-    overflow: 'hidden',
-  },
-  glowGradient: {
-    width: '100%',
-    height: '100%',
-  },
-  progressRing: {
-    position: 'relative',
-  },
-  ringCenter: {
-    position: 'absolute',
-    top: '50%',
-    left: '50%',
-    transform: [
-      { translateX: -RING_SIZE / 2 },
-      { translateY: -RING_SIZE / 2 },
-    ],
-    width: RING_SIZE,
-    height: RING_SIZE,
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  progressValue: {
-    fontSize: 56,
-    fontWeight: '900',
-    color: 'white',
-    textShadowColor: 'rgba(255,255,255,0.3)',
-    textShadowOffset: { width: 0, height: 0 },
-    textShadowRadius: 20,
-  },
-  progressLabel: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: 'rgba(255,255,255,0.6)',
-    letterSpacing: 2,
-    marginTop: 4,
-  },
-  progressGoal: {
-    fontSize: 14,
-    color: 'rgba(255,255,255,0.4)',
-    marginTop: 8,
-  },
-  lightningButton: {
-    position: 'absolute',
-    bottom: -30,
-    alignSelf: 'center',
-  },
-  lightningTouchable: {
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    overflow: 'hidden',
-    elevation: 10,
-    shadowColor: '#FF1493',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.4,
-    shadowRadius: 15,
-  },
-  lightningGradient: {
-    width: '100%',
-    height: '100%',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  weekContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 16,
-    marginBottom: 40,
-  },
-  dayWrapper: {
-    alignItems: 'center',
-    gap: 8,
-  },
-  dayIndicator: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    borderWidth: 2,
-    borderColor: 'rgba(255,255,255,0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  dayCompleted: {
-    backgroundColor: '#FF6B6B',
-    borderColor: '#FF6B6B',
-  },
-  dayCurrent: {
-    borderColor: '#FF6B6B',
-    borderWidth: 2,
-  },
-  currentDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#FF6B6B',
-  },
-  dayMissed: {
-    borderColor: 'rgba(255,68,68,0.3)',
-  },
-  dayLabel: {
-    fontSize: 12,
-    color: 'rgba(255,255,255,0.4)',
+  walletTitle: {
+    fontSize: fs(14),
+    color: 'rgba(255, 255, 255, 0.7)',
     fontWeight: '600',
   },
-  promoBanner: {
-    marginHorizontal: 24,
-    marginBottom: 24,
-    borderRadius: 20,
-    overflow: 'hidden',
+  balanceAmount: {
+    fontSize: fs(42),
+    fontWeight: 'bold',
+    color: 'white',
+    marginBottom: vs(16),
   },
-  promoGradient: {
-    padding: 20,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
-  },
-  promoContent: {
+  walletStats: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
   },
-  promoText: {
+  walletStat: {
     flex: 1,
   },
-  promoTitle: {
-    fontSize: 16,
-    fontWeight: '700',
+  walletStatLabel: {
+    fontSize: fs(12),
+    color: 'rgba(255, 255, 255, 0.5)',
+    marginBottom: vs(4),
+  },
+  walletStatValue: {
+    fontSize: fs(16),
     color: 'white',
-    marginBottom: 4,
+    fontWeight: '600',
   },
-  promoSubtitle: {
-    fontSize: 13,
-    color: 'rgba(255,255,255,0.6)',
+  walletStatDivider: {
+    width: 1,
+    height: vs(30),
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    marginHorizontal: hs(16),
   },
-  actionButtons: {
+  quickActions: {
     flexDirection: 'row',
-    justifyContent: 'space-around',
-    paddingHorizontal: 24,
-    gap: 12,
+    paddingHorizontal: hs(20),
+    marginBottom: vs(24),
+    gap: hs(12),
   },
   actionButton: {
     flex: 1,
+    height: vs(100),
   },
-  buttonInner: {
+  actionGradient: {
+    flex: 1,
+    borderRadius: ms(16),
+    justifyContent: 'center',
     alignItems: 'center',
-    paddingVertical: 20,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.03)',
-    gap: 8,
+    gap: vs(8),
   },
-  neumorphicShadow: {
-    shadowColor: '#000',
-    shadowOffset: {
-      width: -5,
-      height: -5,
-    },
-    shadowOpacity: 0.3,
-    shadowRadius: 10,
-    elevation: 8,
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.05)',
-  },
-  buttonText: {
-    fontSize: 12,
+  actionText: {
+    fontSize: fs(14),
+    color: 'white',
     fontWeight: '600',
-    color: 'rgba(255,255,255,0.7)',
-    letterSpacing: 0.5,
+  },
+  section: {
+    paddingHorizontal: hs(20),
+    marginBottom: vs(24),
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: vs(16),
+  },
+  sectionTitle: {
+    fontSize: fs(20),
+    fontWeight: 'bold',
+    color: 'white',
+    marginBottom: vs(16),
+  },
+  seeAll: {
+    fontSize: fs(14),
+    color: '#B967FF',
+    fontWeight: '600',
+  },
+  activityCard: {
+    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    borderRadius: ms(16),
+    padding: hs(20),
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.05)',
+  },
+  activityRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  activityItem: {
+    alignItems: 'center',
+    gap: vs(8),
+  },
+  activityInfo: {
+    alignItems: 'center',
+  },
+  activityValue: {
+    fontSize: fs(24),
+    fontWeight: 'bold',
+    color: 'white',
+  },
+  activityLabel: {
+    fontSize: fs(12),
+    color: 'rgba(255, 255, 255, 0.5)',
+    marginTop: vs(2),
+  },
+  challengesScroll: {
+    marginHorizontal: hs(-20),
+    paddingHorizontal: hs(20),
+  },
+  challengeCard: {
+    width: hs(200),
+    marginRight: hs(12),
+  },
+  challengeGradient: {
+    padding: hs(16),
+    borderRadius: ms(16),
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.1)',
+  },
+  challengeTitle: {
+    fontSize: fs(16),
+    fontWeight: 'bold',
+    color: 'white',
+    marginBottom: vs(4),
+  },
+  challengeDesc: {
+    fontSize: fs(12),
+    color: 'rgba(255, 255, 255, 0.6)',
+    marginBottom: vs(12),
+  },
+  challengeReward: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: hs(4),
+  },
+  challengeRewardText: {
+    fontSize: fs(14),
+    fontWeight: '600',
+    color: 'white',
   },
 });

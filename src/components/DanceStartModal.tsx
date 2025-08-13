@@ -19,6 +19,7 @@ import * as Haptics from 'expo-haptics';
 import { useNavigation } from '@react-navigation/native';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
+import { hs, vs, fs, ms, rd } from '../utils/responsive';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
@@ -145,7 +146,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
             style={styles.optionGradient}
           >
             <View style={styles.iconContainer}>
-              <MaterialCommunityIcons name="qrcode-scan" size={32} color="#FF6B6B" />
+              <MaterialCommunityIcons name="qrcode-scan" size={ms(32)} color="#FF6B6B" />
             </View>
             <Text style={styles.optionTitle}>Scan QR Code</Text>
             <Text style={styles.optionDescription}>
@@ -168,7 +169,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
             style={styles.optionGradient}
           >
             <View style={styles.iconContainer}>
-              <MaterialCommunityIcons name="numeric" size={32} color="#B967FF" />
+              <MaterialCommunityIcons name="numeric" size={ms(32)} color="#B967FF" />
             </View>
             <Text style={styles.optionTitle}>Enter Code</Text>
             <Text style={styles.optionDescription}>
@@ -191,7 +192,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
             style={styles.optionGradient}
           >
             <View style={styles.iconContainer}>
-              <MaterialCommunityIcons name="account" size={32} color="#05FFA1" />
+              <MaterialCommunityIcons name="account" size={ms(32)} color="#05FFA1" />
             </View>
             <Text style={styles.optionTitle}>Dance Solo</Text>
             <Text style={styles.optionDescription}>
@@ -214,7 +215,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
       showsVerticalScrollIndicator={false}
     >
       <TouchableOpacity style={styles.backButton} onPress={handleBack}>
-        <Ionicons name="arrow-back" size={24} color="white" />
+        <Ionicons name="arrow-back" size={ms(24)} color="white" />
       </TouchableOpacity>
 
       <Text style={styles.title}>Enter Event Code</Text>
@@ -269,7 +270,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
         
         <View style={styles.scannerOverlay}>
           <TouchableOpacity style={styles.scannerBackButton} onPress={handleBack}>
-            <Ionicons name="arrow-back" size={28} color="white" />
+            <Ionicons name="arrow-back" size={ms(28)} color="white" />
           </TouchableOpacity>
           
           <View style={styles.scannerFrame}>
@@ -354,8 +355,8 @@ const styles = StyleSheet.create({
   },
   modalContent: {
     backgroundColor: 'rgba(10, 10, 15, 0.95)',
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
+    borderTopLeftRadius: ms(24),
+    borderTopRightRadius: ms(24),
     overflow: 'hidden',
     minHeight: screenHeight * 0.65,
   },
@@ -369,8 +370,8 @@ const styles = StyleSheet.create({
     minHeight: screenHeight * 0.5,
   },
   blurContainer: {
-    padding: 24,
-    paddingBottom: 40,
+    padding: hs(24),
+    paddingBottom: vs(40),
     minHeight: screenHeight * 0.65,
   },
   scrollView: {
@@ -378,31 +379,31 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     flexGrow: 1,
-    paddingBottom: 20,
+    paddingBottom: vs(20),
   },
   contentContainer: {
     flex: 1,
   },
   handle: {
-    width: 40,
-    height: 4,
+    width: hs(40),
+    height: vs(4),
     backgroundColor: 'rgba(255, 255, 255, 0.2)',
-    borderRadius: 2,
+    borderRadius: ms(2),
     alignSelf: 'center',
-    marginBottom: 24,
+    marginBottom: vs(24),
   },
   title: {
-    fontSize: 24,
+    fontSize: fs(24),
     fontWeight: 'bold',
     color: 'white',
     textAlign: 'center',
-    marginBottom: 8,
+    marginBottom: vs(8),
   },
   subtitle: {
-    fontSize: 14,
+    fontSize: fs(14),
     color: 'rgba(255, 255, 255, 0.6)',
     textAlign: 'center',
-    marginBottom: 32,
+    marginBottom: vs(32),
   },
   optionsContainer: {
     gap: 16,

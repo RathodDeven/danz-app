@@ -12,6 +12,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../contexts/ThemeContext';
+import { hs, vs, fs, ms, rd } from '../utils/responsive';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -72,9 +73,9 @@ export const CustomTabBar: React.FC<CustomTabBarProps> = ({
         style={styles.tab}
       >
         {route.name === 'Feed' ? (
-          <MaterialCommunityIcons name={iconName as any} size={24} color={color} />
+          <MaterialCommunityIcons name={iconName as any} size={ms(24)} color={color} />
         ) : (
-          <Ionicons name={iconName as any} size={24} color={color} />
+          <Ionicons name={iconName as any} size={ms(24)} color={color} />
         )}
       </TouchableOpacity>
     );
@@ -152,9 +153,9 @@ const styles = StyleSheet.create({
   tabBar: {
     flex: 1,
     flexDirection: 'row',
-    height: Platform.OS === 'ios' ? 60 : 56,
+    height: Platform.OS === 'ios' ? vs(60) : vs(56),
     alignItems: 'center',
-    paddingHorizontal: 10,
+    paddingHorizontal: hs(10),
   },
   leftTabs: {
     flexDirection: 'row',
@@ -169,45 +170,45 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   centerSpace: {
-    width: 90, // Space for the DANZ button
+    width: hs(90), // Space for the DANZ button
   },
   tab: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
     height: '100%',
-    paddingHorizontal: 10,
+    paddingHorizontal: hs(10),
   },
   danzButtonContainer: {
     position: 'absolute',
-    top: -25,
-    left: screenWidth / 2 - 35,
-    width: 70,
-    height: 70,
-    borderRadius: 35,
+    top: vs(-25),
+    left: screenWidth / 2 - hs(35),
+    width: ms(70),
+    height: ms(70),
+    borderRadius: ms(35),
     elevation: 10,
     shadowColor: '#FF1493',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.4,
-    shadowRadius: 15,
+    shadowRadius: ms(15),
     zIndex: 10,
   },
   danzButtonGradient: {
-    width: 70,
-    height: 70,
-    borderRadius: 35,
-    padding: 3,
+    width: ms(70),
+    height: ms(70),
+    borderRadius: ms(35),
+    padding: ms(3),
   },
   danzButtonInner: {
     flex: 1,
     backgroundColor: 'rgba(10, 10, 15, 0.9)',
-    borderRadius: 32,
+    borderRadius: ms(32),
     justifyContent: 'center',
     alignItems: 'center',
   },
   danzIcon: {
-    width: 32,
-    height: 32,
+    width: ms(32),
+    height: ms(32),
   },
   glowEffect: {
     position: 'absolute',
@@ -215,7 +216,7 @@ const styles = StyleSheet.create({
     left: -10,
     right: -10,
     bottom: -20,
-    borderRadius: 40,
+    borderRadius: ms(40),
     zIndex: -1,
   },
 });
