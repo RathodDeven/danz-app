@@ -150,7 +150,10 @@ export const DashboardScreen = () => {
               <View style={styles.walletStatDivider} />
               <View style={styles.walletStat}>
                 <Text style={styles.walletStatLabel}>Streak</Text>
-                <Text style={styles.walletStatValue}>{wallet.streak} days</Text>
+                <View style={styles.streakContainer}>
+                  <MaterialCommunityIcons name="fire" size={ms(16)} color="#FF6B6B" />
+                  <Text style={[styles.walletStatValue, { color: '#FF6B6B' }]}>{wallet.streak} days</Text>
+                </View>
               </View>
             </View>
           </LinearGradient>
@@ -357,6 +360,11 @@ const styles = StyleSheet.create({
     fontSize: fs(16),
     color: 'white',
     fontWeight: '600',
+  },
+  streakContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: hs(4),
   },
   walletStatDivider: {
     width: 1,

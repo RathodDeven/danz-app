@@ -31,6 +31,7 @@ import { DanceScreen } from './src/screens/DanceScreen';
 import { ThemePreviewOverlay } from './src/components/ThemePreviewOverlay';
 import { CustomTabBar } from './src/components/CustomTabBar';
 import { DanceStartModal } from './src/components/DanceStartModal';
+import { StreakRewardModal } from './src/components/StreakRewardModal';
 import { designSystem } from './src/styles/designSystem';
 
 const Tab = createBottomTabNavigator();
@@ -195,9 +196,10 @@ function MainApp() {
 }
 
 function AppContent() {
-  const { state } = useApp();
+  const { state, checkAndUpdateStreak, clearStreakModal } = useApp();
   const { theme } = useTheme();
   const [showSplash, setShowSplash] = React.useState(true);
+  const [hasCheckedStreak, setHasCheckedStreak] = React.useState(false);
   
   // Initialize video player for splash screen
   const videoPlayer = useVideoPlayer(require('./assets/DancingDanz.mp4'), (player) => {
@@ -210,6 +212,18 @@ function AppContent() {
     const timer = setTimeout(() => setShowSplash(false), 2500);
     return () => clearTimeout(timer);
   }, []);
+
+  // Check streak after splash screen and user is authenticated
+  React.useEffect(() => {
+    if (!showSplash && state.isAuthenticated && !hasCheckedStreak && !state.isLoading) {
+      // Delay streak check slightly to ensure smooth transition
+      const streakTimer = setTimeout(() => {
+        checkAndUpdateStreak();
+        setHasCheckedStreak(true);
+      }, 500);
+      return () => clearTimeout(streakTimer);
+    }
+  }, [showSplash, state.isAuthenticated, hasCheckedStreak, state.isLoading, checkAndUpdateStreak]);
 
   // Show splash screen
   if (showSplash) {
@@ -255,6 +269,13 @@ function AppContent() {
       <StatusBar style="light" />
       <MainApp />
       <ThemePreviewOverlay />
+      {state.streakModalData && (
+        <StreakRewardModal
+          visible={!!state.streakModalData}
+          onClose={clearStreakModal}
+          streakData={state.streakModalData}
+        />
+      )}
     </NavigationContainer>
   );
 }

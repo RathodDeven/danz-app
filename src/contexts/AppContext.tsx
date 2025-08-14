@@ -31,7 +31,9 @@ export interface WalletData {
   weeklyEarnings: number;
   totalEarnings: number;
   streak: number;
+  bestStreak: number;
   lastActiveDate: string;
+  lastStreakClaim?: string;
 }
 
 export interface MovementSession {
@@ -162,6 +164,15 @@ export interface AppState {
     longitude: number;
   } | null;
   nearbyEvents: Event[];
+  
+  // Streak Modal
+  streakModalData?: {
+    currentStreak: number;
+    bestStreak: number;
+    reward: number;
+    isNewRecord: boolean;
+    milestone?: number;
+  };
 }
 
 // Initial State
@@ -187,7 +198,9 @@ const initialState: AppState = {
     weeklyEarnings: 150,
     totalEarnings: 500,
     streak: 3,
-    lastActiveDate: new Date().toISOString(),
+    bestStreak: 14,
+    lastActiveDate: new Date().toISOString().split('T')[0],
+    lastStreakClaim: null,
   },
   currentSession: null,
   sessionHistory: [],
@@ -236,7 +249,10 @@ type AppAction =
   | { type: 'ADD_NOTIFICATION'; payload: any }
   | { type: 'CLEAR_NOTIFICATIONS' }
   | { type: 'RESTORE_STATE'; payload: Partial<AppState> }
-  | { type: 'RESET_STATE' };
+  | { type: 'RESET_STATE' }
+  | { type: 'UPDATE_STREAK'; payload: { streak: number; reward: number; isNewRecord: boolean; milestone?: number } }
+  | { type: 'SHOW_STREAK_MODAL'; payload: any }
+  | { type: 'CLEAR_STREAK_MODAL' };
 
 // Reducer
 const appReducer = (state: AppState, action: AppAction): AppState => {
@@ -409,6 +425,31 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
     case 'RESET_STATE':
       return initialState;
     
+    case 'UPDATE_STREAK':
+      const newStreak = action.payload.streak;
+      const currentBest = state.wallet.bestStreak;
+      return {
+        ...state,
+        wallet: {
+          ...state.wallet,
+          streak: newStreak,
+          bestStreak: Math.max(newStreak, currentBest),
+          lastActiveDate: new Date().toISOString().split('T')[0],
+        },
+      };
+    
+    case 'SHOW_STREAK_MODAL':
+      return {
+        ...state,
+        streakModalData: action.payload,
+      };
+    
+    case 'CLEAR_STREAK_MODAL':
+      return {
+        ...state,
+        streakModalData: undefined,
+      };
+    
     default:
       return state;
   }
@@ -436,6 +477,8 @@ interface AppContextType {
   createDanceBond: (partnerId: string, partnerName: string) => void;
   setUserLocation: (location: { latitude: number; longitude: number } | null) => void;
   closeDanzNowPopup: () => void;
+  checkAndUpdateStreak: () => void;
+  clearStreakModal: () => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -916,6 +959,99 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     dispatch({ type: 'SET_DANZ_NOW_POPUP', payload: false });
   };
 
+  const checkAndUpdateStreak = () => {
+    const today = new Date().toISOString().split('T')[0];
+    const lastActive = state.wallet.lastActiveDate;
+    const lastClaim = state.wallet.lastStreakClaim;
+    
+    // Don't show modal if already claimed today
+    if (lastClaim === today) {
+      return;
+    }
+    
+    if (!lastActive || lastActive === today) {
+      // First time or same day - no streak update needed
+      return;
+    }
+    
+    const lastDate = new Date(lastActive);
+    const todayDate = new Date(today);
+    const diffTime = Math.abs(todayDate.getTime() - lastDate.getTime());
+    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    
+    let newStreak = state.wallet.streak;
+    let reward = 0;
+    let milestone: number | undefined;
+    
+    if (diffDays === 1) {
+      // Consecutive day - increment streak
+      newStreak = state.wallet.streak + 1;
+      
+      // Calculate reward based on streak
+      if (newStreak === 7) {
+        reward = 100;
+        milestone = 7;
+      } else if (newStreak === 14) {
+        reward = 250;
+        milestone = 14;
+      } else if (newStreak === 30) {
+        reward = 500;
+        milestone = 30;
+      } else if (newStreak === 60) {
+        reward = 1000;
+        milestone = 60;
+      } else if (newStreak === 100) {
+        reward = 2000;
+        milestone = 100;
+      } else if (newStreak === 365) {
+        reward = 10000;
+        milestone = 365;
+      } else {
+        // Base reward for daily streak
+        reward = 10 + Math.floor(newStreak / 5) * 5;
+      }
+    } else if (diffDays > 1) {
+      // Streak broken - reset to 1
+      newStreak = 1;
+      reward = 10;
+    }
+    
+    const isNewRecord = newStreak > state.wallet.bestStreak;
+    
+    // Update streak
+    dispatch({ 
+      type: 'UPDATE_STREAK', 
+      payload: { streak: newStreak, reward, isNewRecord, milestone } 
+    });
+    
+    // Add reward to wallet
+    if (reward > 0) {
+      dispatch({ type: 'ADD_EARNINGS', payload: reward });
+    }
+    
+    // Show modal
+    dispatch({
+      type: 'SHOW_STREAK_MODAL',
+      payload: {
+        currentStreak: newStreak,
+        bestStreak: Math.max(newStreak, state.wallet.bestStreak),
+        reward,
+        isNewRecord,
+        milestone,
+      },
+    });
+    
+    // Update last claim date
+    dispatch({ 
+      type: 'UPDATE_WALLET', 
+      payload: { lastStreakClaim: today } 
+    });
+  };
+
+  const clearStreakModal = () => {
+    dispatch({ type: 'CLEAR_STREAK_MODAL' });
+  };
+
   const value: AppContextType = {
     state,
     dispatch,
@@ -936,6 +1072,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     createDanceBond,
     setUserLocation,
     closeDanzNowPopup,
+    checkAndUpdateStreak,
+    clearStreakModal,
   };
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>;
