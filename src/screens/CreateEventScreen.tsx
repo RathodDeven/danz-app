@@ -13,29 +13,35 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useApp } from '../contexts/AppContext';
+import { useNavigation } from '@react-navigation/native';
 import { designSystem } from '../styles/designSystem';
 
-export const CreateEventScreen: React.FC = () => {
+export const CreateEventScreen: React.FC = ({ route }: any) => {
   const { state } = useApp();
+  const navigation = useNavigation<any>();
+  const template = route?.params?.template;
+  const templateName = route?.params?.templateName;
+  
   const [currentStep, setCurrentStep] = useState(1);
   const [eventData, setEventData] = useState({
-    title: '',
-    category: 'class' as 'class' | 'ecstatic' | 'workshop' | 'social' | 'competition',
-    description: '',
-    danceStyle: '',
+    title: template?.title || '',
+    category: template?.category || ('class' as 'class' | 'ecstatic' | 'workshop' | 'social' | 'competition'),
+    description: template?.description || '',
+    danceStyle: template?.danceStyle || '',
     date: '',
-    startTime: '',
+    startTime: template?.defaultTime || '',
     endTime: '',
     venue: '',
     address: '',
-    capacity: '',
-    price: '',
-    currency: 'USD' as 'USD' | 'DANZ',
-    danzRewardPercentage: 10,
-    earlyBirdDiscount: false,
-    earlyBirdPrice: '',
-    requirements: '',
-    whatToBring: '',
+    capacity: template?.capacity || '',
+    price: template?.price || '',
+    currency: template?.currency || ('USD' as 'USD' | 'DANZ'),
+    danzRewardPercentage: template?.danzRewardPercentage || 10,
+    earlyBirdDiscount: template?.earlyBirdDiscount || false,
+    earlyBirdPrice: template?.earlyBirdPrice || '',
+    requirements: template?.requirements || '',
+    whatToBring: template?.whatToBring || '',
+    recurrence: template?.recurrence || 'none',
     coverImage: null,
     gallery: [] as any[],
   });
@@ -434,10 +440,18 @@ export const CreateEventScreen: React.FC = () => {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={handleBack} style={styles.backButton}>
+        <TouchableOpacity 
+          onPress={currentStep === 1 ? () => navigation.goBack() : handleBack} 
+          style={styles.backButton}
+        >
           <Ionicons name="arrow-back" size={24} color={designSystem.colors.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>Create Event</Text>
+        <View style={styles.headerCenter}>
+          <Text style={styles.headerTitle}>Create Event</Text>
+          {templateName && (
+            <Text style={styles.headerSubtitle}>Using: {templateName}</Text>
+          )}
+        </View>
         <TouchableOpacity style={styles.saveButton}>
           <Text style={styles.saveButtonText}>Save Draft</Text>
         </TouchableOpacity>
@@ -491,6 +505,10 @@ const styles = StyleSheet.create({
     paddingTop: 60,
     paddingBottom: 16,
   },
+  headerCenter: {
+    flex: 1,
+    alignItems: 'center',
+  },
   backButton: {
     width: 40,
     height: 40,
@@ -501,6 +519,11 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '600',
     color: designSystem.colors.text,
+  },
+  headerSubtitle: {
+    fontSize: 12,
+    color: designSystem.colors.primary,
+    marginTop: 2,
   },
   saveButton: {
     paddingHorizontal: 12,

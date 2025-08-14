@@ -21,6 +21,7 @@ import { DiscoverScreen } from './src/screens/DiscoverScreen';
 import { FeedScreen } from './src/screens/FeedScreen';
 import { ProfileScreen } from './src/screens/ProfileScreen';
 import { CreateEventScreen } from './src/screens/CreateEventScreen';
+import { EventTemplateScreen } from './src/screens/EventTemplateScreen';
 import { EventDetailsModal } from './src/screens/EventDetailsModal';
 import { SubscriptionScreen } from './src/screens/SubscriptionScreen';
 import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen';
@@ -97,7 +98,7 @@ function MainTabs() {
         {userRole === 'facilitator' && (
           <Tab.Screen
             name="Create"
-            component={CreateEventScreen}
+            component={EventTemplateScreen}
             options={{
               tabBarIcon: ({ color, size }) => (
                 <Ionicons name="add-circle" size={size} color={color} />
@@ -171,6 +172,22 @@ function MainApp() {
           presentation: 'fullScreenModal',
           gestureEnabled: false,
           animation: 'slide_from_bottom',
+        }}
+      />
+      <Stack.Screen 
+        name="EventTemplate" 
+        component={EventTemplateScreen}
+        options={{
+          presentation: 'modal',
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen 
+        name="CreateEvent" 
+        component={CreateEventScreen}
+        options={{
+          presentation: 'modal',
+          gestureEnabled: true,
         }}
       />
     </Stack.Navigator>

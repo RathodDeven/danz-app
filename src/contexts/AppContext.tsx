@@ -172,7 +172,7 @@ const initialState: AppState = {
     email: 'user@danz.app',
     joinedAt: new Date(),
     isVerified: true,
-    role: 'dancer',
+    role: 'facilitator',  // Changed to facilitator to enable Create tab
     level: 'Mover',
     xp: 250,
     achievements: [],
