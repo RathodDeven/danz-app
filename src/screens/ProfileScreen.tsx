@@ -321,8 +321,11 @@ export const ProfileScreen: React.FC = () => {
 
   const renderRewards = () => (
     <View style={styles.tabContent}>
-      <View style={styles.walletCard}>
-        <Text style={styles.walletTitle}>Wallet Balance</Text>
+      <TouchableOpacity style={styles.walletCard} onPress={() => navigation.navigate('Wallet')} activeOpacity={0.8}>
+        <View style={styles.walletHeader}>
+          <Text style={styles.walletTitle}>Wallet Balance</Text>
+          <Ionicons name="arrow-forward-circle" size={24} color={designSystem.colors.primary} />
+        </View>
         <Text style={styles.walletBalance}>${state.wallet.balance.toLocaleString()}</Text>
         <View style={styles.walletStats}>
           <View style={styles.walletStat}>
@@ -380,7 +383,7 @@ export const ProfileScreen: React.FC = () => {
           <Text style={[globalStyles.text, { color: theme.colors.text }]}>Subscription & Billing</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
         </TouchableOpacity>
-        <TouchableOpacity style={styles.settingsItem}>
+        <TouchableOpacity style={styles.settingsItem} onPress={() => navigation.navigate('Wallet')}>
           <Ionicons name="wallet-outline" size={20} color={designSystem.colors.text} />
           <Text style={[globalStyles.text, { color: theme.colors.text }]}>Wallet Settings</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
@@ -984,6 +987,12 @@ const styles = StyleSheet.create({
     padding: 24,
     marginBottom: 32,
     alignItems: 'center',
+  },
+  walletHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    width: '100%',
   },
   walletTitle: {
     fontSize: 16,

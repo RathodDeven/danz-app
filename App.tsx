@@ -28,6 +28,7 @@ import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen
 import { CryptoPaymentScreen } from './src/screens/CryptoPaymentScreen';
 import { AccessibilitySettingsScreen } from './src/screens/AccessibilitySettingsScreen';
 import { DanceScreen } from './src/screens/DanceScreen';
+import { WalletScreen } from './src/screens/WalletScreen';
 import { ThemePreviewOverlay } from './src/components/ThemePreviewOverlay';
 import { CustomTabBar } from './src/components/CustomTabBar';
 import { DanceStartModal } from './src/components/DanceStartModal';
@@ -186,6 +187,14 @@ function MainApp() {
       <Stack.Screen 
         name="CreateEvent" 
         component={CreateEventScreen}
+        options={{
+          presentation: 'modal',
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen 
+        name="Wallet" 
+        component={WalletScreen}
         options={{
           presentation: 'modal',
           gestureEnabled: true,

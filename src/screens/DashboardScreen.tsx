@@ -21,7 +21,7 @@ const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 export const DashboardScreen = () => {
   const navigation = useNavigation<any>();
-  const { state, showToast } = useApp();
+  const { state } = useApp();
   const { theme } = useTheme();
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
@@ -89,7 +89,7 @@ export const DashboardScreen = () => {
   };
   
   const handleChallenge = (challengeName: string, reward: number) => {
-    showToast(`Challenge "${challengeName}" started! Complete it to earn ${reward} $DANZ`, 'success');
+    console.log(`Challenge "${challengeName}" started! Complete it to earn ${reward} $DANZ`);
   };
 
   return (
@@ -135,7 +135,7 @@ export const DashboardScreen = () => {
           >
             <View style={styles.walletHeader}>
               <Text style={styles.walletTitle}>$DANZ Balance</Text>
-              <TouchableOpacity onPress={() => showToast('Wallet feature coming soon!', 'info')}>
+              <TouchableOpacity onPress={() => navigation.navigate('Wallet')}>
                 <MaterialCommunityIcons name="wallet-outline" size={ms(20)} color="#B967FF" />
               </TouchableOpacity>
             </View>

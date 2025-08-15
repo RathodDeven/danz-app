@@ -82,8 +82,8 @@ export const CustomTabBar: React.FC<CustomTabBarProps> = ({
   };
 
   return (
-    <View style={[styles.container, { paddingBottom: insets.bottom }]}>
-      <BlurView intensity={80} style={styles.blurContainer}>
+    <View style={styles.container}>
+      <BlurView intensity={80} style={[styles.blurContainer, { paddingBottom: insets.bottom }]}>
         <View style={styles.tabBar}>
           {/* Left side tabs */}
           <View style={styles.leftTabs}>
