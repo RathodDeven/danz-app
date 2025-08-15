@@ -67,7 +67,23 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
     }
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setShowPaymentModal(true);
+    
+    // Navigate to registration screen with event data
+    navigation.navigate('EventRegistration', {
+      event: {
+        id: event.id,
+        title: event.title,
+        host: event.host,
+        date: event.date,
+        time: event.time,
+        location: event.location,
+        price: event.price || 20, // Default price
+        danzPrice: 1800, // DANZ token price (less than $20 for discount)
+        image: event.image,
+        description: event.description,
+        spotsLeft: event.maxParticipants - event.participants,
+      }
+    });
   };
 
   const handlePayment = () => {

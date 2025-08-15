@@ -31,6 +31,7 @@ import { AccessibilitySettingsScreen } from './src/screens/AccessibilitySettings
 import { DanceScreen } from './src/screens/DanceScreen';
 import { WalletScreen } from './src/screens/WalletScreen';
 import { NotificationSettingsScreen } from './src/screens/NotificationSettingsScreen';
+import { EventRegistrationScreen } from './src/screens/EventRegistrationScreen';
 import { ThemePreviewOverlay } from './src/components/ThemePreviewOverlay';
 import { CustomTabBar } from './src/components/CustomTabBar';
 import { DanceStartModal } from './src/components/DanceStartModal';
@@ -213,6 +214,14 @@ function MainApp() {
       <Stack.Screen 
         name="NotificationSettings" 
         component={NotificationSettingsScreen}
+        options={{
+          presentation: 'modal',
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen 
+        name="EventRegistration" 
+        component={EventRegistrationScreen}
         options={{
           presentation: 'modal',
           gestureEnabled: true,

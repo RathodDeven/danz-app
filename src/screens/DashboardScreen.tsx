@@ -116,9 +116,22 @@ export const DashboardScreen = () => {
               style={styles.logoImage}
               resizeMode="contain"
             />
-            <TouchableOpacity style={styles.notificationButton}>
-              <Ionicons name="notifications-outline" size={ms(24)} color="white" />
-            </TouchableOpacity>
+            <View style={styles.headerRight}>
+              <TouchableOpacity style={styles.notificationButton}>
+                <Ionicons name="notifications-outline" size={ms(24)} color="white" />
+              </TouchableOpacity>
+              <TouchableOpacity onPress={() => navigation.navigate('Profile')} style={styles.profileButton}>
+                {state.user?.avatar && typeof state.user.avatar === 'string' && state.user.avatar.startsWith('file') ? (
+                  <Image source={{ uri: state.user.avatar }} style={styles.profileImage} />
+                ) : (
+                  <View style={styles.profilePlaceholder}>
+                    <Text style={styles.profileInitial}>
+                      {state.user?.name?.charAt(0).toUpperCase() || 'D'}
+                    </Text>
+                  </View>
+                )}
+              </TouchableOpacity>
+            </View>
           </View>
           
           <Text style={styles.greeting}>Welcome back, {state.user?.name || 'Dancer'}!</Text>
@@ -305,8 +318,35 @@ const styles = StyleSheet.create({
     width: hs(100),
     height: vs(40),
   },
+  headerRight: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: hs(8),
+  },
   notificationButton: {
     padding: hs(8),
+  },
+  profileButton: {
+    width: ms(36),
+    height: ms(36),
+    borderRadius: ms(18),
+    overflow: 'hidden',
+  },
+  profileImage: {
+    width: '100%',
+    height: '100%',
+  },
+  profilePlaceholder: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: 'rgba(185, 103, 255, 0.3)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  profileInitial: {
+    fontSize: fs(16),
+    fontWeight: '700',
+    color: 'white',
   },
   greeting: {
     fontSize: fs(28),
