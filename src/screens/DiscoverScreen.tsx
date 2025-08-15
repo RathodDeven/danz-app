@@ -13,6 +13,7 @@ import {
   Alert,
   Platform,
   PixelRatio,
+  useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -57,6 +58,8 @@ export const DiscoverScreen: React.FC = () => {
   const { styles: globalStyles } = useGlobalStyles();
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isSmallScreen = width < 350;
   
   // Tab state
   const [activeTab, setActiveTab] = useState<'foryou' | 'nearby'>('foryou');

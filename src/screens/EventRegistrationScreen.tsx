@@ -9,6 +9,7 @@ import {
   Image,
   Alert,
   ActivityIndicator,
+  useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -36,6 +37,8 @@ export const EventRegistrationScreen: React.FC = () => {
   const navigation = useNavigation();
   const route = useRoute();
   const { state } = useApp();
+  const { width } = useWindowDimensions();
+  const isSmallScreen = width < 350;
   const event = (route.params as any)?.event as EventData;
   
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'danz'>('card');
@@ -159,8 +162,12 @@ export const EventRegistrationScreen: React.FC = () => {
             <Text style={[
               styles.paymentMethodName,
               paymentMethod === 'card' && styles.paymentMethodNameActive
-            ]}>Credit/Debit Card</Text>
-            <Text style={styles.paymentMethodDesc}>Secure payment via Stripe</Text>
+            ]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              {isSmallScreen ? 'Card' : 'Credit/Debit Card'}
+            </Text>
+            <Text style={styles.paymentMethodDesc} numberOfLines={1}>
+              {isSmallScreen ? 'Via Stripe' : 'Secure payment via Stripe'}
+            </Text>
           </View>
         </View>
         <View style={styles.paymentPrice}>
@@ -193,7 +200,9 @@ export const EventRegistrationScreen: React.FC = () => {
                 styles.paymentMethodName,
                 paymentMethod === 'danz' && styles.paymentMethodNameActive,
                 !canPayWithDanz && styles.textDisabled
-              ]}>DANZ Tokens</Text>
+              ]} numberOfLines={1}>
+                {isSmallScreen ? 'DANZ' : 'DANZ Tokens'}
+              </Text>
               <Text style={[
                 styles.paymentMethodDesc,
                 !canPayWithDanz && styles.textDisabled
@@ -257,8 +266,8 @@ export const EventRegistrationScreen: React.FC = () => {
           ) : (
             <>
               <MaterialCommunityIcons name="ticket-confirmation" size={24} color="white" />
-              <Text style={styles.registerButtonText}>
-                Complete Registration
+              <Text style={styles.registerButtonText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {isSmallScreen ? 'Register' : 'Complete Registration'}
               </Text>
             </>
           )}

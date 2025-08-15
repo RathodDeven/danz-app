@@ -8,7 +8,8 @@ import {
   Animated,
   Dimensions,
   Platform,
-  Image
+  Image,
+  useWindowDimensions
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
@@ -23,6 +24,8 @@ export const DashboardScreen = () => {
   const navigation = useNavigation<any>();
   const { state } = useApp();
   const { theme } = useTheme();
+  const { width } = useWindowDimensions();
+  const isSmallScreen = width < 350;
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
   
@@ -159,13 +162,38 @@ export const DashboardScreen = () => {
             
             <View style={styles.progressStats}>
               <View style={styles.progressStat}>
-                <Text style={styles.progressStatLabel}>Level</Text>
-                <Text style={styles.progressStatValue}>{state.user?.level || 'Beginner'}</Text>
+                <Text 
+                  style={styles.progressStatLabel}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
+                  {isSmallScreen ? 'Lvl' : 'Level'}
+                </Text>
+                <Text 
+                  style={styles.progressStatValue}
+                  numberOfLines={1}
+                  ellipsizeMode="tail"
+                >
+                  {state.user?.level || 'Beginner'}
+                </Text>
               </View>
               <View style={styles.progressStatDivider} />
               <View style={styles.progressStat}>
-                <Text style={styles.progressStatLabel}>Total XP</Text>
-                <Text style={[styles.progressStatValue, { color: '#B967FF' }]}>{state.user?.xp || 0}</Text>
+                <Text 
+                  style={styles.progressStatLabel}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
+                  {isSmallScreen ? 'XP' : 'Total XP'}
+                </Text>
+                <Text 
+                  style={[styles.progressStatValue, { color: '#B967FF' }]}
+                  numberOfLines={1}
+                >
+                  {state.user?.xp || 0}
+                </Text>
               </View>
             </View>
           </LinearGradient>
@@ -212,24 +240,30 @@ export const DashboardScreen = () => {
                 <View style={styles.activityItem}>
                   <MaterialCommunityIcons name="fire" size={ms(24)} color="#FF6B6B" />
                   <View style={styles.activityInfo}>
-                    <Text style={styles.activityValue}>{todayMinutes}</Text>
-                    <Text style={styles.activityLabel}>Minutes</Text>
+                    <Text style={styles.activityValue} numberOfLines={1}>{todayMinutes}</Text>
+                    <Text style={styles.activityLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                      {isSmallScreen ? 'Min' : 'Minutes'}
+                    </Text>
                   </View>
                 </View>
                 
                 <View style={styles.activityItem}>
                   <MaterialCommunityIcons name="lightning-bolt" size={ms(24)} color="#FFD700" />
                   <View style={styles.activityInfo}>
-                    <Text style={styles.activityValue}>{todayCalories}</Text>
-                    <Text style={styles.activityLabel}>Calories</Text>
+                    <Text style={styles.activityValue} numberOfLines={1}>{todayCalories}</Text>
+                    <Text style={styles.activityLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                      {isSmallScreen ? 'Cal' : 'Calories'}
+                    </Text>
                   </View>
                 </View>
                 
                 <View style={styles.activityItem}>
                   <MaterialCommunityIcons name="music" size={ms(24)} color="#B967FF" />
                   <View style={styles.activityInfo}>
-                    <Text style={styles.activityValue}>{todaySongs}</Text>
-                    <Text style={styles.activityLabel}>Songs</Text>
+                    <Text style={styles.activityValue} numberOfLines={1}>{todaySongs}</Text>
+                    <Text style={styles.activityLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+                      Songs
+                    </Text>
                   </View>
                 </View>
               </View>
@@ -474,6 +508,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-around',
   },
   activityItem: {
+    flex: 1,
     alignItems: 'center',
     gap: vs(8),
   },

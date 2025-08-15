@@ -287,7 +287,9 @@ function AppContent() {
             style={styles.splashLogo}
             resizeMode="contain"
           />
-          <Text style={[styles.tagline, { color: '#ffffff' }]}>Move. Connect. Earn.</Text>
+          <Text style={[styles.tagline, { color: '#ffffff' }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
+            Move. Connect. Earn.
+          </Text>
           <View style={[styles.pulseDot, { backgroundColor: theme.colors.primary }]} />
         </View>
       </View>
@@ -301,7 +303,9 @@ function AppContent() {
         <StatusBar style="light" />
         <View style={styles.loading}>
           <ActivityIndicator size="large" color={theme.colors.primary} />
-          <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>Loading your dance journey...</Text>
+          <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            Loading your dance journey...
+          </Text>
         </View>
       </LinearGradient>
     );

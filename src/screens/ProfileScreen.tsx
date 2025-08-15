@@ -12,6 +12,7 @@ import {
   StatusBar,
   ActivityIndicator,
   Image,
+  useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -31,6 +32,9 @@ export const ProfileScreen: React.FC = () => {
   const { styles: globalStyles } = useGlobalStyles();
   const navigation = useNavigation();
   const route = useRoute();
+  const { width } = useWindowDimensions();
+  const isSmallScreen = width < 350;
+  const isTinyScreen = width < 320;
   
   // Get the selected tab from navigation params if provided
   const initialTab = (route.params as any)?.selectedTab || 'overview';
@@ -259,28 +263,70 @@ export const ProfileScreen: React.FC = () => {
     </View>
   );
 
-  const renderQuickStats = () => (
-    <View style={styles.quickStats}>
-      <View style={styles.statCard}>
-        <Text style={[globalStyles.h3, { color: theme.colors.text }]}>
-          {(state.wallet.balance + (state.danceSession?.danzEarned || 0)).toLocaleString()}
-        </Text>
-        <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>$DANZ</Text>
-      </View>
-      <View style={styles.statCard}>
-        <Text style={[globalStyles.h3, { color: theme.colors.text }]}>{state.user?.bonds?.length || 0}</Text>
-        <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>Bonds</Text>
-      </View>
-      <View style={styles.statCard}>
-        <Text style={[globalStyles.h3, { color: theme.colors.text }]}>{state.wallet.streak}</Text>
-        <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>Day Streak</Text>
-      </View>
-      <View style={styles.statCard}>
-        <Text style={[globalStyles.h3, { color: theme.colors.text }]}>{state.user?.achievements?.length || 0}</Text>
-        <Text style={[globalStyles.caption, { color: theme.colors.textSecondary }]}>Badges</Text>
-      </View>
-    </View>
-  );
+  const renderQuickStats = () => {
+    const stats = [
+      { 
+        value: state.user?.xp || 0, 
+        label: isTinyScreen ? 'XP' : 'Total XP',
+        icon: '⭐'
+      },
+      { 
+        value: state.user?.bonds?.length || 0, 
+        label: isTinyScreen ? '🔗' : 'Bonds',
+        icon: '🔗'
+      },
+      { 
+        value: state.wallet.streak, 
+        label: isTinyScreen ? '🔥' : (isSmallScreen ? 'Streak' : 'Day Streak'),
+        icon: '🔥'
+      },
+      { 
+        value: state.user?.achievements?.length || 0, 
+        label: isTinyScreen ? '🏅' : 'Badges',
+        icon: '🏅'
+      },
+    ];
+
+    return (
+      <ScrollView 
+        horizontal={isSmallScreen}
+        showsHorizontalScrollIndicator={false}
+        style={styles.quickStats}
+        contentContainerStyle={isSmallScreen ? styles.quickStatsScrollContent : null}
+      >
+        <View style={[
+          styles.quickStatsInner,
+          isSmallScreen && styles.quickStatsInnerSmall
+        ]}>
+          {stats.map((stat) => (
+            <View key={stat.label} style={[
+              styles.statCard,
+              isSmallScreen && styles.statCardSmall
+            ]}>
+              {isTinyScreen && (
+                <Text style={styles.statIcon}>{stat.icon}</Text>
+              )}
+              <Text 
+                style={[globalStyles.h3, { color: theme.colors.text }]}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+              >
+                {stat.value.toLocaleString()}
+              </Text>
+              <Text 
+                style={[globalStyles.caption, { color: theme.colors.textSecondary }]}
+                numberOfLines={1}
+                ellipsizeMode="tail"
+              >
+                {stat.label}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </ScrollView>
+    );
+  };
 
   const renderSubscriptionSection = () => {
     const subscriptionInfo = getSubscriptionInfo();
@@ -878,10 +924,18 @@ const styles = StyleSheet.create({
     color: designSystem.colors.textSecondary,
   },
   quickStats: {
-    flexDirection: 'row',
     paddingHorizontal: 24,
     marginBottom: 24,
+  },
+  quickStatsScrollContent: {
+    paddingRight: 24,
+  },
+  quickStatsInner: {
+    flexDirection: 'row',
     gap: 12,
+  },
+  quickStatsInnerSmall: {
+    gap: 8,
   },
   statCard: {
     flex: 1,
@@ -889,6 +943,16 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     alignItems: 'center',
+    minWidth: 70,
+  },
+  statCardSmall: {
+    minWidth: 80,
+    flex: 0,
+    padding: 12,
+  },
+  statIcon: {
+    fontSize: 20,
+    marginBottom: 4,
   },
   statNumber: {
     fontSize: 18,

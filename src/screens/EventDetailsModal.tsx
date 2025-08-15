@@ -8,6 +8,7 @@ import {
   Alert,
   Dimensions,
   Share,
+  useWindowDimensions,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
@@ -25,6 +26,8 @@ interface EventDetailsModalProps {
 
 export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation, route }) => {
   const { state, registerForEvent } = useApp();
+  const { width } = useWindowDimensions();
+  const isSmallScreen = width < 350;
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'card' | 'danz' | 'voucher'>('card');
   const [showPaymentModal, setShowPaymentModal] = useState(false);
 
@@ -216,7 +219,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
       </View>
       
       <View style={styles.attendeesGrid}>
-        {Array.from({ length: 12 }, (_, i) => (
+        {Array.from({ length: isSmallScreen ? 8 : 12 }, (_, i) => (
           <View key={i} style={styles.attendeeAvatar}>
             <Text style={styles.attendeeAvatarText}>
               {['👸', '🕺', '💃', '🌟', '🔥', '💫', '⚡', '🌊', '🎭', '🎪', '🌀', '🎯'][i]}
@@ -224,7 +227,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
           </View>
         ))}
         <View style={styles.moreAttendees}>
-          <Text style={styles.moreAttendeesText}>+{event.participants - 12}</Text>
+          <Text style={styles.moreAttendeesText}>+{event.participants - (isSmallScreen ? 8 : 12)}</Text>
         </View>
       </View>
       
@@ -287,7 +290,9 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
                 onPress={() => setSelectedPaymentMethod('card')}
               >
                 <Ionicons name="card" size={24} color={designSystem.colors.text} />
-                <Text style={styles.paymentMethodText}>Credit Card / Apple Pay</Text>
+                <Text style={styles.paymentMethodText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+                {isSmallScreen ? 'Card/Apple Pay' : 'Credit Card / Apple Pay'}
+              </Text>
                 {selectedPaymentMethod === 'card' && (
                   <Ionicons name="checkmark-circle" size={20} color={designSystem.colors.primary} />
                 )}
@@ -299,8 +304,12 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
               >
                 <MaterialCommunityIcons name="currency-usd" size={24} color={designSystem.colors.primary} />
                 <View style={styles.paymentMethodContent}>
-                  <Text style={styles.paymentMethodText}>$DANZ Tokens</Text>
-                  <Text style={styles.paymentMethodSubtext}>Balance: ${state.wallet.balance}</Text>
+                  <Text style={styles.paymentMethodText} numberOfLines={1}>
+                    {isSmallScreen ? 'DANZ' : '$DANZ Tokens'}
+                  </Text>
+                  <Text style={styles.paymentMethodSubtext} numberOfLines={1}>
+                    Balance: ${state.wallet.balance}
+                  </Text>
                 </View>
                 {selectedPaymentMethod === 'danz' && (
                   <Ionicons name="checkmark-circle" size={20} color={designSystem.colors.primary} />
