@@ -111,7 +111,7 @@ class MotionService {
     const minProcessInterval = 100; // Minimum 100ms between updates
 
     // Start accelerometer
-    this.subscriptions.accelerometer = Accelerometer.addListener((data) => {
+    const accelSubscription = Accelerometer.addListener((data) => {
       lastAccel = data;
       const now = Date.now();
       if (now - lastProcessTime >= minProcessInterval) {
@@ -119,21 +119,24 @@ class MotionService {
         this.processMotionData(lastAccel, lastGyro, lastMotion);
       }
     });
+    this.subscriptions.accelerometer = accelSubscription;
 
     // Start gyroscope (optional, might not be available on all devices)
     try {
-      this.subscriptions.gyroscope = Gyroscope.addListener((data) => {
+      const gyroSubscription = Gyroscope.addListener((data) => {
         lastGyro = data;
       });
+      this.subscriptions.gyroscope = gyroSubscription;
     } catch (error) {
       console.log('Gyroscope not available');
     }
 
     // Start device motion (combines accelerometer + gyroscope)
     try {
-      this.subscriptions.deviceMotion = DeviceMotion.addListener((data) => {
+      const motionSubscription = DeviceMotion.addListener((data) => {
         lastMotion = data;
       });
+      this.subscriptions.deviceMotion = motionSubscription;
     } catch (error) {
       console.log('DeviceMotion not available');
     }

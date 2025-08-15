@@ -16,6 +16,7 @@ import { AccessibilityProvider, useAccessibility } from './src/contexts/Accessib
 // Import screens
 import { AuthScreen } from './src/screens/AuthScreen';
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
+import { LoginScreen } from './src/screens/LoginScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
 import { DiscoverScreen } from './src/screens/DiscoverScreen';
 import { FeedScreen } from './src/screens/FeedScreen';
@@ -119,6 +120,9 @@ function MainTabs() {
 }
 
 function MainApp() {
+  const { state } = useApp();
+  const isAuthenticated = state.user?.id && state.user?.id !== 'demo-user';
+  
   return (
     <Stack.Navigator
       screenOptions={{
@@ -126,7 +130,11 @@ function MainApp() {
         presentation: 'modal',
       }}
     >
-      <Stack.Screen name="MainTabs" component={MainTabs} />
+      {!isAuthenticated ? (
+        <Stack.Screen name="Login" component={LoginScreen} />
+      ) : (
+        <Stack.Screen name="TabNavigator" component={MainTabs} />
+      )}
       <Stack.Screen 
         name="EventDetails" 
         component={EventDetailsModal}
@@ -224,7 +232,8 @@ function AppContent() {
 
   // Check streak after splash screen and user is authenticated
   React.useEffect(() => {
-    if (!showSplash && state.isAuthenticated && !hasCheckedStreak && !state.isLoading) {
+    const hasUser = state.user?.id && state.user?.id !== 'demo-user';
+    if (!showSplash && hasUser && !hasCheckedStreak && !state.isLoading) {
       // Delay streak check slightly to ensure smooth transition
       const streakTimer = setTimeout(() => {
         checkAndUpdateStreak();
@@ -232,7 +241,7 @@ function AppContent() {
       }, 500);
       return () => clearTimeout(streakTimer);
     }
-  }, [showSplash, state.isAuthenticated, hasCheckedStreak, state.isLoading, checkAndUpdateStreak]);
+  }, [showSplash, state.user, hasCheckedStreak, state.isLoading, checkAndUpdateStreak]);
 
   // Show splash screen
   if (showSplash) {
