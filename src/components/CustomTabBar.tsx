@@ -42,8 +42,10 @@ export const CustomTabBar: React.FC<CustomTabBarProps> = ({
         return focused ? 'view-grid' : 'view-grid-outline';
       case 'Profile':
         return focused ? 'person' : 'person-outline';
+      case 'Create':
+        return focused ? 'add-circle' : 'add-circle-outline';
       default:
-        return 'circle';
+        return 'help-circle-outline';
     }
   };
 
@@ -74,6 +76,8 @@ export const CustomTabBar: React.FC<CustomTabBarProps> = ({
       >
         {route.name === 'Feed' ? (
           <MaterialCommunityIcons name={iconName as any} size={ms(24)} color={color} />
+        ) : route.name === 'Create' ? (
+          <Ionicons name={iconName as any} size={ms(24)} color={color} />
         ) : (
           <Ionicons name={iconName as any} size={ms(24)} color={color} />
         )}
