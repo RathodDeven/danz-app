@@ -200,7 +200,7 @@ const initialState: AppState = {
     streak: 3,
     bestStreak: 14,
     lastActiveDate: new Date().toISOString().split('T')[0],
-    lastStreakClaim: null,
+    lastStreakClaim: undefined,
   },
   currentSession: null,
   sessionHistory: [],
@@ -966,28 +966,51 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     
     // Don't show modal if already claimed today
     if (lastClaim === today) {
+      // Update last active date but don't show modal
+      if (lastActive !== today) {
+        dispatch({ type: 'UPDATE_WALLET', payload: { lastActiveDate: today } });
+      }
       return;
     }
-    
-    if (!lastActive || lastActive === today) {
-      // First time or same day - no streak update needed
-      return;
-    }
-    
-    const lastDate = new Date(lastActive);
-    const todayDate = new Date(today);
-    const diffTime = Math.abs(todayDate.getTime() - lastDate.getTime());
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
     
     let newStreak = state.wallet.streak;
     let reward = 0;
     let milestone: number | undefined;
+    let shouldShowModal = false;
     
-    if (diffDays === 1) {
-      // Consecutive day - increment streak
-      newStreak = state.wallet.streak + 1;
+    if (!lastActive) {
+      // First time user - start streak at 1
+      newStreak = 1;
+      reward = 10;
+      shouldShowModal = true;
+    } else if (lastActive === today) {
+      // Same day, but haven't claimed yet (shouldn't happen but handle it)
+      shouldShowModal = false;
+      return;
+    } else {
+      // Calculate days difference
+      const lastDate = new Date(lastActive);
+      const todayDate = new Date(today);
+      const diffTime = Math.abs(todayDate.getTime() - lastDate.getTime());
+      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
       
-      // Calculate reward based on streak
+      if (diffDays === 1) {
+        // Consecutive day - increment streak
+        newStreak = state.wallet.streak + 1;
+        shouldShowModal = true;
+      } else if (diffDays > 1) {
+        // Streak broken - reset to 1
+        newStreak = 1;
+        reward = 10;
+        shouldShowModal = true;
+      } else {
+        // Same day or error - don't update
+        return;
+      }
+    }
+    
+    // Calculate rewards based on streak milestones
+    if (shouldShowModal) {
       if (newStreak === 7) {
         reward = 100;
         milestone = 7;
@@ -1006,46 +1029,48 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       } else if (newStreak === 365) {
         reward = 10000;
         milestone = 365;
-      } else {
-        // Base reward for daily streak
+      } else if (newStreak > 1) {
+        // Base reward for daily streak beyond day 1
         reward = 10 + Math.floor(newStreak / 5) * 5;
       }
-    } else if (diffDays > 1) {
-      // Streak broken - reset to 1
-      newStreak = 1;
-      reward = 10;
+      // Day 1 already has reward = 10 set above
     }
     
-    const isNewRecord = newStreak > state.wallet.bestStreak;
-    
-    // Update streak
-    dispatch({ 
-      type: 'UPDATE_STREAK', 
-      payload: { streak: newStreak, reward, isNewRecord, milestone } 
-    });
-    
-    // Add reward to wallet
-    if (reward > 0) {
-      dispatch({ type: 'ADD_EARNINGS', payload: reward });
+    if (shouldShowModal) {
+      const isNewRecord = newStreak > state.wallet.bestStreak;
+      
+      // Update streak and last active date
+      dispatch({ 
+        type: 'UPDATE_STREAK', 
+        payload: { streak: newStreak, reward, isNewRecord, milestone } 
+      });
+      
+      // Add reward to wallet
+      if (reward > 0) {
+        dispatch({ type: 'ADD_EARNINGS', payload: reward });
+      }
+      
+      // Show modal
+      dispatch({
+        type: 'SHOW_STREAK_MODAL',
+        payload: {
+          currentStreak: newStreak,
+          bestStreak: Math.max(newStreak, state.wallet.bestStreak),
+          reward,
+          isNewRecord,
+          milestone,
+        },
+      });
+      
+      // Update last claim date and active date
+      dispatch({ 
+        type: 'UPDATE_WALLET', 
+        payload: { 
+          lastStreakClaim: today,
+          lastActiveDate: today
+        } 
+      });
     }
-    
-    // Show modal
-    dispatch({
-      type: 'SHOW_STREAK_MODAL',
-      payload: {
-        currentStreak: newStreak,
-        bestStreak: Math.max(newStreak, state.wallet.bestStreak),
-        reward,
-        isNewRecord,
-        milestone,
-      },
-    });
-    
-    // Update last claim date
-    dispatch({ 
-      type: 'UPDATE_WALLET', 
-      payload: { lastStreakClaim: today } 
-    });
   };
 
   const clearStreakModal = () => {
