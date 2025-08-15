@@ -36,7 +36,7 @@ export const DanceScreen: React.FC = () => {
   const [seconds, setSeconds] = useState(0);
   const [bpm, setBpm] = useState(0);
   const [isActive, setIsActive] = useState(true);
-  const [danzEarned, setDanzEarned] = useState(0);
+  const [xpEarned, setXpEarned] = useState(0);
   
   // Animation values
   const pulseAnim = useRef(new Animated.Value(1)).current;
@@ -117,8 +117,8 @@ export const DanceScreen: React.FC = () => {
           ]).start();
         }
         
-        // Calculate earnings (0.5 DANZ per second for demo)
-        setDanzEarned(prev => prev + 0.5);
+        // Calculate XP earned (2 XP per second)
+        setXpEarned(prev => prev + 2);
       }, 1000);
     } else if (!isActive && seconds !== 0) {
       if (interval) clearInterval(interval);
@@ -146,9 +146,10 @@ export const DanceScreen: React.FC = () => {
     // Update session data
     updateDanceSession({
       duration: seconds,
-      danzEarned: Math.floor(danzEarned),
+      danzEarned: 0, // No longer tracking tokens
       movementScore: Math.floor(Math.random() * 30) + 70,
       caloriesBurned: Math.floor(seconds * 0.15),
+      xpEarned: Math.floor(xpEarned),
     });
     
     stopDancing();
@@ -274,8 +275,8 @@ export const DanceScreen: React.FC = () => {
         </Animated.Text>
         <Text style={styles.bpmText}>{bpm || '--'} BPM</Text>
         <View style={styles.earnedContainer}>
-          <Text style={styles.earnedAmount}>{Math.floor(danzEarned)}</Text>
-          <Text style={styles.earnedLabel}>$DANZ EARNED</Text>
+          <Text style={styles.earnedAmount}>+{Math.floor(xpEarned)}</Text>
+          <Text style={styles.earnedLabel}>XP EARNED</Text>
         </View>
       </View>
     </View>

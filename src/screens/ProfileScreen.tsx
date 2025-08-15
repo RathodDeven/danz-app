@@ -420,27 +420,26 @@ export const ProfileScreen: React.FC = () => {
 
   const renderRewards = () => (
     <View style={styles.tabContent}>
-      <TouchableOpacity style={styles.walletCard} onPress={() => navigation.navigate('Wallet')} activeOpacity={0.8}>
-        <View style={styles.walletHeader}>
-          <Text style={styles.walletTitle}>Wallet Balance</Text>
-          <Ionicons name="arrow-forward-circle" size={24} color={designSystem.colors.primary} />
+      <View style={styles.achievementCard}>
+        <View style={styles.achievementHeader}>
+          <Text style={styles.achievementTitle}>Your Achievements</Text>
+          <MaterialCommunityIcons name="trophy" size={24} color={designSystem.colors.primary} />
         </View>
-        <Text style={styles.walletBalance}>${state.wallet.balance.toLocaleString()}</Text>
-        <View style={styles.walletStats}>
-          <View style={styles.walletStat}>
-            <Text style={styles.walletStatLabel}>Today</Text>
-            <Text style={styles.walletStatValue}>+{state.wallet.todayEarnings}</Text>
+        <View style={styles.achievementStats}>
+          <View style={styles.achievementStat}>
+            <Text style={styles.achievementStatValue}>{state.user?.achievements?.length || 0}</Text>
+            <Text style={styles.achievementStatLabel}>Unlocked</Text>
           </View>
-          <View style={styles.walletStat}>
-            <Text style={styles.walletStatLabel}>This Week</Text>
-            <Text style={styles.walletStatValue}>+{state.wallet.weeklyEarnings}</Text>
+          <View style={styles.achievementStat}>
+            <Text style={styles.achievementStatValue}>{state.user?.xp || 0}</Text>
+            <Text style={styles.achievementStatLabel}>Total XP</Text>
           </View>
-          <View style={styles.walletStat}>
-            <Text style={styles.walletStatLabel}>All Time</Text>
-            <Text style={styles.walletStatValue}>{state.wallet.totalEarnings}</Text>
+          <View style={styles.achievementStat}>
+            <Text style={styles.achievementStatValue}>{state.wallet?.streak || 0}</Text>
+            <Text style={styles.achievementStatLabel}>Day Streak</Text>
           </View>
         </View>
-      </TouchableOpacity>
+      </View>
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Achievements</Text>
@@ -449,10 +448,10 @@ export const ProfileScreen: React.FC = () => {
             { id: 'welcome', title: '🌱 First Dance', description: 'Completed your first session', category: 'movement' },
             { id: 'streak', title: '🔥 7-Day Streak', description: 'Danced for 7 days straight', category: 'consistency' },
           ]).map((achievement: any) => (
-            <View key={achievement.id} style={styles.achievementCard}>
+            <View key={achievement.id} style={styles.achievementItem}>
               <Text style={styles.achievementIcon}>{achievement.title.split(' ')[0]}</Text>
               <View style={styles.achievementContent}>
-                <Text style={styles.achievementTitle}>{achievement.title.substring(2)}</Text>
+                <Text style={styles.achievementItemTitle}>{achievement.title.substring(2)}</Text>
                 <Text style={styles.achievementDescription}>{achievement.description}</Text>
               </View>
             </View>
@@ -1148,6 +1147,37 @@ const styles = StyleSheet.create({
     gap: 12,
   },
   achievementCard: {
+    backgroundColor: 'rgba(185, 103, 255, 0.1)',
+    borderRadius: 20,
+    padding: 20,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: 'rgba(185, 103, 255, 0.2)',
+  },
+  achievementHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 16,
+  },
+  achievementStats: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+  },
+  achievementStat: {
+    alignItems: 'center',
+  },
+  achievementStatValue: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: designSystem.colors.text,
+  },
+  achievementStatLabel: {
+    fontSize: 12,
+    color: designSystem.colors.textSecondary,
+    marginTop: 4,
+  },
+  achievementItem: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.05)',
@@ -1162,6 +1192,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   achievementTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: designSystem.colors.text,
+  },
+  achievementItemTitle: {
     fontSize: 16,
     fontWeight: '600',
     color: designSystem.colors.text,

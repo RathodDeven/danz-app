@@ -30,9 +30,7 @@ export const DashboardScreen = () => {
   const todayMinutes = state.danceSession?.duration ? Math.floor(state.danceSession.duration / 60) : 0;
   const todayCalories = state.danceSession?.caloriesBurned || 0;
   const todaySongs = state.danceSession?.duration ? Math.floor(state.danceSession.duration / 30) : 0;
-  const todayEarnings = state.danceSession?.danzEarned || 0;
-  
-  const wallet = state.wallet || { balance: 0, todayEarnings: todayEarnings, streak: 0 };
+  const streak = state.wallet?.streak || 0;
 
   useEffect(() => {
     Animated.parallel([
@@ -88,8 +86,8 @@ export const DashboardScreen = () => {
     navigation.navigate('DanceScreen');
   };
   
-  const handleChallenge = (challengeName: string, reward: number) => {
-    console.log(`Challenge "${challengeName}" started! Complete it to earn ${reward} $DANZ`);
+  const handleChallenge = (challengeName: string) => {
+    console.log(`Challenge "${challengeName}" started!`);
   };
 
   return (
@@ -124,36 +122,37 @@ export const DashboardScreen = () => {
           </View>
           
           <Text style={styles.greeting}>Welcome back, {state.user?.name || 'Dancer'}!</Text>
-          <Text style={styles.subGreeting}>Ready to move and earn?</Text>
+          <Text style={styles.subGreeting}>Ready to move today?</Text>
         </Animated.View>
 
-        {/* Wallet Card */}
+        {/* Progress Card */}
         <AnimatedCard delay={200}>
           <LinearGradient
             colors={['rgba(255, 20, 147, 0.1)', 'rgba(185, 103, 255, 0.1)']}
-            style={styles.walletCard}
+            style={styles.progressCard}
           >
-            <View style={styles.walletHeader}>
-              <Text style={styles.walletTitle}>$DANZ Balance</Text>
-              <TouchableOpacity onPress={() => navigation.navigate('Wallet')}>
-                <MaterialCommunityIcons name="wallet-outline" size={ms(20)} color="#B967FF" />
+            <View style={styles.progressHeader}>
+              <Text style={styles.progressTitle}>Your Journey</Text>
+              <TouchableOpacity onPress={() => navigation.navigate('Profile')}>
+                <MaterialCommunityIcons name="trophy-outline" size={ms(20)} color="#B967FF" />
               </TouchableOpacity>
             </View>
             
-            <Text style={styles.balanceAmount}>{wallet.balance.toFixed(2)}</Text>
+            <View style={styles.mainStreak}>
+              <MaterialCommunityIcons name="fire" size={ms(40)} color="#FF6B6B" />
+              <Text style={styles.streakAmount}>{streak}</Text>
+              <Text style={styles.streakText}>Day Streak</Text>
+            </View>
             
-            <View style={styles.walletStats}>
-              <View style={styles.walletStat}>
-                <Text style={styles.walletStatLabel}>Today</Text>
-                <Text style={styles.walletStatValue}>+{todayEarnings}</Text>
+            <View style={styles.progressStats}>
+              <View style={styles.progressStat}>
+                <Text style={styles.progressStatLabel}>Level</Text>
+                <Text style={styles.progressStatValue}>{state.user?.level || 'Beginner'}</Text>
               </View>
-              <View style={styles.walletStatDivider} />
-              <View style={styles.walletStat}>
-                <Text style={styles.walletStatLabel}>Streak</Text>
-                <View style={styles.streakContainer}>
-                  <MaterialCommunityIcons name="fire" size={ms(16)} color="#FF6B6B" />
-                  <Text style={[styles.walletStatValue, { color: '#FF6B6B' }]}>{wallet.streak} days</Text>
-                </View>
+              <View style={styles.progressStatDivider} />
+              <View style={styles.progressStat}>
+                <Text style={styles.progressStatLabel}>Total XP</Text>
+                <Text style={[styles.progressStatValue, { color: '#B967FF' }]}>{state.user?.xp || 0}</Text>
               </View>
             </View>
           </LinearGradient>
@@ -238,7 +237,7 @@ export const DashboardScreen = () => {
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.challengesScroll}>
               <TouchableOpacity 
                 style={styles.challengeCard}
-                onPress={() => handleChallenge('Morning Mover', 25)}
+                onPress={() => handleChallenge('Morning Mover')}
                 activeOpacity={0.8}
               >
                 <LinearGradient
@@ -248,15 +247,15 @@ export const DashboardScreen = () => {
                   <Text style={styles.challengeTitle}>Morning Mover</Text>
                   <Text style={styles.challengeDesc}>Dance for 10 minutes before noon</Text>
                   <View style={styles.challengeReward}>
-                    <MaterialCommunityIcons name="cash" size={ms(16)} color="#05FFA1" />
-                    <Text style={styles.challengeRewardText}>+25 $DANZ</Text>
+                    <MaterialCommunityIcons name="star" size={ms(16)} color="#05FFA1" />
+                    <Text style={styles.challengeRewardText}>+50 XP</Text>
                   </View>
                 </LinearGradient>
               </TouchableOpacity>
 
               <TouchableOpacity 
                 style={styles.challengeCard}
-                onPress={() => handleChallenge('Beat Master', 50)}
+                onPress={() => handleChallenge('Beat Master')}
                 activeOpacity={0.8}
               >
                 <LinearGradient
@@ -266,8 +265,8 @@ export const DashboardScreen = () => {
                   <Text style={styles.challengeTitle}>Beat Master</Text>
                   <Text style={styles.challengeDesc}>Hit 150+ BPM for 30 seconds</Text>
                   <View style={styles.challengeReward}>
-                    <MaterialCommunityIcons name="cash" size={ms(16)} color="#FF6B6B" />
-                    <Text style={styles.challengeRewardText}>+50 $DANZ</Text>
+                    <MaterialCommunityIcons name="star" size={ms(16)} color="#FF6B6B" />
+                    <Text style={styles.challengeRewardText}>+100 XP</Text>
                   </View>
                 </LinearGradient>
               </TouchableOpacity>
@@ -319,7 +318,7 @@ const styles = StyleSheet.create({
     fontSize: fs(16),
     color: 'rgba(255, 255, 255, 0.6)',
   },
-  walletCard: {
+  progressCard: {
     marginHorizontal: hs(20),
     marginBottom: vs(20),
     padding: hs(20),
@@ -327,36 +326,44 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.1)',
   },
-  walletHeader: {
+  progressHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: vs(12),
   },
-  walletTitle: {
+  progressTitle: {
     fontSize: fs(14),
     color: 'rgba(255, 255, 255, 0.7)',
     fontWeight: '600',
   },
-  balanceAmount: {
+  mainStreak: {
+    alignItems: 'center',
+    marginVertical: vs(16),
+  },
+  streakAmount: {
     fontSize: fs(42),
     fontWeight: 'bold',
     color: 'white',
     marginBottom: vs(16),
   },
-  walletStats: {
+  streakText: {
+    fontSize: fs(14),
+    color: 'rgba(255, 255, 255, 0.7)',
+  },
+  progressStats: {
     flexDirection: 'row',
     alignItems: 'center',
   },
-  walletStat: {
+  progressStat: {
     flex: 1,
   },
-  walletStatLabel: {
+  progressStatLabel: {
     fontSize: fs(12),
     color: 'rgba(255, 255, 255, 0.5)',
     marginBottom: vs(4),
   },
-  walletStatValue: {
+  progressStatValue: {
     fontSize: fs(16),
     color: 'white',
     fontWeight: '600',
@@ -366,7 +373,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: hs(4),
   },
-  walletStatDivider: {
+  progressStatDivider: {
     width: 1,
     height: vs(30),
     backgroundColor: 'rgba(255, 255, 255, 0.1)',
