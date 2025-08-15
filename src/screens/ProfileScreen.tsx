@@ -482,6 +482,11 @@ export const ProfileScreen: React.FC = () => {
           <Text style={[globalStyles.text, { color: theme.colors.text }]}>Subscription & Billing</Text>
           <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
         </TouchableOpacity>
+        <TouchableOpacity style={styles.settingsItem} onPress={() => navigation.navigate('NotificationSettings')}>
+          <Ionicons name="notifications-outline" size={20} color={designSystem.colors.text} />
+          <Text style={[globalStyles.text, { color: theme.colors.text }]}>Notification Settings</Text>
+          <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
+        </TouchableOpacity>
         <TouchableOpacity style={styles.settingsItem} onPress={() => navigation.navigate('Wallet')}>
           <Ionicons name="wallet-outline" size={20} color={designSystem.colors.text} />
           <Text style={[globalStyles.text, { color: theme.colors.text }]}>Wallet Settings</Text>

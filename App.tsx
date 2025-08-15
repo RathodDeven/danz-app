@@ -30,11 +30,13 @@ import { CryptoPaymentScreen } from './src/screens/CryptoPaymentScreen';
 import { AccessibilitySettingsScreen } from './src/screens/AccessibilitySettingsScreen';
 import { DanceScreen } from './src/screens/DanceScreen';
 import { WalletScreen } from './src/screens/WalletScreen';
+import { NotificationSettingsScreen } from './src/screens/NotificationSettingsScreen';
 import { ThemePreviewOverlay } from './src/components/ThemePreviewOverlay';
 import { CustomTabBar } from './src/components/CustomTabBar';
 import { DanceStartModal } from './src/components/DanceStartModal';
 import { StreakRewardModal } from './src/components/StreakRewardModal';
 import { designSystem } from './src/styles/designSystem';
+import notificationService from './src/services/notificationService';
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -208,6 +210,14 @@ function MainApp() {
           gestureEnabled: true,
         }}
       />
+      <Stack.Screen 
+        name="NotificationSettings" 
+        component={NotificationSettingsScreen}
+        options={{
+          presentation: 'modal',
+          gestureEnabled: true,
+        }}
+      />
     </Stack.Navigator>
   );
 }
@@ -227,6 +237,12 @@ function AppContent() {
 
   React.useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), 2500);
+    
+    // Initialize notifications
+    notificationService.initialize().then((granted) => {
+      console.log('Notifications initialized:', granted);
+    });
+    
     return () => clearTimeout(timer);
   }, []);
 
