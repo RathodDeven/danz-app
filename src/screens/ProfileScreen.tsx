@@ -10,15 +10,19 @@ import {
   Modal,
   SafeAreaView,
   StatusBar,
+  ActivityIndicator,
+  Image,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
+import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useGlobalStyles } from '../hooks/useGlobalStyles';
 import { designSystem } from '../styles/designSystem';
+import { profileService } from '../services/supabase';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 export const ProfileScreen: React.FC = () => {
@@ -33,6 +37,8 @@ export const ProfileScreen: React.FC = () => {
   const [selectedTab, setSelectedTab] = useState<'overview' | 'events' | 'rewards' | 'settings'>(initialTab);
   const [editModalVisible, setEditModalVisible] = useState(false);
   const [themeModalVisible, setThemeModalVisible] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [profileImage, setProfileImage] = useState<string | null>(state.user?.avatar || null);
   const [editForm, setEditForm] = useState({
     name: state.user?.name || '',
     bio: state.user?.bio || '',
@@ -95,6 +101,88 @@ export const ProfileScreen: React.FC = () => {
     );
   };
 
+  const pickImage = async () => {
+    // Request permission
+    const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Please grant camera roll permissions to change your profile picture.');
+      return;
+    }
+
+    // Open image picker
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      handleImageUpload(result.assets[0].uri);
+    }
+  };
+
+  const takePhoto = async () => {
+    // Request permission
+    const { status } = await ImagePicker.requestCameraPermissionsAsync();
+    if (status !== 'granted') {
+      Alert.alert('Permission needed', 'Please grant camera permissions to take a photo.');
+      return;
+    }
+
+    // Open camera
+    const result = await ImagePicker.launchCameraAsync({
+      allowsEditing: true,
+      aspect: [1, 1],
+      quality: 0.7,
+    });
+
+    if (!result.canceled && result.assets[0]) {
+      handleImageUpload(result.assets[0].uri);
+    }
+  };
+
+  const handleImageUpload = async (imageUri: string) => {
+    setUploadingImage(true);
+    try {
+      // For now, just set the local image
+      // In production, upload to Supabase
+      setProfileImage(imageUri);
+      
+      // Update user context
+      if (state.user) {
+        await updateProfile({ ...state.user, avatar: imageUri });
+      }
+      
+      // TODO: Upload to Supabase when connected
+      // const avatarUrl = await profileService.uploadAvatar(state.user?.id || '', imageUri);
+      // if (avatarUrl) {
+      //   setProfileImage(avatarUrl);
+      //   await updateProfile({ ...state.user, avatar: avatarUrl });
+      // }
+      
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      Alert.alert('Error', 'Failed to update profile picture');
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
+  const showImageOptions = () => {
+    Alert.alert(
+      'Change Profile Picture',
+      'Choose an option',
+      [
+        { text: 'Take Photo', onPress: takePhoto },
+        { text: 'Choose from Library', onPress: pickImage },
+        { text: 'Cancel', style: 'cancel' },
+      ],
+      { cancelable: true }
+    );
+  };
+
   const renderProfileHeader = () => (
     <View style={styles.profileHeader}>
       <LinearGradient
@@ -103,16 +191,27 @@ export const ProfileScreen: React.FC = () => {
       >
         <BlurView intensity={20} style={styles.headerContent}>
           <View style={styles.avatarContainer}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>
-                {state.user?.name?.charAt(0).toUpperCase() || 'D'}
-              </Text>
-            </View>
+            <TouchableOpacity onPress={showImageOptions} disabled={uploadingImage}>
+              {profileImage ? (
+                <Image source={{ uri: profileImage }} style={styles.avatarImage} />
+              ) : (
+                <View style={styles.avatar}>
+                  <Text style={styles.avatarText}>
+                    {state.user?.name?.charAt(0).toUpperCase() || 'D'}
+                  </Text>
+                </View>
+              )}
+              {uploadingImage && (
+                <View style={styles.uploadingOverlay}>
+                  <ActivityIndicator size="small" color="white" />
+                </View>
+              )}
+            </TouchableOpacity>
             <TouchableOpacity 
               style={styles.editAvatarButton}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                Alert.alert('Avatar', 'Avatar upload coming soon!');
+                showImageOptions();
               }}
             >
               <Ionicons name="camera" size={16} color="white" />
@@ -341,7 +440,7 @@ export const ProfileScreen: React.FC = () => {
             <Text style={styles.walletStatValue}>{state.wallet.totalEarnings}</Text>
           </View>
         </View>
-      </View>
+      </TouchableOpacity>
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Achievements</Text>
@@ -677,10 +776,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  avatarImage: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    borderWidth: 2,
+    borderColor: designSystem.colors.primary,
+  },
   avatarText: {
     fontSize: 32,
     color: 'white',
     fontWeight: 'bold',
+  },
+  uploadingOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    borderRadius: 40,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   editAvatarButton: {
     position: 'absolute',
