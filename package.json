@@ -9,6 +9,7 @@
     "web": "expo start --web"
   },
   "dependencies": {
+    "@expo/webpack-config": "^19.0.1",
     "@react-native-async-storage/async-storage": "^2.1.2",
     "@react-native-community/datetimepicker": "^8.4.4",
     "@react-navigation/bottom-tabs": "^7.4.5",
@@ -36,12 +37,14 @@
     "expo-task-manager": "^13.1.6",
     "expo-video": "~2.2.2",
     "react": "19.0.0",
+    "react-dom": "^19.1.1",
     "react-native": "0.79.5",
     "react-native-gesture-handler": "~2.24.0",
     "react-native-qrcode-svg": "^6.3.15",
     "react-native-safe-area-context": "^5.4.0",
     "react-native-screens": "~4.11.1",
     "react-native-svg": "^15.11.2",
+    "react-native-web": "^0.21.0",
     "react-native-worklets-core": "^1.6.2",
     "zustand": "^5.0.7"
   },

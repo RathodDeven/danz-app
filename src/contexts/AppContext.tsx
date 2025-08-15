@@ -177,20 +177,9 @@ export interface AppState {
 
 // Initial State
 const initialState: AppState = {
-  user: {
-    id: '1',
-    name: 'DANZ User',
-    email: 'user@danz.app',
-    joinedAt: new Date(),
-    isVerified: true,
-    role: 'facilitator',  // Changed to facilitator to enable Create tab
-    level: 'Mover',
-    xp: 250,
-    achievements: [],
-    bonds: [],
-  },
-  isAuthenticated: true,
-  hasCompletedOnboarding: true,
+  user: null,
+  isAuthenticated: false,
+  hasCompletedOnboarding: false,
   showDanzNowPopup: false,
   wallet: {
     balance: 100,
@@ -731,12 +720,18 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       // Mock login - in production, this would be an API call
       await new Promise(resolve => setTimeout(resolve, 1000));
       
+      // Basic validation
+      if (!email || !password) {
+        throw new Error('Email and password are required');
+      }
+      
       const mockUser: User = {
-        id: '1',
+        id: Date.now().toString(),
         name: email.split('@')[0],
         email,
         joinedAt: new Date(),
         isVerified: true,
+        role: email.includes('facilitator') ? 'facilitator' : 'dancer',
         level: 'Beginner',
         xp: 0,
         achievements: [],
@@ -745,6 +740,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       
       dispatch({ type: 'SET_USER', payload: mockUser });
       dispatch({ type: 'SET_AUTHENTICATED', payload: true });
+      dispatch({ type: 'SET_ONBOARDING_COMPLETED', payload: true });
+      
+      // Store auth data
+      await AsyncStorage.setItem('user', JSON.stringify(mockUser));
+      await AsyncStorage.setItem('isAuthenticated', 'true');
       
       // Show DANZ NOW popup for returning users
       dispatch({ type: 'SET_DANZ_NOW_POPUP', payload: true });

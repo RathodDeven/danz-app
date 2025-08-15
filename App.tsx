@@ -124,7 +124,7 @@ function MainTabs() {
 
 function MainApp() {
   const { state } = useApp();
-  const isAuthenticated = state.user?.id && state.user?.id !== 'demo-user';
+  const isAuthenticated = state.isAuthenticated && state.user?.id;
   
   return (
     <Stack.Navigator

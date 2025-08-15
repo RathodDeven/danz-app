@@ -36,6 +36,16 @@
       ],
       "edgeToEdgeEnabled": true
     },
+    "web": {
+      "favicon": "./assets/favicon.png",
+      "name": "DANZ - Move. Connect. Earn.",
+      "shortName": "DANZ",
+      "description": "The world's first move-to-earn platform for dancers",
+      "backgroundColor": "#1a1a2e",
+      "themeColor": "#ff6ec7",
+      "display": "standalone",
+      "orientation": "portrait"
+    },
     "plugins": [
       "expo-font",
       "expo-video"

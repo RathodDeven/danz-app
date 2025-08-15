@@ -22,7 +22,7 @@ import { useApp } from '../contexts/AppContext';
 
 export const LoginScreen: React.FC = () => {
   const navigation = useNavigation();
-  const { dispatch } = useApp();
+  const { login, register } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [name, setName] = useState('');
@@ -37,31 +37,30 @@ export const LoginScreen: React.FC = () => {
     }
 
     setIsLoading(true);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    
     try {
+      let result;
       if (isSignUp) {
-        const result = await authService.signUp(email, password, name);
-        if (result.user) {
-          Alert.alert('Success', 'Account created! Please check your email to verify.');
+        result = await register(name, email, password);
+        if (result.success) {
+          Alert.alert('Welcome to DANZ!', 'Your account has been created successfully.');
           setIsSignUp(false);
+          // Auto-login after signup
+          const loginResult = await login(email, password);
+          if (loginResult.success) {
+            // Navigation will be handled by AppContext state change
+          }
+        } else {
+          Alert.alert('Registration Failed', result.error || 'Please try again');
         }
       } else {
-        const result = await authService.signIn(email, password);
-        if (result.user) {
-          // Update app context with user data
-          dispatch({
-            type: 'UPDATE_USER',
-            payload: {
-              id: result.user.id,
-              email: result.user.email,
-              name: result.user.user_metadata?.name || 'Dancer',
-            },
-          });
-          
-          // Navigate to main app
-          navigation.reset({
-            index: 0,
-            routes: [{ name: 'TabNavigator' }],
-          });
+        result = await login(email, password);
+        if (result.success) {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          // Navigation will be handled by AppContext state change
+        } else {
+          Alert.alert('Login Failed', result.error || 'Invalid email or password');
         }
       }
     } catch (error: any) {
@@ -71,22 +70,15 @@ export const LoginScreen: React.FC = () => {
     }
   };
 
+  // Remove skip/demo functionality - require real authentication
+  // If you want to keep a demo mode, you can uncomment this:
+  /*
   const handleSkip = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    // Use demo mode without database
-    dispatch({
-      type: 'UPDATE_USER',
-      payload: {
-        id: 'demo-user',
-        email: 'demo@danz.app',
-        name: 'Demo User',
-      },
-    });
-    navigation.reset({
-      index: 0,
-      routes: [{ name: 'TabNavigator' }],
-    });
+    // Use demo credentials
+    login('demo@danz.app', 'demo123');
   };
+  */
 
   return (
     <LinearGradient
@@ -187,10 +179,8 @@ export const LoginScreen: React.FC = () => {
               </Text>
             </TouchableOpacity>
           </BlurView>
-
-          <TouchableOpacity style={styles.skipButton} onPress={handleSkip}>
-            <Text style={styles.skipText}>Continue as Guest</Text>
-          </TouchableOpacity>
+          
+          {/* Guest mode removed - authentication required */}
         </KeyboardAvoidingView>
       </SafeAreaView>
     </LinearGradient>
