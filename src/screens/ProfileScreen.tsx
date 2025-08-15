@@ -22,6 +22,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useGlobalStyles } from '../hooks/useGlobalStyles';
+import { EditProfileModal } from '../components/EditProfileModal';
 import { designSystem } from '../styles/designSystem';
 import { profileService } from '../services/supabase';
 import { useNavigation, useRoute } from '@react-navigation/native';
@@ -43,11 +44,7 @@ export const ProfileScreen: React.FC = () => {
   const [themeModalVisible, setThemeModalVisible] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [profileImage, setProfileImage] = useState<string | null>(state.user?.avatar || null);
-  const [editForm, setEditForm] = useState({
-    name: state.user?.name || '',
-    bio: state.user?.bio || '',
-    city: state.user?.city || '',
-  });
+  // Edit form state is now managed by EditProfileModal
   
   // Update selected tab when navigation params change
   React.useEffect(() => {
@@ -646,63 +643,7 @@ export const ProfileScreen: React.FC = () => {
     </View>
   );
 
-  const renderEditModal = () => (
-    <Modal
-      visible={editModalVisible}
-      animationType="slide"
-      presentationStyle="pageSheet"
-      onRequestClose={() => setEditModalVisible(false)}
-    >
-      <LinearGradient colors={[designSystem.colors.background, designSystem.colors.surface]} style={styles.modalContainer}>
-        <View style={styles.modalHeader}>
-          <TouchableOpacity onPress={() => setEditModalVisible(false)}>
-            <Text style={styles.modalCancelText}>Cancel</Text>
-          </TouchableOpacity>
-          <Text style={styles.modalTitle}>Edit Profile</Text>
-          <TouchableOpacity onPress={handleSaveProfile}>
-            <Text style={styles.modalSaveText}>Save</Text>
-          </TouchableOpacity>
-        </View>
-        
-        <ScrollView style={styles.modalContent}>
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Name</Text>
-            <TextInput
-              style={styles.textInput}
-              value={editForm.name}
-              onChangeText={(text) => setEditForm(prev => ({ ...prev, name: text }))}
-              placeholder="Enter your name"
-              placeholderTextColor={designSystem.colors.textSecondary}
-            />
-          </View>
-          
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Bio</Text>
-            <TextInput
-              style={[styles.textInput, styles.textArea]}
-              value={editForm.bio}
-              onChangeText={(text) => setEditForm(prev => ({ ...prev, bio: text }))}
-              placeholder="Tell us about your dance journey"
-              placeholderTextColor={designSystem.colors.textSecondary}
-              multiline
-              numberOfLines={4}
-            />
-          </View>
-          
-          <View style={styles.inputGroup}>
-            <Text style={styles.inputLabel}>Location</Text>
-            <TextInput
-              style={styles.textInput}
-              value={editForm.city}
-              onChangeText={(text) => setEditForm(prev => ({ ...prev, city: text }))}
-              placeholder="City, Country"
-              placeholderTextColor={designSystem.colors.textSecondary}
-            />
-          </View>
-        </ScrollView>
-      </LinearGradient>
-    </Modal>
-  );
+  // Old edit modal replaced with EditProfileModal component
 
   const renderThemeModal = () => (
     <Modal
@@ -781,7 +722,12 @@ export const ProfileScreen: React.FC = () => {
         <View style={styles.bottomSpacer} />
       </ScrollView>
       
-      {renderEditModal()}
+      <EditProfileModal
+        visible={editModalVisible}
+        onClose={() => setEditModalVisible(false)}
+        user={state.user}
+        onSave={handleSaveProfile}
+      />
       {renderThemeModal()}
     </SafeAreaView>
   );
