@@ -1,12 +1,14 @@
 import React from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { View, Text, StyleSheet, ActivityIndicator, Image, Dimensions } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
+import { LinearGradientCompat as LinearGradient } from './src/utils/platformUtils';
 import { NavigationContainer } from '@react-navigation/native';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { createStackNavigator } from '@react-navigation/stack';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
-import { VideoView, useVideoPlayer } from 'expo-video';
+import { Platform } from 'react-native';
+const VideoView = Platform.OS === 'web' ? View : require('expo-video').VideoView;
+const useVideoPlayer = Platform.OS === 'web' ? () => null : require('expo-video').useVideoPlayer;
 
 // Context Providers
 import { AppProvider, useApp } from './src/contexts/AppContext';
@@ -237,8 +239,8 @@ function AppContent() {
   const [showSplash, setShowSplash] = React.useState(true);
   const [hasCheckedStreak, setHasCheckedStreak] = React.useState(false);
   
-  // Initialize video player for splash screen
-  const videoPlayer = useVideoPlayer(require('./assets/DancingDanz.mp4'), (player) => {
+  // Initialize video player for splash screen (mobile only)
+  const videoPlayer = Platform.OS === 'web' ? null : useVideoPlayer(require('./assets/DancingDanz.mp4'), (player) => {
     player.loop = true;
     player.muted = true;
     player.play();
@@ -272,11 +274,15 @@ function AppContent() {
   if (showSplash) {
     return (
       <View style={styles.splashContainer}>
-        <VideoView
-          player={videoPlayer}
-          style={StyleSheet.absoluteFill}
-          contentFit="cover"
-        />
+        {Platform.OS === 'web' ? (
+          <View style={StyleSheet.absoluteFill} />
+        ) : (
+          <VideoView
+            player={videoPlayer}
+            style={StyleSheet.absoluteFill}
+            contentFit="cover"
+          />
+        )}
         <LinearGradient 
           colors={['rgba(26, 0, 51, 0.7)', 'rgba(45, 27, 105, 0.8)', 'rgba(10, 0, 51, 0.9)']} 
           style={StyleSheet.absoluteFill}
