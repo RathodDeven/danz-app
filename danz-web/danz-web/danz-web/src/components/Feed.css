@@ -1,0 +1,394 @@
+/* Feed Styles - Exact Mobile App Recreation */
+
+.feed {
+  padding: 0;
+  max-width: 100%;
+  min-height: 100%;
+  overflow-y: auto;
+  padding-bottom: 0;
+}
+
+/* Header */
+.feed-header {
+  padding: 24px 24px 16px 24px;
+}
+
+.feed-title {
+  font-size: 32px;
+  font-weight: bold;
+  color: white;
+  margin: 0;
+}
+
+.feed-subtitle {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 4px 0 0 0;
+}
+
+/* Tab Header */
+.tab-header {
+  display: flex;
+  padding: 0 24px;
+  margin-bottom: 24px;
+  gap: 0;
+}
+
+.tab {
+  flex: 1;
+  padding: 12px;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid transparent;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 16px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.tab.active {
+  color: #FF6EC7;
+  border-bottom-color: #FF6EC7;
+}
+
+/* Create Post */
+.create-post-container {
+  display: flex;
+  align-items: center;
+  margin: 0 24px 24px 24px;
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 16px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.create-post-container:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.create-post-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 20px;
+  background: linear-gradient(135deg, #FF6EC7, #B967FF);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12px;
+}
+
+.create-post-avatar-text {
+  font-size: 16px;
+  color: white;
+  font-weight: bold;
+}
+
+.create-post-input {
+  flex: 1;
+  padding: 8px 0;
+}
+
+.create-post-placeholder {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+.create-post-button {
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  background: rgba(255, 110, 199, 0.1);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.create-post-button:hover {
+  background: rgba(255, 110, 199, 0.2);
+  transform: scale(1.05);
+}
+
+/* Posts */
+.post-container {
+  background: rgba(255, 255, 255, 0.05);
+  margin: 0 24px 16px 24px;
+  border-radius: 16px;
+  padding: 20px;
+  animation: slideUp 0.5s ease-out;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.post-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.user-info {
+  display: flex;
+  align-items: center;
+  flex: 1;
+}
+
+.user-avatar {
+  width: 48px;
+  height: 48px;
+  border-radius: 24px;
+  background: rgba(255, 110, 199, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 12px;
+}
+
+.user-avatar-text {
+  font-size: 20px;
+}
+
+.user-details {
+  flex: 1;
+}
+
+.user-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: white;
+}
+
+.post-time {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+  margin-top: 2px;
+}
+
+.post-location {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+  margin-top: 2px;
+}
+
+.more-button {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 20px;
+  cursor: pointer;
+  padding: 4px;
+}
+
+/* Event Tag */
+.event-tag {
+  display: inline-flex;
+  align-items: center;
+  background: rgba(255, 110, 199, 0.1);
+  padding: 4px 8px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  gap: 4px;
+}
+
+.event-icon {
+  font-size: 16px;
+}
+
+.event-tag-text {
+  font-size: 12px;
+  color: #FF6EC7;
+  font-weight: 500;
+}
+
+/* Post Content */
+.post-content {
+  font-size: 16px;
+  color: white;
+  line-height: 24px;
+  margin-bottom: 16px;
+}
+
+.tag-text {
+  color: #FF6EC7;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tag-text:hover {
+  color: #B967FF;
+}
+
+/* Media */
+.media-container {
+  margin-bottom: 16px;
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.media-placeholder {
+  height: 200px;
+  background: linear-gradient(135deg, rgba(255, 110, 199, 0.3), rgba(185, 103, 255, 0.3));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.media-placeholder:hover {
+  background: linear-gradient(135deg, rgba(255, 110, 199, 0.4), rgba(185, 103, 255, 0.4));
+}
+
+.media-icon {
+  font-size: 40px;
+}
+
+.media-text {
+  font-size: 14px;
+  color: white;
+  margin-top: 8px;
+  font-weight: 500;
+}
+
+/* Post Actions */
+.post-actions {
+  display: flex;
+  align-items: center;
+}
+
+.action-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: transparent;
+  border: none;
+  margin-right: 24px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  padding: 4px;
+}
+
+.action-button:hover {
+  transform: scale(1.1);
+}
+
+.action-icon {
+  font-size: 24px;
+}
+
+.action-text {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.6);
+  font-weight: 500;
+}
+
+.action-button.liked .action-text {
+  color: #FF6EC7;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.save-button {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  transition: all 0.3s ease;
+}
+
+.save-button:hover {
+  transform: scale(1.1);
+}
+
+.save-icon {
+  font-size: 20px;
+}
+
+/* Empty Bonds */
+.empty-bonds {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 60px 24px;
+  text-align: center;
+}
+
+.empty-bonds-icon {
+  font-size: 64px;
+  margin-bottom: 16px;
+  opacity: 0.5;
+}
+
+.empty-bonds-title {
+  font-size: 20px;
+  font-weight: bold;
+  color: white;
+  margin: 0 0 8px 0;
+}
+
+.empty-bonds-text {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.6);
+  line-height: 24px;
+  max-width: 280px;
+  margin: 0;
+}
+/* Responsive Styles */
+@media screen and (min-width: 768px) {
+  .feed-screen {
+    padding: 0 30px;
+  }
+  
+  .feed-post {
+    max-width: 600px;
+    margin: 0 auto 20px;
+  }
+  
+  .bonds-grid {
+    grid-template-columns: repeat(3, 1fr);
+    max-width: 800px;
+    margin: 0 auto;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .feed-post {
+    max-width: 480px;
+  }
+  
+  .bonds-grid {
+    max-width: 480px;
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media screen and (max-width: 374px) {
+  .feed-tabs {
+    padding: 0 16px;
+  }
+  
+  .post-content {
+    font-size: 13px;
+  }
+  
+  .bonds-grid {
+    grid-template-columns: 1fr;
+  }
+}
+EOF < /dev/null

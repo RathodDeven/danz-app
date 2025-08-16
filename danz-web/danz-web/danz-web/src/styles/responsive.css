@@ -1,0 +1,433 @@
+/* Responsive Design System for DANZ Web App */
+
+/* Breakpoint Variables */
+:root {
+  /* Mobile First Breakpoints */
+  --mobile-small: 320px;
+  --mobile-medium: 375px;
+  --mobile-large: 414px;
+  --tablet: 768px;
+  --desktop: 1024px;
+  --desktop-large: 1440px;
+  --desktop-xlarge: 1920px;
+  
+  /* Container Max Widths */
+  --container-mobile: 100%;
+  --container-tablet: 768px;
+  --container-desktop: 1024px;
+  --container-desktop-large: 1200px;
+  
+  /* Responsive Spacing */
+  --spacing-mobile: 16px;
+  --spacing-tablet: 24px;
+  --spacing-desktop: 32px;
+  
+  /* Responsive Font Sizes */
+  --font-h1-mobile: 28px;
+  --font-h1-tablet: 32px;
+  --font-h1-desktop: 40px;
+  
+  --font-h2-mobile: 22px;
+  --font-h2-tablet: 26px;
+  --font-h2-desktop: 32px;
+  
+  --font-body-mobile: 14px;
+  --font-body-tablet: 16px;
+  --font-body-desktop: 16px;
+  
+  --font-small-mobile: 11px;
+  --font-small-tablet: 12px;
+  --font-small-desktop: 13px;
+}
+
+/* Base Mobile Styles (Mobile First Approach) */
+.responsive-container {
+  width: 100%;
+  padding: 0 var(--spacing-mobile);
+  margin: 0 auto;
+}
+
+/* Small Mobile (320px - 374px) */
+@media screen and (max-width: 374px) {
+  .app-container {
+    max-width: 100%;
+  }
+  
+  .tab-bar {
+    max-width: 100%;
+  }
+  
+  .tab-label {
+    font-size: 9px;
+  }
+  
+  .danz-button-inner {
+    width: 44px;
+    height: 44px;
+  }
+  
+  .section-title {
+    font-size: 20px;
+  }
+  
+  .trending-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Medium Mobile (375px - 413px) - iPhone 11/12/13 */
+@media screen and (min-width: 375px) and (max-width: 413px) {
+  .app-container {
+    max-width: 100%;
+  }
+  
+  .tab-bar {
+    max-width: 100%;
+  }
+}
+
+/* Large Mobile (414px - 767px) - iPhone Plus/Max */
+@media screen and (min-width: 414px) and (max-width: 767px) {
+  .app-container {
+    max-width: 100%;
+  }
+  
+  .tab-bar {
+    max-width: 100%;
+  }
+  
+  .featured-event-card {
+    min-width: 320px;
+  }
+  
+  .facilitator-card {
+    min-width: 200px;
+  }
+}
+
+/* Tablet (768px - 1023px) - iPad */
+@media screen and (min-width: 768px) and (max-width: 1023px) {
+  .app-wrapper {
+    padding: 20px;
+  }
+  
+  .app-container {
+    max-width: var(--container-tablet);
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+  }
+  
+  .tab-bar {
+    max-width: var(--container-tablet);
+    bottom: 20px;
+    border-radius: 0 0 20px 20px;
+  }
+  
+  .main-content {
+    padding-bottom: 80px;
+  }
+  
+  /* Dashboard Adjustments */
+  .dashboard-header {
+    padding: 30px;
+  }
+  
+  .progress-card {
+    padding: 30px;
+  }
+  
+  .quick-actions {
+    grid-template-columns: repeat(4, 1fr);
+    padding: 0 30px;
+  }
+  
+  .activity-stats {
+    grid-template-columns: repeat(3, 1fr);
+    padding: 0 30px;
+  }
+  
+  /* Discover Adjustments */
+  .section-header {
+    padding: 0 30px;
+  }
+  
+  .events-scroll {
+    padding: 0 30px;
+  }
+  
+  .featured-event-card {
+    min-width: 340px;
+  }
+  
+  .facilitator-card {
+    min-width: 220px;
+  }
+  
+  .trending-grid {
+    grid-template-columns: repeat(3, 1fr);
+    padding: 0 30px;
+  }
+  
+  /* Feed Adjustments */
+  .feed-screen {
+    padding: 0 30px;
+  }
+  
+  .feed-post {
+    max-width: 600px;
+    margin: 0 auto 20px;
+  }
+  
+  /* Profile Adjustments */
+  .stats-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  
+  .progress-chart {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Desktop (1024px - 1439px) */
+@media screen and (min-width: 1024px) and (max-width: 1439px) {
+  .app-wrapper {
+    padding: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  
+  .app-container {
+    max-width: 480px;
+    border-radius: 30px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  }
+  
+  .tab-bar {
+    max-width: 480px;
+    bottom: 40px;
+    border-radius: 0 0 30px 30px;
+  }
+  
+  .main-content {
+    padding-bottom: 100px;
+  }
+  
+  /* Add hover effects for desktop */
+  .action-button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 8px 24px rgba(255, 110, 199, 0.4);
+  }
+  
+  .featured-event-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 16px 40px rgba(255, 110, 199, 0.3);
+  }
+  
+  .tab-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+  }
+}
+
+/* Large Desktop (1440px - 1919px) */
+@media screen and (min-width: 1440px) and (max-width: 1919px) {
+  .app-wrapper {
+    padding: 60px;
+    display: flex;
+    gap: 40px;
+    justify-content: center;
+    align-items: flex-start;
+  }
+  
+  /* Show multiple app views side by side */
+  .app-container {
+    max-width: 480px;
+    border-radius: 30px;
+    box-shadow: 0 40px 100px rgba(0, 0, 0, 0.7);
+  }
+  
+  /* Optional: Add a sidebar for desktop */
+  .desktop-sidebar {
+    display: block;
+    width: 300px;
+    background: rgba(26, 26, 37, 0.98);
+    border-radius: 20px;
+    padding: 30px;
+    height: calc(100vh - 120px);
+    overflow-y: auto;
+  }
+}
+
+/* Extra Large Desktop (1920px+) */
+@media screen and (min-width: 1920px) {
+  .app-wrapper {
+    padding: 80px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+  }
+  
+  .app-container {
+    max-width: 480px;
+    transform: scale(1.1);
+    border-radius: 40px;
+    box-shadow: 0 50px 120px rgba(0, 0, 0, 0.8);
+  }
+  
+  .tab-bar {
+    transform: translateX(-50%) scale(1.1);
+  }
+}
+
+/* Landscape Mobile Adjustments */
+@media screen and (max-height: 500px) and (orientation: landscape) {
+  .app-container {
+    height: 100vh;
+    max-height: 100vh;
+  }
+  
+  .tab-bar {
+    height: 50px;
+  }
+  
+  .tab-label {
+    display: none;
+  }
+  
+  .danz-button-inner {
+    width: 40px;
+    height: 40px;
+  }
+  
+  .main-content {
+    padding-bottom: 50px;
+  }
+  
+  .dashboard-header {
+    padding: 10px 20px;
+  }
+  
+  .progress-card {
+    padding: 15px;
+  }
+}
+
+/* iPad Pro Specific */
+@media screen and (min-width: 1024px) and (max-width: 1024px) and (min-height: 1366px) {
+  .app-container {
+    max-width: 600px;
+  }
+  
+  .tab-bar {
+    max-width: 600px;
+  }
+  
+  .trending-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  
+  .quick-actions {
+    grid-template-columns: repeat(5, 1fr);
+  }
+}
+
+/* High DPI Displays */
+@media screen and (-webkit-min-device-pixel-ratio: 2),
+       screen and (min-resolution: 192dpi) {
+  .tab-bar {
+    border-top-width: 0.5px;
+  }
+  
+  .featured-event-card,
+  .trending-card,
+  .facilitator-card {
+    border-width: 0.5px;
+  }
+}
+
+/* Responsive Typography */
+@media screen and (min-width: 768px) {
+  .discover-title,
+  .dashboard-header h1 {
+    font-size: var(--font-h1-tablet);
+  }
+  
+  .section-title {
+    font-size: var(--font-h2-tablet);
+  }
+  
+  body {
+    font-size: var(--font-body-tablet);
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .discover-title,
+  .dashboard-header h1 {
+    font-size: var(--font-h1-desktop);
+  }
+  
+  .section-title {
+    font-size: var(--font-h2-desktop);
+  }
+}
+
+/* Responsive Grid Layouts */
+@media screen and (min-width: 768px) {
+  .activity-stats {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  
+  .quick-actions {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .activity-stats {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+/* Responsive Animations */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* Touch Device Optimizations */
+@media (hover: none) and (pointer: coarse) {
+  .tab-item {
+    min-height: 44px; /* iOS touch target minimum */
+  }
+  
+  button,
+  .action-button,
+  .filter-chip {
+    min-height: 44px;
+    min-width: 44px;
+  }
+}
+
+/* Dark Mode Support */
+@media (prefers-color-scheme: dark) {
+  /* Already dark by default, but can add overrides here */
+}
+
+/* Print Styles */
+@media print {
+  .tab-bar,
+  .notification-button,
+  .create-event-fab {
+    display: none;
+  }
+  
+  .app-container {
+    max-width: 100%;
+    box-shadow: none;
+  }
+}

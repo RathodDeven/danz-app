@@ -1,0 +1,377 @@
+/* DANZ Web App Styles */
+
+/* Mobile App Container */
+.app-wrapper {
+  min-height: 100vh;
+  background: linear-gradient(180deg, #0A0A0F 0%, #1a0033 50%, #0A0A0F 100%);
+  display: flex;
+  justify-content: center;
+}
+
+.app-container {
+  width: 100%;
+  max-width: 100%; /* Full width by default, controlled by responsive.css */
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  margin: 0 auto;
+}
+
+/* Loading Screen */
+.loading-screen {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: linear-gradient(135deg, #1a0033 0%, #2d1b69 50%, #0a0033 100%);
+  z-index: 9999;
+}
+
+.loading-logo {
+  width: 120px;
+  height: 120px;
+  margin-bottom: 24px;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { 
+    transform: scale(1); 
+    opacity: 0.8; 
+  }
+  50% { 
+    transform: scale(1.05); 
+    opacity: 1; 
+  }
+}
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(255, 255, 255, 0.1);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin-bottom: 16px;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+.loading-text {
+  color: var(--text-secondary);
+  font-size: 14px;
+}
+
+
+/* Main Layout */
+.main-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scroll-behavior: smooth;
+  padding-bottom: 60px; /* Account for fixed nav bar */
+}
+
+/* Bottom Tab Bar */
+.tab-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  width: 100%;
+  height: 52px;
+  background: rgba(26, 26, 37, 0.98);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding: 8px 10px;
+  z-index: 100;
+}
+
+.tab-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  padding: 6px;
+  border-radius: 12px;
+  position: relative;
+  height: 100%;
+}
+
+.tab-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.tab-item.active svg {
+  transform: scale(1.15);
+}
+
+.tab-icon {
+  font-size: 24px;
+  color: var(--text-tertiary);
+  transition: color 0.3s ease;
+}
+
+.tab-label {
+  display: none; /* Hide all text labels */
+}
+
+/* DANZ Button (Center) */
+.tab-item.danz-button {
+  position: relative;
+}
+
+.danz-button-inner {
+  width: 48px;
+  height: 48px;
+  background: linear-gradient(135deg, var(--primary), var(--secondary));
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 20px rgba(255, 110, 199, 0.4);
+  transform: translateY(-4px);
+  transition: all 0.3s ease;
+}
+
+.danz-button:hover .danz-button-inner {
+  transform: translateY(-6px) scale(1.05);
+  box-shadow: 0 6px 30px rgba(255, 110, 199, 0.6);
+}
+
+.danz-button .tab-icon {
+  color: white;
+  font-size: 24px;
+}
+
+.danz-button .tab-label {
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* Responsive Styles */
+
+/* Tablets and Small Desktops */
+@media screen and (min-width: 768px) {
+  .app-wrapper {
+    padding: 20px;
+  }
+  
+  .app-container {
+    max-width: 768px;
+    border-radius: 20px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  }
+  
+  .tab-bar {
+    left: 50%;
+    transform: translateX(-50%);
+    max-width: 768px;
+    border-radius: 0 0 20px 20px;
+  }
+}
+
+/* Desktop */
+@media screen and (min-width: 1024px) {
+  .app-wrapper {
+    padding: 40px;
+  }
+  
+  .app-container {
+    max-width: 480px;
+    border-radius: 30px;
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.6);
+  }
+  
+  .tab-bar {
+    max-width: 480px;
+    border-radius: 0 0 30px 30px;
+  }
+}
+
+/* Large Desktop */
+@media screen and (min-width: 1440px) {
+  .app-wrapper {
+    padding: 60px;
+  }
+}
+
+/* Small Mobile */
+@media screen and (max-width: 374px) {
+  .tab-label {
+    font-size: 9px;
+  }
+  
+  .danz-button-inner {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* Modal Styles */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.8);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 1000;
+  animation: fadeIn 0.2s ease;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.danz-modal {
+  width: 100%;
+  max-width: 480px;
+  background: linear-gradient(135deg, rgba(26, 26, 37, 0.98) 0%, rgba(42, 24, 84, 0.98) 100%);
+  border-radius: 24px 24px 0 0;
+  padding: 24px;
+  padding-bottom: env(safe-area-inset-bottom, 24px);
+  animation: slideUp 0.3s ease;
+}
+
+@keyframes slideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+}
+
+.modal-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: white;
+  margin: 0;
+}
+
+.modal-close {
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 20px;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.modal-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+}
+
+.modal-options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.modal-option {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 16px;
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  width: 100%;
+  text-align: left;
+}
+
+.modal-option:hover {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: var(--primary);
+  transform: translateY(-2px);
+}
+
+.modal-option:active {
+  transform: translateY(0);
+}
+
+.option-icon {
+  font-size: 32px;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 110, 199, 0.1);
+  border-radius: 12px;
+}
+
+.option-content {
+  flex: 1;
+}
+
+.option-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: white;
+  margin: 0 0 4px 0;
+}
+
+.option-description {
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0;
+}
+
+.option-arrow {
+  color: rgba(255, 255, 255, 0.4);
+  font-size: 20px;
+}
+
+/* Responsive Modal */
+@media screen and (min-width: 768px) {
+  .modal-overlay {
+    align-items: center;
+  }
+  
+  .danz-modal {
+    border-radius: 24px;
+    margin: 20px;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .danz-modal {
+    max-width: 420px;
+  }
+}

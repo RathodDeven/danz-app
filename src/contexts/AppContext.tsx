@@ -1,6 +1,7 @@
 // Global App Context for State Management
 import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
 // Types
 export interface User {
@@ -492,28 +493,37 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // Save critical data when it changes
   useEffect(() => {
     if (state.user) {
-      AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(state.user));
+      AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(state.user)).catch(e => 
+        console.warn('Failed to save user data:', e)
+      );
     }
   }, [state.user]);
 
   useEffect(() => {
-    AsyncStorage.setItem(STORAGE_KEYS.WALLET, JSON.stringify(state.wallet));
+    AsyncStorage.setItem(STORAGE_KEYS.WALLET, JSON.stringify(state.wallet)).catch(e =>
+      console.warn('Failed to save wallet data:', e)
+    );
   }, [state.wallet]);
 
   useEffect(() => {
     if (state.sessionHistory.length > 0) {
       // Only store last 50 sessions to avoid storage bloat
       const recentSessions = state.sessionHistory.slice(0, 50);
-      AsyncStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(recentSessions));
+      AsyncStorage.setItem(STORAGE_KEYS.SESSIONS, JSON.stringify(recentSessions)).catch(e =>
+        console.warn('Failed to save sessions:', e)
+      );
     }
   }, [state.sessionHistory]);
 
   const loadStoredData = async () => {
     try {
+      console.log('[AppContext] Starting to load stored data...');
       dispatch({ type: 'SET_LOADING', payload: true });
       
       // Load user
+      console.log('[AppContext] Loading user from AsyncStorage...');
       const userStr = await AsyncStorage.getItem(STORAGE_KEYS.USER);
+      console.log('[AppContext] User data loaded:', userStr ? 'found' : 'not found');
       if (userStr) {
         const user = JSON.parse(userStr);
         dispatch({ type: 'SET_USER', payload: user });
@@ -522,7 +532,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       }
       
       // Load wallet
+      console.log('[AppContext] Loading wallet from AsyncStorage...');
       const walletStr = await AsyncStorage.getItem(STORAGE_KEYS.WALLET);
+      console.log('[AppContext] Wallet data loaded:', walletStr ? 'found' : 'not found');
       if (walletStr) {
         const wallet = JSON.parse(walletStr);
         dispatch({ type: 'UPDATE_WALLET', payload: wallet });
@@ -539,9 +551,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       loadMockData();
       
     } catch (error) {
-      console.error('Error loading stored data:', error);
+      console.error('[AppContext] Error loading stored data:', error);
       dispatch({ type: 'SET_ERROR', payload: 'Failed to load saved data' });
     } finally {
+      console.log('[AppContext] Finished loading, setting isLoading to false');
       dispatch({ type: 'SET_LOADING', payload: false });
     }
   };

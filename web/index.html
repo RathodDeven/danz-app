@@ -16,8 +16,8 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="%PUBLIC_URL%/favicon.png" />
-  <link rel="apple-touch-icon" href="%PUBLIC_URL%/icon.png" />
+  <link rel="icon" type="image/png" href="/favicon.png" />
+  <link rel="apple-touch-icon" href="/icon.png" />
   
   <!-- Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -137,7 +137,7 @@
   <!-- Loading screen shown before React loads -->
   <div id="loading" class="loading-container">
     <div class="loading-content">
-      <img src="%PUBLIC_URL%/icon.png" alt="DANZ" class="loading-logo" />
+      <img src="/icon.png" alt="DANZ" class="loading-logo" />
       <div class="spinner"></div>
       <div class="loading-text">Loading DANZ...</div>
     </div>
@@ -146,6 +146,19 @@
   <div id="root"></div>
   
   <script>
+    // Polyfill require for React Navigation
+    if (typeof window.require === 'undefined') {
+      window.require = function(moduleName) {
+        // Return a mock for react-native-safe-area-context
+        if (moduleName === 'react-native-safe-area-context') {
+          return {
+            SafeAreaListener: function SafeAreaListener() { return null; }
+          };
+        }
+        return {};
+      };
+    }
+    
     // Remove loading screen when app is ready
     window.addEventListener('load', function() {
       setTimeout(function() {

@@ -1,0 +1,485 @@
+/* Dashboard Styles - Exact Mobile App Recreation */
+
+.dashboard {
+  padding: 0;
+  max-width: 100%;
+  min-height: 100%;
+  overflow-y: auto;
+}
+
+/* Header Section */
+.dashboard-header {
+  padding: 20px 20px 20px 20px;
+  background: transparent;
+}
+
+.header-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.logo-image {
+  width: 100px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.logo-text {
+  font-size: 28px;
+  font-weight: bold;
+  background: linear-gradient(135deg, #FF6EC7, #B967FF);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notification-button {
+  padding: 8px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  color: white;
+  font-size: 24px;
+}
+
+.profile-button {
+  width: 36px;
+  height: 36px;
+  border-radius: 18px;
+  background: rgba(185, 103, 255, 0.3);
+  border: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.profile-button:hover {
+  background: rgba(185, 103, 255, 0.5);
+  transform: scale(1.05);
+}
+
+.profile-initial {
+  font-size: 16px;
+  font-weight: 700;
+  color: white;
+}
+
+.greeting {
+  font-size: 28px;
+  font-weight: bold;
+  color: white;
+  margin: 0 0 4px 0;
+}
+
+.sub-greeting {
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0;
+}
+
+/* Progress Card */
+.progress-card {
+  margin: 0 20px 20px 20px;
+  padding: 20px;
+  background: linear-gradient(135deg, rgba(255, 20, 147, 0.1), rgba(185, 103, 255, 0.1));
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.progress-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.progress-title {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+  font-weight: 600;
+}
+
+.trophy-button {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+  font-size: 20px;
+}
+
+.main-streak {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin: 16px 0;
+}
+
+.fire-icon {
+  font-size: 40px;
+  margin-bottom: 8px;
+}
+
+.streak-amount {
+  font-size: 42px;
+  font-weight: bold;
+  color: white;
+  line-height: 1;
+  margin-bottom: 4px;
+}
+
+.streak-text {
+  font-size: 14px;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.progress-stats {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+}
+
+.progress-stat {
+  flex: 1;
+  text-align: center;
+}
+
+.progress-stat-label {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+  margin-bottom: 4px;
+}
+
+.progress-stat-value {
+  font-size: 16px;
+  color: white;
+  font-weight: 600;
+}
+
+.progress-stat-value.purple {
+  color: #B967FF;
+}
+
+.progress-stat-divider {
+  width: 1px;
+  height: 30px;
+  background: rgba(255, 255, 255, 0.1);
+  margin: 0 16px;
+}
+
+/* Quick Actions */
+.quick-actions {
+  display: flex;
+  gap: 12px;
+  padding: 0 20px;
+  margin-bottom: 24px;
+}
+
+.action-button {
+  flex: 1;
+  height: 100px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.action-button:hover {
+  transform: translateY(-2px);
+}
+
+.action-button:active {
+  transform: translateY(0);
+}
+
+.action-gradient {
+  height: 100%;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  padding: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.solo-dance .action-gradient {
+  background: linear-gradient(135deg, #FF6B6B, #FF1493);
+}
+
+.find-events .action-gradient {
+  background: linear-gradient(135deg, #B967FF, #FF1493);
+}
+
+.action-icon {
+  font-size: 32px;
+  filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.2));
+}
+
+.action-text {
+  font-size: 14px;
+  color: white;
+  font-weight: 600;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* Sections */
+.section {
+  padding: 0 20px;
+  margin-bottom: 24px;
+}
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.section-title {
+  font-size: 20px;
+  font-weight: bold;
+  color: white;
+  margin: 0 0 16px 0;
+}
+
+.section-header .section-title {
+  margin-bottom: 0;
+}
+
+.see-all {
+  font-size: 14px;
+  color: #B967FF;
+  font-weight: 600;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+.see-all:hover {
+  color: #FF6EC7;
+}
+
+/* Activity Card */
+.activity-card {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 16px;
+  padding: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.activity-row {
+  display: flex;
+  justify-content: space-around;
+}
+
+.activity-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.activity-icon {
+  font-size: 24px;
+}
+
+.activity-info {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.activity-value {
+  font-size: 24px;
+  font-weight: bold;
+  color: white;
+  line-height: 1;
+}
+
+.activity-label {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.5);
+  margin-top: 2px;
+}
+
+/* Challenges Section */
+.challenges-scroll {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  margin: 0 -20px;
+  padding: 0 20px;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.challenges-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+.challenge-card {
+  min-width: 200px;
+  flex-shrink: 0;
+}
+
+.challenge-gradient {
+  padding: 16px;
+  border-radius: 16px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  height: 100%;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.challenge-gradient:hover {
+  transform: translateY(-2px);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.morning .challenge-gradient {
+  background: linear-gradient(135deg, rgba(5, 255, 161, 0.1), rgba(1, 255, 247, 0.1));
+}
+
+.beat .challenge-gradient {
+  background: linear-gradient(135deg, rgba(255, 107, 107, 0.1), rgba(255, 20, 147, 0.1));
+}
+
+.social .challenge-gradient {
+  background: linear-gradient(135deg, rgba(185, 103, 255, 0.1), rgba(255, 110, 199, 0.1));
+}
+
+.challenge-title {
+  font-size: 16px;
+  font-weight: bold;
+  color: white;
+  margin: 0 0 4px 0;
+}
+
+.challenge-desc {
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.6);
+  margin: 0 0 12px 0;
+  line-height: 1.4;
+}
+
+.challenge-reward {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.star-icon {
+  font-size: 16px;
+}
+
+.challenge-reward-text {
+  font-size: 14px;
+  font-weight: 600;
+  color: white;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Responsive Styles */
+@media screen and (min-width: 768px) {
+  .dashboard-header {
+    padding: 30px;
+  }
+  
+  .progress-card {
+    padding: 30px;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+  
+  .quick-actions {
+    grid-template-columns: repeat(4, 1fr);
+    padding: 0 30px;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  
+  .activity-stats {
+    grid-template-columns: repeat(3, 1fr);
+    padding: 0 30px;
+    max-width: 800px;
+    margin: 0 auto;
+  }
+  
+  .challenges-container {
+    padding: 0 30px;
+  }
+  
+  .challenge-item {
+    padding: 20px;
+  }
+}
+
+@media screen and (min-width: 1024px) {
+  .quick-actions {
+    max-width: 480px;
+  }
+  
+  .activity-stats {
+    max-width: 480px;
+  }
+  
+  .progress-card {
+    max-width: 440px;
+  }
+}
+
+@media screen and (max-width: 374px) {
+  .quick-actions {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+  }
+  
+  .activity-stats {
+    grid-template-columns: 1fr;
+  }
+  
+  .header-title {
+    font-size: 24px;
+  }
+  
+  .section-title {
+    font-size: 18px;
+  }
+}

@@ -1,15 +1,20 @@
-import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
 
-// Configure notification handler
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowAlert: true,
-    shouldPlaySound: true,
-    shouldSetBadge: true,
-  }),
-});
+// Conditionally import expo-notifications only on mobile
+let Notifications: any = null;
+if (Platform.OS !== 'web') {
+  Notifications = require('expo-notifications');
+  
+  // Configure notification handler only on mobile
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowAlert: true,
+      shouldPlaySound: true,
+      shouldSetBadge: true,
+    }),
+  });
+}
 
 // Spicy motivational messages
 const DANZ_MESSAGES = [
@@ -97,6 +102,17 @@ class NotificationService {
   private responseListener: any = null;
 
   async initialize() {
+    // Skip notification setup on web
+    if (Platform.OS === 'web') {
+      console.log('Notifications not supported on web');
+      return false;
+    }
+
+    if (!Notifications) {
+      console.log('Notifications module not available');
+      return false;
+    }
+
     // Request permissions
     const { status: existingStatus } = await Notifications.getPermissionsAsync();
     let finalStatus = existingStatus;
@@ -124,6 +140,10 @@ class NotificationService {
   }
 
   private setupListeners() {
+    if (!Notifications || Platform.OS === 'web') {
+      return;
+    }
+
     // This listener is fired whenever a notification is received while the app is foregrounded
     this.notificationListener = Notifications.addNotificationReceivedListener(notification => {
       console.log('Notification received:', notification);
@@ -161,6 +181,10 @@ class NotificationService {
   }
 
   async scheduleDailyReminders() {
+    if (!Notifications || Platform.OS === 'web') {
+      return;
+    }
+
     const settings = await this.getSettings();
     
     for (const time of settings.reminderTimes) {
@@ -188,6 +212,10 @@ class NotificationService {
   }
 
   async scheduleInstantReminder(delayInSeconds: number = 5) {
+    if (!Notifications || Platform.OS === 'web') {
+      return;
+    }
+
     const settings = await this.getSettings();
     const message = this.getRandomMessage(settings.motivationalStyle);
     
@@ -206,6 +234,10 @@ class NotificationService {
   }
 
   async scheduleStreakReminder() {
+    if (!Notifications || Platform.OS === 'web') {
+      return;
+    }
+
     await Notifications.scheduleNotificationAsync({
       content: {
         title: "🔥 Your streak is at risk!",
@@ -223,6 +255,10 @@ class NotificationService {
   }
 
   async scheduleEventReminder(eventName: string, eventTime: Date) {
+    if (!Notifications || Platform.OS === 'web') {
+      return;
+    }
+
     const reminderTime = new Date(eventTime.getTime() - 30 * 60000); // 30 minutes before
     
     if (reminderTime > new Date()) {
@@ -278,14 +314,23 @@ class NotificationService {
   }
 
   async cancelAllNotifications() {
+    if (!Notifications || Platform.OS === 'web') {
+      return;
+    }
     await Notifications.cancelAllScheduledNotificationsAsync();
   }
 
   async getScheduledNotifications() {
+    if (!Notifications || Platform.OS === 'web') {
+      return [];
+    }
     return await Notifications.getAllScheduledNotificationsAsync();
   }
 
   cleanup() {
+    if (!Notifications || Platform.OS === 'web') {
+      return;
+    }
     if (this.notificationListener) {
       Notifications.removeNotificationSubscription(this.notificationListener);
     }
