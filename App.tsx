@@ -14,9 +14,12 @@ const useVideoPlayer = Platform.OS === 'web' ? () => null : require('expo-video'
 import { AppProvider, useApp } from './src/contexts/AppContext';
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext';
 import { AccessibilityProvider, useAccessibility } from './src/contexts/AccessibilityContext';
+// Temporarily disabled for Expo Go compatibility
+// import { PrivyProviderWrapper } from './src/config/privy';
+// import { StripeProviderWrapper } from './src/config/stripe';
 
 // Import screens
-import { AuthScreen } from './src/screens/AuthScreen';
+// import { PrivyAuthScreen } from './src/screens/PrivyAuthScreen'; // Disabled for Expo Go
 import { OnboardingScreen } from './src/screens/OnboardingScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { DashboardScreen } from './src/screens/DashboardScreen';
@@ -26,7 +29,7 @@ import { ProfileScreen } from './src/screens/ProfileScreen';
 import { CreateEventScreen } from './src/screens/CreateEventScreen';
 import { EventTemplateScreen } from './src/screens/EventTemplateScreen';
 import { EventDetailsModal } from './src/screens/EventDetailsModal';
-import { SubscriptionScreen } from './src/screens/SubscriptionScreen';
+// import { StripeSubscriptionScreen } from './src/screens/StripeSubscriptionScreen'; // Disabled for Expo Go
 import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen';
 import { CryptoPaymentScreen } from './src/screens/CryptoPaymentScreen';
 import { AccessibilitySettingsScreen } from './src/screens/AccessibilitySettingsScreen';
@@ -136,7 +139,7 @@ function MainApp() {
       }}
     >
       {!isAuthenticated ? (
-        <Stack.Screen name="Login" component={LoginScreen} />
+        <Stack.Screen name="Login" component={PrivyAuthScreen} />
       ) : (
         <Stack.Screen name="TabNavigator" component={MainTabs} />
       )}
@@ -150,7 +153,7 @@ function MainApp() {
       />
       <Stack.Screen 
         name="Subscription" 
-        component={SubscriptionScreen}
+        component={StripeSubscriptionScreen}
         options={{
           presentation: 'modal',
           gestureEnabled: true,

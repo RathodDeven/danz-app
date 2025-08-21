@@ -1,3 +1,4 @@
+// import './shims'; // Disabled for Expo Go
 import { registerRootComponent } from 'expo';
 
 import App from './App';

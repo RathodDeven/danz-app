@@ -5,6 +5,7 @@ import { LoadingScreen } from '../components/LoadingScreen';
 import { WaitlistScreen } from '../screens/WaitlistScreen';
 import { NotificationPermissionScreen } from '../screens/NotificationPermissionScreen';
 import { SubscriptionScreen } from '../screens/SubscriptionScreen';
+import { AuthScreen } from '../screens/AuthScreen';
 import { theme } from '../styles/theme';
 
 export type RootStackParamList = {
@@ -14,6 +15,7 @@ export type RootStackParamList = {
   Subscription: undefined;
   CryptoPayment: { paymentData: any };
   Home: undefined;
+  Auth: undefined;
 };
 
 const Stack = createStackNavigator<RootStackParamList>();
@@ -47,6 +49,7 @@ export const AppNavigator = () => {
         <Stack.Screen name="Waitlist" component={WaitlistScreen} />
         <Stack.Screen name="NotificationPermission" component={NotificationPermissionScreen} />
         <Stack.Screen name="Subscription" component={SubscriptionScreen} />
+        <Stack.Screen name="Auth" component={AuthScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

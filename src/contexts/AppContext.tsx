@@ -2,12 +2,14 @@
 import React, { createContext, useContext, useReducer, useEffect, ReactNode } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Platform } from 'react-native';
+import { supabase } from '../services/supabase';
 
 // Types
 export interface User {
   id: string;
   name: string;
   email: string;
+  username?: string;
   avatar?: string;
   joinedAt: Date;
   isVerified: boolean;
@@ -452,7 +454,7 @@ interface AppContextType {
   // Helper functions
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string) => Promise<{ user: User } | null>;
   completeOnboarding: (userData: Partial<User>) => Promise<void>;
   startDancing: () => void;
   stopDancing: () => void;
@@ -730,46 +732,83 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       dispatch({ type: 'SET_LOADING', payload: true });
       
-      // Mock login - in production, this would be an API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Use real Supabase authentication
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+      });
       
-      // Basic validation
-      if (!email || !password) {
-        throw new Error('Email and password are required');
+      if (authError) {
+        throw new Error(authError.message);
       }
       
-      const mockUser: User = {
-        id: Date.now().toString(),
-        name: email.split('@')[0],
+      if (!authData.user) {
+        throw new Error('Login failed');
+      }
+      
+      // Fetch user profile with username
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('*')
+        .eq('id', authData.user.id)
+        .single();
+      
+      if (profileError) {
+        console.error('Error fetching profile:', profileError);
+      }
+      
+      // Fetch wallet data
+      const { data: wallet } = await supabase
+        .from('wallets')
+        .select('*')
+        .eq('user_id', authData.user.id)
+        .single();
+      
+      const user: User = {
+        id: authData.user.id,
+        name: profile?.full_name || profile?.name || email.split('@')[0],
         email,
-        joinedAt: new Date(),
-        isVerified: true,
-        role: email.includes('facilitator') ? 'facilitator' : 'dancer',
-        level: 'Beginner',
-        xp: 0,
+        username: profile?.username || email.split('@')[0],
+        avatar: profile?.avatar_url,
+        joinedAt: new Date(authData.user.created_at || Date.now()),
+        isVerified: authData.user.email_confirmed_at !== null,
+        role: profile?.role || 'dancer',
+        city: profile?.city,
+        bio: profile?.bio,
+        danceStyles: profile?.dance_styles || [],
+        socialLinks: profile?.social_links || {},
+        level: profile?.level || 'Beginner',
+        xp: profile?.xp || 0,
         achievements: [],
         bonds: [],
+        subscription_tier: profile?.subscription_tier || 'free',
       };
       
-      dispatch({ type: 'SET_USER', payload: mockUser });
+      dispatch({ type: 'SET_USER', payload: user });
       dispatch({ type: 'SET_AUTHENTICATED', payload: true });
       dispatch({ type: 'SET_ONBOARDING_COMPLETED', payload: true });
       
       // Store auth data
-      await AsyncStorage.setItem('user', JSON.stringify(mockUser));
+      await AsyncStorage.setItem('user', JSON.stringify(user));
       await AsyncStorage.setItem('isAuthenticated', 'true');
       
       // Show DANZ NOW popup for returning users
       dispatch({ type: 'SET_DANZ_NOW_POPUP', payload: true });
       
-      // Initialize wallet for new user
-      dispatch({ type: 'UPDATE_WALLET', payload: {
-        balance: 100, // Welcome bonus
-        todayEarnings: 0,
-        weeklyEarnings: 0,
-        totalEarnings: 100,
-        streak: 1,
-      }});
+      // Update wallet state if exists
+      if (wallet) {
+        dispatch({ 
+          type: 'UPDATE_WALLET', 
+          payload: {
+            balance: wallet.balance || 0,
+            todayEarnings: wallet.today_earnings || 0,
+            weeklyEarnings: wallet.weekly_earnings || 0,
+            totalEarnings: wallet.total_earnings || 0,
+            streak: wallet.streak || 0,
+            bestStreak: wallet.best_streak || 0,
+          }
+        });
+      }
       
     } catch (error) {
       dispatch({ type: 'SET_ERROR', payload: 'Login failed' });
@@ -792,13 +831,65 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       dispatch({ type: 'SET_LOADING', payload: true });
       
-      // Mock registration
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      // Use real Supabase authentication
+      const { data: authData, error: authError } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          data: { 
+            full_name: name,
+            username: email.split('@')[0], // Generate username from email
+          },
+        },
+      });
+      
+      if (authError) {
+        console.error('Supabase auth error:', authError);
+        throw authError;
+      }
+      
+      if (!authData.user) {
+        throw new Error('No user returned from signup');
+      }
+      
+      // Create profile in database
+      const { error: profileError } = await supabase
+        .from('profiles')
+        .insert({
+          id: authData.user.id,
+          email,
+          full_name: name,
+          username: email.split('@')[0],
+          level: 1,
+          xp: 0,
+          role: 'dancer',
+        });
+      
+      if (profileError && profileError.code !== '23505') { // Ignore duplicate key error
+        console.error('Profile creation error:', profileError);
+      }
+      
+      // Create wallet for new user
+      const { error: walletError } = await supabase
+        .from('wallets')
+        .insert({
+          user_id: authData.user.id,
+          danz_balance: 1000, // Welcome bonus
+          total_earned: 1000,
+          total_spent: 0,
+          streak_days: 1,
+          last_active: new Date().toISOString(),
+        });
+      
+      if (walletError && walletError.code !== '23505') {
+        console.error('Wallet creation error:', walletError);
+      }
       
       const newUser: User = {
-        id: Date.now().toString(),
+        id: authData.user.id,
         name,
         email,
+        username: email.split('@')[0],
         joinedAt: new Date(),
         isVerified: false,
         level: 'Beginner',
@@ -810,18 +901,23 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       dispatch({ type: 'SET_USER', payload: newUser });
       dispatch({ type: 'SET_AUTHENTICATED', payload: true });
       
-      // Welcome bonus
+      // Set wallet data
       dispatch({ type: 'UPDATE_WALLET', payload: {
-        balance: 1000, // Bigger welcome bonus for early users
+        balance: 1000,
         todayEarnings: 0,
         weeklyEarnings: 0,
         totalEarnings: 1000,
         streak: 1,
+        bestStreak: 1,
+        lastActiveDate: new Date().toISOString().split('T')[0],
       }});
+      
+      return { user: newUser };
       
     } catch (error) {
       dispatch({ type: 'SET_ERROR', payload: 'Registration failed' });
-      throw error;
+      console.error('Registration error:', error);
+      return null;
     } finally {
       dispatch({ type: 'SET_LOADING', payload: false });
     }

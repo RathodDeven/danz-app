@@ -28,6 +28,7 @@ interface AuthScreenProps {
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
   const { login, register, state } = useApp();
+
   const [isLogin, setIsLogin] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -39,6 +40,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     return emailRegex.test(email);
   };
+
 
   const handleSubmit = async () => {
     // Validation
@@ -72,16 +74,25 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
         await login(email, password);
         // User will be redirected to main app automatically via AppContext
       } else {
-        await register(name, email, password);
+        // Register the user first
+        const result = await register(name, email, password);
+        
+        // Check if registration was successful
+        if (!result || !result.user) {
+          Alert.alert('Registration Error', 'Failed to create account. Please try again.');
+          return;
+        }
+        
+        // Show welcome message
+        Alert.alert(
+          'Welcome to DANZ! 🎉',
+          'You\'ve received 1000 $DANZ as a welcome bonus!',
+          [{ text: 'Let\'s Dance!', style: 'default' }]
+        );
+        
         // Navigate to onboarding for new users
         if (navigation) {
           navigation.navigate('Onboarding');
-        } else {
-          Alert.alert(
-            'Welcome to DANZ! 🎉',
-            'You\'ve received 1000 $DANZ as a welcome bonus!',
-            [{ text: 'Let\'s Dance!', style: 'default' }]
-          );
         }
       }
     } catch (error) {
@@ -216,6 +227,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
                   />
                 </View>
               )}
+
 
               {isLogin && (
                 <TouchableOpacity style={styles.forgotPassword}>

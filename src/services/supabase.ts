@@ -271,6 +271,7 @@ export const sessionService = {
   },
 };
 
+
 // Auth service
 export const authService = {
   async signUp(email: string, password: string, name: string) {
@@ -300,16 +301,19 @@ export const authService = {
         });
       
       if (profileError) throw profileError;
+
       
-      // Create wallet
+      // Create wallet with welcome bonus
+      const welcomeBonus = 100; // Base welcome bonus
+
       const { error: walletError } = await supabase
         .from('wallets')
         .insert({
           user_id: authData.user.id,
-          balance: 100, // Welcome bonus
+          balance: welcomeBonus,
           today_earnings: 0,
           weekly_earnings: 0,
-          total_earnings: 100,
+          total_earnings: welcomeBonus,
           streak: 1,
           best_streak: 1,
           last_active_date: new Date().toISOString().split('T')[0],

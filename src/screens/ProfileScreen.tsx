@@ -53,6 +53,7 @@ export const ProfileScreen: React.FC = () => {
     }
   }, [route.params]);
 
+
   const getSubscriptionInfo = () => {
     const tier = state.user?.subscription_tier || 'free';
     const tiers = {
@@ -324,6 +325,7 @@ export const ProfileScreen: React.FC = () => {
       </ScrollView>
     );
   };
+
 
   const renderSubscriptionSection = () => {
     const subscriptionInfo = getSubscriptionInfo();

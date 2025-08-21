@@ -7,6 +7,10 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "newArchEnabled": true,
+    "scheme": "danz",
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "splash": {
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
@@ -53,6 +57,20 @@
     "extra": {
       "eas": {
         "projectId": "your-project-id-here"
+      }
+    },
+    "linking": {
+      "prefixes": [
+        "danz://",
+        "https://danz.now",
+        "https://app.danz.now"
+      ],
+      "config": {
+        "screens": {
+          "Auth": {
+            "path": "/signup"
+          }
+        }
       }
     },
     "notification": {

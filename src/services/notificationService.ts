@@ -9,7 +9,8 @@ if (Platform.OS !== 'web') {
   // Configure notification handler only on mobile
   Notifications.setNotificationHandler({
     handleNotification: async () => ({
-      shouldShowAlert: true,
+      shouldShowBanner: true,
+      shouldShowList: true,
       shouldPlaySound: true,
       shouldSetBadge: true,
     }),

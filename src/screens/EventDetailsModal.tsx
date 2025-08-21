@@ -40,7 +40,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
       name: 'Luna Grace',
       avatar: '💃',
       rating: 4.9,
-    },
+    } as any,
     date: 'Friday, Dec 30',
     time: '7:00 PM - 9:00 PM',
     location: 'Venice Beach Studio, 123 Ocean Ave, Venice, CA',
@@ -163,10 +163,12 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
       >
         <MaterialCommunityIcons name="music-note" size={60} color="white" />
       </LinearGradient>
-      <View style={styles.facilitatorBadge}>
-        <Text style={styles.facilitatorAvatar}>{event.facilitator.avatar}</Text>
-        <Text style={styles.facilitatorName}>by @{event.facilitator.name}</Text>
-      </View>
+      {event.facilitator && (
+        <View style={styles.facilitatorBadge}>
+          <Text style={styles.facilitatorAvatar}>{event.facilitator.avatar || '💃'}</Text>
+          <Text style={styles.facilitatorName}>by @{event.facilitator.name || 'Unknown'}</Text>
+        </View>
+      )}
     </View>
   );
 
