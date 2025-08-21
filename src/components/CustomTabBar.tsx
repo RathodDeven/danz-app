@@ -39,7 +39,7 @@ export const CustomTabBar: React.FC<CustomTabBarProps> = ({
       case 'Discover':
         return focused ? 'compass' : 'compass-outline';
       case 'Feed':
-        return focused ? 'view-grid' : 'view-grid-outline';
+        return focused ? 'account-group' : 'account-group-outline';
       case 'Profile':
         return focused ? 'person' : 'person-outline';
       case 'Create':

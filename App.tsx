@@ -139,7 +139,7 @@ function MainApp() {
       }}
     >
       {!isAuthenticated ? (
-        <Stack.Screen name="Login" component={PrivyAuthScreen} />
+        <Stack.Screen name="Login" component={LoginScreen} />
       ) : (
         <Stack.Screen name="TabNavigator" component={MainTabs} />
       )}
@@ -151,6 +151,7 @@ function MainApp() {
           gestureEnabled: true,
         }}
       />
+      {/* Temporarily disabled for Expo Go compatibility
       <Stack.Screen 
         name="Subscription" 
         component={StripeSubscriptionScreen}
@@ -159,6 +160,7 @@ function MainApp() {
           gestureEnabled: true,
         }}
       />
+      */}
       <Stack.Screen 
         name="FacilitatorSupport" 
         component={FacilitatorSupportScreen}
