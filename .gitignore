@@ -45,3 +45,6 @@ App.current.tsx
 # IDE
 .vscode/
 .idea/
+
+# Claude Code
+.claude/
