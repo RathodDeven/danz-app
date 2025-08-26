@@ -14,7 +14,6 @@
     "test:referral": "node test-referral-system.js"
   },
   "dependencies": {
-    "@expo/webpack-config": "^19.0.1",
     "@noble/hashes": "^1.8.0",
     "@privy-io/expo": "^0.58.3",
     "@react-native-async-storage/async-storage": "^2.1.2",
