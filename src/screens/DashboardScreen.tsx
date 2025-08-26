@@ -9,11 +9,13 @@ import {
   Dimensions,
   Platform,
   Image,
-  useWindowDimensions
+  useWindowDimensions,
+  StatusBar
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { hs, vs, fs, rd } from '../utils/responsive';
@@ -25,6 +27,7 @@ export const DashboardScreen = () => {
   const { state } = useApp();
   const { theme } = useTheme();
   const { width } = useWindowDimensions();
+  const insets = useSafeAreaInsets();
   const isSmallScreen = width < 350;
   const fadeAnim = useRef(new Animated.Value(0)).current;
   const slideAnim = useRef(new Animated.Value(50)).current;
@@ -94,15 +97,17 @@ export const DashboardScreen = () => {
   };
 
   return (
-    <LinearGradient
-      colors={['#0A0A0F', '#1a0033', '#0A0A0F']}
-      style={styles.container}
-    >
-      <ScrollView 
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
+    <>
+      <StatusBar barStyle="light-content" backgroundColor="#0A0A0F" />
+      <LinearGradient
+        colors={['#0A0A0F', '#1a0033', '#0A0A0F']}
+        style={[styles.container, { paddingTop: insets.top }]}
       >
+        <ScrollView 
+          style={styles.scrollView}
+          contentContainerStyle={styles.scrollContent}
+          showsVerticalScrollIndicator={false}
+        >
         {/* Header Section */}
         <Animated.View 
           style={[
@@ -320,8 +325,9 @@ export const DashboardScreen = () => {
             </ScrollView>
           </View>
         </AnimatedCard>
-      </ScrollView>
-    </LinearGradient>
+        </ScrollView>
+      </LinearGradient>
+    </>
   );
 };
 

@@ -13,13 +13,13 @@ import {
   ScrollView,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useNavigation } from '@react-navigation/native';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { hs, vs, fs, ms, rd } from '../utils/responsive';
+import { theme as themeConfig } from '../styles/theme';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
@@ -142,7 +142,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
           activeOpacity={0.9}
         >
           <LinearGradient
-            colors={['rgba(255, 107, 107, 0.1)', 'rgba(255, 20, 147, 0.1)']}
+            colors={['rgba(255, 107, 107, 0.15)', 'rgba(255, 20, 147, 0.15)']}
             style={styles.optionGradient}
           >
             <View style={styles.iconContainer}>
@@ -165,7 +165,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
           activeOpacity={0.9}
         >
           <LinearGradient
-            colors={['rgba(185, 103, 255, 0.1)', 'rgba(255, 20, 147, 0.1)']}
+            colors={['rgba(185, 103, 255, 0.15)', 'rgba(255, 20, 147, 0.15)']}
             style={styles.optionGradient}
           >
             <View style={styles.iconContainer}>
@@ -188,7 +188,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
           activeOpacity={0.9}
         >
           <LinearGradient
-            colors={['rgba(5, 255, 161, 0.1)', 'rgba(1, 255, 247, 0.1)']}
+            colors={['rgba(5, 255, 161, 0.15)', 'rgba(1, 255, 247, 0.15)']}
             style={styles.optionGradient}
           >
             <View style={styles.iconContainer}>
@@ -325,7 +325,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
           {currentView === 'scanner' ? (
             renderMockScanner()
           ) : (
-            <BlurView intensity={90} style={styles.blurContainer}>
+            <View style={styles.contentWrapper}>
               <View style={styles.handle} />
               
               {currentView === 'main' && renderMainOptions()}
@@ -336,7 +336,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
                   <Text style={styles.closeText}>Cancel</Text>
                 </TouchableOpacity>
               )}
-            </BlurView>
+            </View>
           )}
         </View>
       </KeyboardAvoidingView>
@@ -351,10 +351,10 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
   },
   modalContent: {
-    backgroundColor: 'rgba(10, 10, 15, 0.95)',
+    backgroundColor: themeConfig.colors.modalBackground,
     borderTopLeftRadius: ms(24),
     borderTopRightRadius: ms(24),
     overflow: 'hidden',
@@ -369,7 +369,7 @@ const styles = StyleSheet.create({
   modalContentKeyboard: {
     minHeight: screenHeight * 0.5,
   },
-  blurContainer: {
+  contentWrapper: {
     padding: hs(24),
     paddingBottom: vs(40),
     minHeight: screenHeight * 0.65,
@@ -401,7 +401,7 @@ const styles = StyleSheet.create({
   },
   subtitle: {
     fontSize: fs(14),
-    color: 'rgba(255, 255, 255, 0.6)',
+    color: 'rgba(255, 255, 255, 0.8)',
     textAlign: 'center',
     marginBottom: vs(32),
   },
@@ -438,7 +438,7 @@ const styles = StyleSheet.create({
   },
   optionDescription: {
     fontSize: 12,
-    color: 'rgba(255, 255, 255, 0.5)',
+    color: 'rgba(255, 255, 255, 0.7)',
     position: 'absolute',
     bottom: 20,
     left: 84,

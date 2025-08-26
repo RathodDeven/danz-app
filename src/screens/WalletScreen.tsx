@@ -6,11 +6,13 @@ import {
   ScrollView,
   TouchableOpacity,
   SafeAreaView,
+  StatusBar,
   RefreshControl,
   Animated,
   Dimensions,
   Alert,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
@@ -37,6 +39,7 @@ export const WalletScreen: React.FC = () => {
   const navigation = useNavigation<any>();
   const { state, dispatch } = useApp();
   const { wallet } = state;
+  const insets = useSafeAreaInsets();
   
   const [selectedPeriod, setSelectedPeriod] = useState<'today' | 'week' | 'month' | 'all'>('week');
   const [refreshing, setRefreshing] = useState(false);
@@ -222,7 +225,8 @@ export const WalletScreen: React.FC = () => {
   };
 
   return (
-    <SafeAreaView style={styles.container}>
+    <SafeAreaView style={[styles.container, { paddingTop: insets.top }]}>
+      <StatusBar barStyle="light-content" backgroundColor={designSystem.colors.background} />
       <LinearGradient
         colors={[designSystem.colors.background, '#1a0033', designSystem.colors.background]}
         style={StyleSheet.absoluteFill}

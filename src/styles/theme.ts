@@ -2,10 +2,13 @@ export const theme = {
   colors: {
     primary: '#ff6ec7',      // Neon pink
     secondary: '#b967ff',    // Neon purple
-    background: '#1a1a2e',   // Dark background
-    surface: '#16213e',      // Card background
+    background: '#0A0A0F',   // Very dark background
+    surface: '#1a1a2e',      // Card background
+    modalBackground: '#050507', // Very dark black for modals
+    tabBarBackground: '#050507', // Same very dark black for tab bar
     text: '#ffffff',
-    textSecondary: '#94a3b8',
+    textSecondary: '#b8c3d1',
+    iconInactive: 'rgba(255, 255, 255, 0.7)', // White inactive icons
     success: '#10b981',
     error: '#ef4444',
     warning: '#f59e0b',

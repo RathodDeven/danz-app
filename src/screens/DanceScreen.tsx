@@ -10,6 +10,7 @@ import {
   Animated,
   Platform,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { LinearGradient } from 'expo-linear-gradient';
 import { BlurView } from 'expo-blur';
 import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
@@ -32,6 +33,7 @@ export const DanceScreen: React.FC = () => {
   const { state, stopDancing, updateDanceSession } = useApp();
   const { theme } = useTheme();
   const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
   
   const [seconds, setSeconds] = useState(0);
   const [bpm, setBpm] = useState(0);
@@ -346,8 +348,8 @@ export const DanceScreen: React.FC = () => {
       colors={['#1A0033', '#2D1B69', '#0A0033']}
       style={styles.container}
     >
-      <SafeAreaView style={styles.safeArea}>
-        <StatusBar barStyle="light-content" />
+      <SafeAreaView style={[styles.safeArea, { paddingTop: insets.top }]}>
+        <StatusBar barStyle="light-content" backgroundColor="#1A0033" />
         
         <Animated.View style={{ opacity: fadeAnim, flex: 1 }}>
           {renderHeader()}

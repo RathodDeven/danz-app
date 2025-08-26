@@ -9,10 +9,10 @@ import {
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { BlurView } from 'expo-blur';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../contexts/ThemeContext';
 import { hs, vs, fs, ms, rd } from '../utils/responsive';
+import { theme as themeConfig } from '../styles/theme';
 
 const { width: screenWidth } = Dimensions.get('window');
 
@@ -54,7 +54,7 @@ export const CustomTabBar: React.FC<CustomTabBarProps> = ({
     const { options } = descriptors[route.key];
     const isFocused = state.index === index;
     const iconName = getIconName(route.name, isFocused);
-    const color = isFocused ? theme.colors.primary : theme.colors.textSecondary;
+    const color = isFocused ? theme.colors.primary : 'rgba(255, 255, 255, 0.8)';
 
     const onPress = () => {
       const event = navigation.emit({
@@ -87,7 +87,7 @@ export const CustomTabBar: React.FC<CustomTabBarProps> = ({
 
   return (
     <View style={styles.container}>
-      <BlurView intensity={80} style={[styles.blurContainer, { paddingBottom: insets.bottom }]}>
+      <View style={[styles.tabBarContainer, { paddingBottom: insets.bottom }]}>
         <View style={styles.tabBar}>
           {/* Left side tabs */}
           <View style={styles.leftTabs}>
@@ -106,7 +106,7 @@ export const CustomTabBar: React.FC<CustomTabBarProps> = ({
             )}
           </View>
         </View>
-      </BlurView>
+      </View>
 
       {/* Raised DANZ NOW Button */}
       <TouchableOpacity
@@ -148,9 +148,9 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
   },
-  blurContainer: {
+  tabBarContainer: {
     flexDirection: 'row',
-    backgroundColor: 'rgba(10, 10, 15, 0.85)',
+    backgroundColor: themeConfig.colors.tabBarBackground,
     borderTopWidth: 1,
     borderTopColor: 'rgba(255, 255, 255, 0.1)',
   },
@@ -205,7 +205,7 @@ const styles = StyleSheet.create({
   },
   danzButtonInner: {
     flex: 1,
-    backgroundColor: 'rgba(10, 10, 15, 0.9)',
+    backgroundColor: themeConfig.colors.modalBackground,
     borderRadius: ms(32),
     justifyContent: 'center',
     alignItems: 'center',

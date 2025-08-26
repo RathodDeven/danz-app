@@ -14,6 +14,7 @@ import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { vs, hs, ms, fs } from '../utils/responsive';
 import { designSystem } from '../styles/designSystem';
+import { theme as themeConfig } from '../styles/theme';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
@@ -326,7 +327,7 @@ const styles = StyleSheet.create({
   },
   backdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
   },
   modalContainer: {
     backgroundColor: designSystem.colors.background,
@@ -352,7 +353,7 @@ const styles = StyleSheet.create({
     width: ms(32),
     height: ms(32),
     borderRadius: ms(16),
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -407,7 +408,7 @@ const styles = StyleSheet.create({
   rewardBox: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(255, 215, 0, 0.1)',
+    backgroundColor: 'rgba(255, 215, 0, 0.15)',
     borderRadius: ms(16),
     paddingVertical: vs(12),
     paddingHorizontal: hs(20),
@@ -449,7 +450,7 @@ const styles = StyleSheet.create({
   statDivider: {
     width: 1,
     height: vs(30),
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     marginHorizontal: hs(20),
   },
   newRecordBadge: {
@@ -483,7 +484,7 @@ const styles = StyleSheet.create({
   },
   progressBar: {
     height: vs(4),
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
     borderRadius: vs(2),
     overflow: 'hidden',
   },
