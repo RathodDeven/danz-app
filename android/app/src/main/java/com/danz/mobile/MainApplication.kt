@@ -1,4 +1,4 @@
-package com.danz.mobile
+package now.danz
 
 import android.app.Application
 import android.content.res.Configuration

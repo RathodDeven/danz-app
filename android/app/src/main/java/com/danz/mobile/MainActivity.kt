@@ -1,4 +1,4 @@
-package com.danz.mobile
+package now.danz
 import expo.modules.splashscreen.SplashScreenManager
 
 import android.os.Build

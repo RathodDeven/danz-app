@@ -28,7 +28,7 @@
         <key>CFBundleURLSchemes</key>
         <array>
           <string>danz</string>
-          <string>com.danz.mobile</string>
+          <string>now.danz</string>
         </array>
       </dict>
     </array>
