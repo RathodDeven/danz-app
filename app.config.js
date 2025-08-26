@@ -1,7 +1,7 @@
 module.exports = {
   expo: {
     name: "DANZ",
-    slug: "danz-mobile",
+    slug: "flowbond-app",
     version: "1.0.0",
     orientation: "portrait",
     icon: "./assets/icon.png",
@@ -15,11 +15,19 @@ module.exports = {
     },
     ios: {
       supportsTablet: false,
-      bundleIdentifier: "com.danz.mobile"
+      bundleIdentifier: "now.danz",
+      buildNumber: "1"
     },
     android: {
-      package: "com.danz.mobile"
+      package: "now.danz",
+      versionCode: 1
     },
-    plugins: []
+    plugins: [],
+    extra: {
+      eas: {
+        projectId: "57c0233b-83f9-49c2-80ee-3013384b7b47"
+      }
+    },
+    owner: "kohx"
   }
 };
