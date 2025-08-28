@@ -125,7 +125,10 @@ export const DashboardScreen = () => {
               resizeMode="contain"
             />
             <View style={styles.headerRight}>
-              <TouchableOpacity style={styles.notificationButton}>
+              <TouchableOpacity 
+                style={styles.notificationButton}
+                onPress={() => navigation.navigate('Notifications' as never)}
+              >
                 <Ionicons name="notifications-outline" size={ms(24)} color="white" />
               </TouchableOpacity>
               <TouchableOpacity onPress={() => navigation.navigate('Profile')} style={styles.profileButton}>

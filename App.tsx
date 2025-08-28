@@ -36,6 +36,7 @@ import { AccessibilitySettingsScreen } from './src/screens/AccessibilitySettings
 import { DanceScreen } from './src/screens/DanceScreen';
 import { WalletScreen } from './src/screens/WalletScreen';
 import { NotificationSettingsScreen } from './src/screens/NotificationSettingsScreen';
+import { NotificationScreen } from './src/screens/NotificationScreen';
 import { EventRegistrationScreen } from './src/screens/EventRegistrationScreen';
 import { ThemePreviewOverlay } from './src/components/ThemePreviewOverlay';
 import { CustomTabBar } from './src/components/CustomTabBar';
@@ -213,6 +214,14 @@ function MainApp() {
       <Stack.Screen 
         name="Wallet" 
         component={WalletScreen}
+        options={{
+          presentation: 'modal',
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen 
+        name="Notifications" 
+        component={NotificationScreen}
         options={{
           presentation: 'modal',
           gestureEnabled: true,
