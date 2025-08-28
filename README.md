@@ -109,32 +109,105 @@ danz-mobile/
 
 ## Building for Production
 
-### iOS
+### Prerequisites
+- **iOS**: Apple Developer Account ($99/year)
+- **Android**: Google Play Developer Account ($25 one-time)
+- EAS CLI installed (`npm install -g eas-cli`)
+- Configured `eas.json` file
+
+### iOS Build & Submission
 
 ```bash
-# Install EAS CLI
+# Install EAS CLI (if not already installed)
 npm install -g eas-cli
 
-# Configure your project
+# Configure your project (first time only)
 eas build:configure
 
-# Build for iOS
-eas build --platform ios
+# Build for different environments
+eas build --platform ios --profile development    # Development build
+eas build --platform ios --profile preview       # TestFlight/Preview build
+eas build --platform ios --profile production    # Production App Store build
+
+# Build with cache cleared (useful for resolving build issues)
+eas build --platform ios --clear-cache
+
+# Build and auto-submit to App Store in one command
+eas build --platform ios --profile production --auto-submit
 ```
 
-### Android
+#### Submitting to App Store
 
 ```bash
-# Build for Android
-eas build --platform android
+# Submit the latest build to App Store Connect
+eas submit --platform ios --latest
+
+# Submit a specific build by ID
+eas submit --platform ios --id=<build-id>
+
+# Submit with a specific Apple ID
+eas submit --platform ios --apple-id=your@email.com
+```
+
+#### Complete iOS Workflow
+
+```bash
+# 1. Update version in app.json
+# 2. Build for production
+eas build --platform ios --profile production
+
+# 3. Submit to App Store Connect
+eas submit --platform ios --latest
+
+# Or do both in one command
+eas build --platform ios --profile production --auto-submit
+```
+
+### Android Build & Submission
+
+```bash
+# Build for different environments
+eas build --platform android --profile development    # Development APK
+eas build --platform android --profile preview       # Internal testing
+eas build --platform android --profile production    # Production AAB for Play Store
+
+# Build with cache cleared
+eas build --platform android --clear-cache
+
+# Submit to Google Play Store
+eas submit --platform android --latest
 ```
 
 ## Testing
 
+### Running on iOS
+
 ```bash
-# Run on iOS Simulator
+# Start the iOS simulator properly
+npm run simulator:start
+
+# Run the app on iOS
 npm run ios
 
+# If you encounter cached device ID issues, clean and restart
+npm run simulator:clean
+npm run ios:clean
+
+# Stop the simulator properly (instead of Cmd+Q)
+npm run simulator:stop
+```
+
+#### iOS Simulator Commands
+- `npm run simulator:start` - Starts the iOS simulator
+- `npm run simulator:stop` - Properly shuts down the simulator (prevents cached device ID issues)
+- `npm run simulator:clean` - Cleans simulator cache and derived data
+- `npm run ios:clean` - Runs Expo with cleared Metro bundler cache
+
+**Note:** Always use `npm run simulator:stop` instead of quitting the Simulator app with Cmd+Q to avoid device ID caching issues.
+
+### Running on Android
+
+```bash
 # Run on Android Emulator
 npm run android
 

@@ -40,31 +40,24 @@ export const LoginScreen: React.FC = () => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     
     try {
-      let result;
       if (isSignUp) {
-        result = await register(name, email, password);
-        if (result.success) {
-          Alert.alert('Welcome to DANZ!', 'Your account has been created successfully.');
-          setIsSignUp(false);
-          // Auto-login after signup
-          const loginResult = await login(email, password);
-          if (loginResult.success) {
-            // Navigation will be handled by AppContext state change
-          }
-        } else {
-          Alert.alert('Registration Failed', result.error || 'Please try again');
-        }
+        await register(name, email, password);
+        Alert.alert('Welcome to DANZ!', 'Your account has been created successfully.');
+        setIsSignUp(false);
+        // Auto-login after signup
+        await login(email, password);
+        // Navigation will be handled by AppContext state change
       } else {
-        result = await login(email, password);
-        if (result.success) {
-          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-          // Navigation will be handled by AppContext state change
-        } else {
-          Alert.alert('Login Failed', result.error || 'Invalid email or password');
-        }
+        await login(email, password);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        // Navigation will be handled by AppContext state change
       }
     } catch (error: any) {
-      Alert.alert('Error', error.message || 'Something went wrong');
+      if (isSignUp) {
+        Alert.alert('Registration Failed', error.message || 'Please try again');
+      } else {
+        Alert.alert('Login Failed', error.message || 'Invalid email or password');
+      }
     } finally {
       setIsLoading(false);
     }

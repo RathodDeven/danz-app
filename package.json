@@ -11,7 +11,11 @@
     "build:ios": "eas build --platform ios",
     "build:android": "eas build --platform android",
     "build:all": "eas build --platform all",
-    "test:referral": "node test-referral-system.js"
+    "test:referral": "node test-referral-system.js",
+    "ios:clean": "expo start --ios --clear",
+    "simulator:start": "./scripts/simulator.sh start",
+    "simulator:stop": "./scripts/simulator.sh stop",
+    "simulator:clean": "./scripts/simulator.sh clean"
   },
   "dependencies": {
     "@noble/hashes": "^1.8.0",
