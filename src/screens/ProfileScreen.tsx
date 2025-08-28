@@ -333,7 +333,7 @@ export const ProfileScreen: React.FC = () => {
     const subscriptionInfo = getSubscriptionInfo();
     return (
       <TouchableOpacity 
-        style={styles.subscriptionSection}
+        style={styles.subscriptionSectionInTab}
         onPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
           navigation.navigate('Subscription' as never);
@@ -397,6 +397,8 @@ export const ProfileScreen: React.FC = () => {
 
   const renderOverview = () => (
     <View style={styles.tabContent}>
+      {renderQuickStats()}
+      {renderSubscriptionSection()}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Recent Activity</Text>
         <View style={styles.activityList}>
@@ -714,10 +716,7 @@ export const ProfileScreen: React.FC = () => {
         showsVerticalScrollIndicator={false}
       >
         {renderProfileHeader()}
-        {renderQuickStats()}
-        {renderSubscriptionSection()}
-        {renderTabNavigation()}
-        
+        {renderTabNavigation()}        
         {selectedTab === 'overview' && renderOverview()}
         {selectedTab === 'events' && renderEvents()}
         {selectedTab === 'rewards' && renderRewards()}
@@ -874,7 +873,6 @@ const styles = StyleSheet.create({
     color: designSystem.colors.textSecondary,
   },
   quickStats: {
-    paddingHorizontal: 24,
     marginBottom: 24,
   },
   quickStatsScrollContent: {
@@ -916,6 +914,11 @@ const styles = StyleSheet.create({
   },
   subscriptionSection: {
     marginHorizontal: 24,
+    marginBottom: 24,
+    borderRadius: 16,
+    overflow: 'hidden',
+  },
+  subscriptionSectionInTab: {
     marginBottom: 24,
     borderRadius: 16,
     overflow: 'hidden',
@@ -1052,10 +1055,11 @@ const styles = StyleSheet.create({
   eventsTabs: {
     flexDirection: 'row',
     marginBottom: 16,
+    marginTop: -8,
   },
   eventsTab: {
-    paddingVertical: 8,
-    paddingHorizontal: 16,
+    paddingVertical: 4,
+    paddingHorizontal: 0,
     marginRight: 16,
   },
   eventsTabText: {
