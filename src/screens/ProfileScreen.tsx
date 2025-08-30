@@ -77,9 +77,9 @@ export const ProfileScreen: React.FC = () => {
 
   const userLevelInfo = getUserLevel(state.user?.xp || 0);
 
-  const handleSaveProfile = async () => {
+  const handleSaveProfile = async (updatedData: any) => {
     try {
-      await updateProfile(editForm);
+      await updateProfile(updatedData);
       setEditModalVisible(false);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     } catch (error) {

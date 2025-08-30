@@ -21,6 +21,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { hs, vs, fs, ms } from '../utils/responsive';
+import { profileService, supabase } from '../services/supabase';
 
 interface EditProfileModalProps {
   visible: boolean;
@@ -101,10 +102,30 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     });
 
     if (!result.canceled && result.assets[0]) {
+      const imageUri = result.assets[0].uri;
+      
+      // Update form data immediately for UI feedback
       setFormData(prev => ({
         ...prev,
-        [type === 'avatar' ? 'avatar' : 'coverImage']: result.assets[0].uri,
+        [type === 'avatar' ? 'avatar' : 'coverImage']: imageUri,
       }));
+      
+      // Upload to Supabase if user is authenticated
+      try {
+        const { data: { user: authUser } } = await supabase.auth.getUser();
+        if (authUser && type === 'avatar') {
+          const uploadedUrl = await profileService.uploadAvatar(authUser.id, imageUri);
+          if (uploadedUrl) {
+            setFormData(prev => ({
+              ...prev,
+              avatar: uploadedUrl,
+            }));
+          }
+        }
+      } catch (error) {
+        console.error('Error uploading image:', error);
+      }
+      
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
   };
@@ -118,10 +139,30 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     });
 
     if (!result.canceled && result.assets[0]) {
+      const imageUri = result.assets[0].uri;
+      
+      // Update form data immediately for UI feedback
       setFormData(prev => ({
         ...prev,
-        [type === 'avatar' ? 'avatar' : 'coverImage']: result.assets[0].uri,
+        [type === 'avatar' ? 'avatar' : 'coverImage']: imageUri,
       }));
+      
+      // Upload to Supabase if user is authenticated  
+      try {
+        const { data: { user: authUser } } = await supabase.auth.getUser();
+        if (authUser && type === 'avatar') {
+          const uploadedUrl = await profileService.uploadAvatar(authUser.id, imageUri);
+          if (uploadedUrl) {
+            setFormData(prev => ({
+              ...prev,
+              avatar: uploadedUrl,
+            }));
+          }
+        }
+      } catch (error) {
+        console.error('Error uploading image:', error);
+      }
+      
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     }
   };
@@ -146,13 +187,46 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Get current user session
+      const { data: { user: authUser } } = await supabase.auth.getUser();
       
-      onSave(formData);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      onClose();
+      if (authUser) {
+        // Prepare the profile update data
+        const profileUpdates = {
+          name: formData.name,
+          bio: formData.bio,
+          city: formData.location,
+          avatar_url: formData.avatar,
+          dance_styles: formData.danceStyles,
+          social_links: {
+            instagram: formData.instagram,
+            tiktok: formData.tiktok,
+            youtube: formData.youtube,
+          },
+        };
+
+        // Update profile in Supabase
+        const updatedProfile = await profileService.updateProfile(authUser.id, profileUpdates);
+        
+        if (updatedProfile) {
+          // Update local state with the new data
+          onSave({
+            ...formData,
+            id: authUser.id,
+          });
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          onClose();
+        } else {
+          throw new Error('Failed to update profile');
+        }
+      } else {
+        // If no Supabase session, just update local state
+        onSave(formData);
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        onClose();
+      }
     } catch (error) {
+      console.error('Error updating profile:', error);
       Alert.alert('Error', 'Failed to update profile. Please try again.');
     } finally {
       setIsLoading(false);
