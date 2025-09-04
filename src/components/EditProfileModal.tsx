@@ -21,7 +21,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { hs, vs, fs, ms } from '../utils/responsive';
-import { profileAPI } from '../services/api';
+import { userAPI } from '../services/api';
 
 interface EditProfileModalProps {
   visible: boolean;
@@ -191,24 +191,38 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     try {
       // Update profile using API
       if (user?.id) {
-        // Prepare the profile update data
+        // Prepare the profile update data matching our backend schema
         const profileUpdates = {
-          full_name: formData.name,
+          display_name: formData.name,
           bio: formData.bio,
           location: formData.location,
+          city: formData.location, // Using location as city for now
+          website: formData.website,
+          instagram: formData.instagram,
+          tiktok: formData.tiktok,
+          youtube: formData.youtube,
           avatar_url: formData.avatar,
+          cover_image_url: formData.coverImage,
           dance_styles: formData.danceStyles,
-          social_links: {
-            instagram: formData.instagram,
-            tiktok: formData.tiktok,
-            youtube: formData.youtube,
-          },
+          skill_level: formData.skillLevel,
+          age: formData.age ? parseInt(formData.age) : undefined,
+          pronouns: formData.pronouns,
+          is_public: formData.isPublic,
+          allow_messages: formData.allowMessages,
+          show_location: formData.showLocation,
         };
 
+        // Remove undefined values
+        Object.keys(profileUpdates).forEach(key => {
+          if (profileUpdates[key as keyof typeof profileUpdates] === undefined) {
+            delete profileUpdates[key as keyof typeof profileUpdates];
+          }
+        });
+
         // Update profile via API
-        const result = await profileAPI.updateProfile(user.id, profileUpdates);
+        const result = await userAPI.updateProfile(profileUpdates);
         
-        if (result.success) {
+        if (result.user) {
           // Update local state with the new data
           onSave({
             ...formData,
@@ -220,7 +234,7 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
           throw new Error('Failed to update profile');
         }
       } else {
-        // If no Supabase session, just update local state
+        // If no user id, just update local state
         onSave(formData);
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
         onClose();
@@ -638,39 +652,47 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
       presentationStyle="fullScreen"
       onRequestClose={handleCancel}
     >
-      <LinearGradient
-        colors={['#1A0033', '#2D1B69', '#0A0033']}
-        style={styles.container}
-      >
-        <SafeAreaView style={styles.safeArea}>
-          {renderHeader()}
-          {renderSectionTabs()}
-          
-          <KeyboardAvoidingView 
-            behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-            style={styles.content}
-          >
-            <ScrollView 
-              style={styles.scrollView}
-              showsVerticalScrollIndicator={false}
-              keyboardShouldPersistTaps="handled"
+      <View style={styles.container}>
+        <LinearGradient
+          colors={['#1A0033', '#2D1B69', '#0A0033']}
+          style={styles.gradientBackground}
+        >
+          <SafeAreaView style={styles.safeArea} edges={['top']}>
+            {renderHeader()}
+            {renderSectionTabs()}
+            
+            <KeyboardAvoidingView 
+              behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+              style={styles.content}
+              keyboardVerticalOffset={0}
             >
-              {selectedSection === 'basic' && renderBasicSection()}
-              {selectedSection === 'dance' && renderDanceSection()}
-              {selectedSection === 'social' && renderSocialSection()}
-              {selectedSection === 'privacy' && renderPrivacySection()}
-              
-              <View style={styles.bottomSpacer} />
-            </ScrollView>
-          </KeyboardAvoidingView>
-        </SafeAreaView>
-      </LinearGradient>
+              <ScrollView 
+                style={styles.scrollView}
+                contentContainerStyle={styles.scrollContent}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+              >
+                {selectedSection === 'basic' && renderBasicSection()}
+                {selectedSection === 'dance' && renderDanceSection()}
+                {selectedSection === 'social' && renderSocialSection()}
+                {selectedSection === 'privacy' && renderPrivacySection()}
+                
+                <View style={styles.bottomSpacer} />
+              </ScrollView>
+            </KeyboardAvoidingView>
+          </SafeAreaView>
+        </LinearGradient>
+      </View>
     </Modal>
   );
 };
 
 const styles = StyleSheet.create({
   container: {
+    flex: 1,
+    backgroundColor: '#1A0033',
+  },
+  gradientBackground: {
     flex: 1,
   },
   safeArea: {
@@ -681,7 +703,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: hs(20),
-    paddingVertical: vs(16),
+    paddingVertical: vs(12),
     borderBottomWidth: 1,
     borderBottomColor: 'rgba(255,255,255,0.1)',
   },
@@ -734,6 +756,10 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    paddingBottom: vs(20),
   },
   section: {
     padding: hs(20),
@@ -944,6 +970,6 @@ const styles = StyleSheet.create({
     transform: [{ translateX: hs(20) }],
   },
   bottomSpacer: {
-    height: vs(100),
+    height: vs(40),
   },
 });

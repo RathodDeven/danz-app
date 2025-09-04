@@ -707,7 +707,7 @@ export const ProfileScreen: React.FC = () => {
   );
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background, paddingTop: insets.top }]}>
+    <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <StatusBar barStyle="light-content" backgroundColor={theme.colors.background} />
       <ScrollView 
         style={styles.scrollView} 
@@ -731,7 +731,7 @@ export const ProfileScreen: React.FC = () => {
         onSave={handleSaveProfile}
       />
       {renderThemeModal()}
-    </SafeAreaView>
+    </View>
   );
 };
 
@@ -748,8 +748,8 @@ const styles = StyleSheet.create({
   },
   profileHeader: {
     marginHorizontal: 24,
-    marginTop: 24,
-    marginBottom: 24,
+    marginTop: 16,
+    marginBottom: 20,
     borderRadius: 20,
     overflow: 'hidden',
   },

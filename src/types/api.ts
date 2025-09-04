@@ -11,6 +11,17 @@ export interface BackendUser {
   display_name?: string;
   bio?: string;
   avatar_url?: string;
+  location?: string;
+  city?: string;
+  website?: string;
+  instagram?: string;
+  tiktok?: string;
+  youtube?: string;
+  twitter?: string;
+  dance_styles?: string[];
+  skill_level?: string;
+  age?: number;
+  pronouns?: string;
   created_at: string;
   updated_at: string;
 }
