@@ -15,7 +15,10 @@
     "ios:clean": "expo start --ios --clear",
     "simulator:start": "./scripts/simulator.sh start",
     "simulator:stop": "./scripts/simulator.sh stop",
-    "simulator:clean": "./scripts/simulator.sh clean"
+    "simulator:clean": "./scripts/simulator.sh clean",
+    "lint": "biome check .",
+    "format": "biome format --write .",
+    "check": "biome check --write ."
   },
   "dependencies": {
     "@ethersproject/shims": "^5.8.0",
@@ -82,6 +85,7 @@
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",
+    "@biomejs/biome": "^2.2.2",
     "@types/react": "~19.0.10",
     "buffer": "^6.0.3",
     "copy-webpack-plugin": "^13.0.1",
