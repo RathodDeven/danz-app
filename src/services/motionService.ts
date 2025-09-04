@@ -7,7 +7,6 @@ import {
   GyroscopeMeasurement,
   DeviceMotionMeasurement,
 } from 'expo-sensors';
-import { Audio } from 'expo-av';
 import * as Haptics from 'expo-haptics';
 
 export interface MotionData {
