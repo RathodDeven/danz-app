@@ -32,10 +32,22 @@ import type {
   Notification
 } from '../types/api';
 
+import { Platform } from 'react-native';
+
 const ENV = process.env.NODE_ENV || 'local';
 
+// Handle different URLs for Android emulator and physical devices
+const getLocalUrl = () => {
+  if (Platform.OS === 'android') {
+    // Android emulator uses 10.0.2.2 to access host machine's localhost
+    return 'http://10.0.2.2:8080';
+  }
+  // iOS simulator and web can use localhost
+  return 'http://localhost:8080';
+};
+
 const API_URLS = {
-  local: 'http://localhost:8080',
+  local: process.env.EXPO_PUBLIC_API_URL_LOCAL || getLocalUrl(),
   development: process.env.EXPO_PUBLIC_API_URL_DEV || '',
   production: process.env.EXPO_PUBLIC_API_URL_PROD || '',
 };

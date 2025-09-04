@@ -5,7 +5,7 @@ export class PrivyAuthService {
   /**
    * Handle Privy login and sync with Supabase
    */
-  static async handlePrivyLogin(user: any) {
+  static async handlePrivyLogin(user: any, getAccessToken: () => Promise<string | null>) {
     try {
       // Extract user information from Privy
       const email = user.email?.address || user.google?.email || user.twitter?.email;
@@ -16,23 +16,27 @@ export class PrivyAuthService {
         throw new Error('No email found in Privy user data');
       }
 
-      // TODO: Check if user exists via backend API and create if needed
       console.log('Handling Privy login:', {
         email,
         name,
         privyId,
       });
       
-      // Mock user data for now
-      return {
-        id: privyId,
-        email,
-        name,
-        privy_id: privyId,
-        level: 'Beginner',
-        xp: 0,
-        role: 'dancer',
-      };
+      // Get the Privy auth token and call backend
+      const privyToken = await getAccessToken();
+      if (!privyToken) {
+        throw new Error('Failed to get authentication token');
+      }
+      
+      // Call backend API with Privy token
+      const { authAPI } = require('./api');
+      const response = await authAPI.login(privyToken);
+      
+      if (response && response.user) {
+        return response.user;
+      } else {
+        throw new Error('Failed to authenticate with backend');
+      }
     } catch (error) {
       console.error('Error handling Privy login:', error);
       throw error;

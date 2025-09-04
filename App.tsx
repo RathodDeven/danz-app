@@ -25,7 +25,7 @@ const useVideoPlayer = Platform.OS === 'web' ? () => null : require('expo-video'
 import { PrivyProviderWrapper } from './src/config/privy'
 import { AccessibilityProvider, useAccessibility } from './src/contexts/AccessibilityContext'
 // Context Providers
-import { AppProvider, useApp } from './src/contexts/AppContextNew'
+import { AppProvider, useApp } from './src/contexts/AppContext'
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext'
 
 // import { StripeProviderWrapper } from './src/config/stripe';
@@ -352,11 +352,11 @@ function AppContent() {
       <StatusBar style="light" />
       <MainApp />
       <ThemePreviewOverlay />
-      {state.streakModalData && (
+      {state.streakData && (
         <StreakRewardModal
-          visible={!!state.streakModalData}
+          visible={!!state.streakData}
           onClose={clearStreakModal}
-          streakData={state.streakModalData}
+          streakData={state.streakData}
         />
       )}
     </NavigationContainer>

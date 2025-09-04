@@ -4,9 +4,11 @@ import React, {
   useReducer,
   ReactNode,
   useEffect,
+  useCallback,
 } from "react"
 import AsyncStorage from "@react-native-async-storage/async-storage"
-import { profileAPI, walletAPI } from "../services/api"
+import { profileAPI } from "../services/api"
+import { usePrivy } from "@privy-io/expo"
 
 // Types
 export interface User {
@@ -98,19 +100,22 @@ export interface Achievement {
   title: string
   description: string
   icon: string
-  category: "movement" | "social" | "consistency" | "special"
+  category?: "movement" | "social" | "consistency" | "special"
   unlockedAt?: Date
   progress?: number
   target?: number
+  maxProgress?: number
 }
 
 export interface DanceBond {
   id: string
+  userId?: string
   partnerId: string
   partnerName: string
   partnerAvatar?: string
   level: number
-  sharedSessions: number
+  sharedSessions?: number
+  sessionsCount?: number
   createdAt: Date
 }
 
@@ -162,15 +167,18 @@ export interface AppState {
   showStreakModal: boolean
   streakData: {
     currentStreak: number
+    bestStreak: number
     reward: number
-    nextMilestone: number
+    isNewRecord: boolean
+    milestone?: number
+    nextMilestone?: number
   } | null
   showDanzNowPopup: boolean
   userLocation: { latitude: number; longitude: number } | null
 }
 
 type AppAction =
-  | { type: "SET_USER"; payload: User }
+  | { type: "SET_USER"; payload: User | null }
   | { type: "SET_AUTHENTICATED"; payload: boolean }
   | { type: "SET_LOADING"; payload: boolean }
   | { type: "SET_ERROR"; payload: string | null }
@@ -208,8 +216,11 @@ type AppAction =
       type: "SHOW_STREAK_MODAL"
       payload: {
         currentStreak: number
+        bestStreak: number
         reward: number
-        nextMilestone: number
+        isNewRecord: boolean
+        milestone?: number
+        nextMilestone?: number
       }
     }
   | { type: "CLEAR_STREAK_MODAL" }
@@ -330,9 +341,6 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         ...state,
         sessionHistory: [action.payload, ...state.sessionHistory],
       }
-
-    case "SET_CHALLENGES":
-      return { ...state, challenges: action.payload }
 
     case "JOIN_CHALLENGE":
       return {
@@ -491,13 +499,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
   children,
 }) => {
   const [state, dispatch] = useReducer(appReducer, initialState)
+  const {
+    authenticated,
+    user: privyUser,
+    logout: privyLogout,
+  } = usePrivy() as any
 
-  // Load stored data on mount
-  useEffect(() => {
-    loadStoredData()
-  }, [])
-
-  const loadStoredData = async () => {
+  const loadStoredData = useCallback(async () => {
     try {
       const [userStr, walletStr, sessionsStr] = await AsyncStorage.multiGet([
         STORAGE_KEYS.USER,
@@ -525,7 +533,55 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     } catch (error) {
       console.error("Error loading stored data:", error)
     }
-  }
+  }, [])
+
+  // Sync Privy auth state with app state
+  useEffect(() => {
+    if (authenticated && privyUser) {
+      // Convert Privy user to app user format
+      const appUser: User = {
+        id: privyUser.id || '',
+        name: (privyUser as any).display_name || (privyUser as any).email?.split("@")[0] || "User",
+        email: (privyUser as any).email?.address || (privyUser as any).email || "",
+        username: (privyUser as any).username,
+        avatar: (privyUser as any).avatar_url,
+        joinedAt: privyUser.created_at ? new Date(privyUser.created_at) : new Date(),
+        isVerified: true,
+        role: "dancer",
+        city: "",
+        bio: (privyUser as any).bio || '',
+        danceStyles: [],
+        socialLinks: {},
+        level: "Beginner",
+        xp: 0,
+        achievements: [],
+        bonds: [],
+        subscription_tier: undefined,
+        subscription_id: undefined,
+      }
+      dispatch({ type: "SET_USER", payload: appUser })
+      dispatch({ type: "SET_AUTHENTICATED", payload: true })
+      
+      // Initialize wallet data if not exists
+      loadStoredData()
+    } else if (!authenticated && !privyUser) {
+      // User logged out from Privy
+      console.log("User logged out from Privy, resetting state")
+      dispatch({ type: "SET_USER", payload: null })
+      dispatch({ type: "SET_AUTHENTICATED", payload: false })
+      // Clear stored data
+      AsyncStorage.multiRemove([
+        STORAGE_KEYS.USER,
+        STORAGE_KEYS.WALLET,
+        STORAGE_KEYS.SESSIONS,
+      ]).catch(console.error)
+    }
+  }, [authenticated, privyUser, loadStoredData])
+
+  // Load stored data on mount
+  useEffect(() => {
+    loadStoredData()
+  }, [loadStoredData])
 
   // Save wallet data whenever it changes
   useEffect(() => {
@@ -661,16 +717,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
   }, [state.wallet.streak, state.totalActiveMinutes, state.danceBonds.length])
 
   // Helper functions
-  const login = async (email: string, password: string) => {
+  const login = async (_email: string, _password: string) => {
     try {
       dispatch({ type: "SET_LOADING", payload: true })
-
-      // Email/password login is now handled through Privy
-      // This function is kept for compatibility but should use Privy auth
-      throw new Error("Please use Privy authentication (Google, wallet, etc.)")
-
-      // This code is unreachable but kept for reference
-      // Users should authenticate through Privy
+      // Login is handled by Privy in AuthScreen
+      // This method is kept for compatibility
+      // The actual authentication happens through Privy OAuth providers
+      console.log("Login should be handled through Privy authentication")
     } catch (error) {
       dispatch({ type: "SET_ERROR", payload: "Login failed" })
       throw error
@@ -680,21 +733,25 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
   }
 
   const logout = async () => {
-    await AsyncStorage.multiRemove([
-      STORAGE_KEYS.USER,
-      STORAGE_KEYS.WALLET,
-      STORAGE_KEYS.SESSIONS,
-    ])
-    dispatch({ type: "RESET_STATE" })
+    try {
+      await privyLogout()
+      await AsyncStorage.multiRemove([
+        STORAGE_KEYS.USER,
+        STORAGE_KEYS.WALLET,
+        STORAGE_KEYS.SESSIONS,
+      ])
+      dispatch({ type: "RESET_STATE" })
+    } catch (error) {
+      console.error("Logout error:", error)
+    }
   }
 
-  const register = async (name: string, email: string, password: string) => {
+  const register = async (_name: string, _email: string, _password: string) => {
     try {
       dispatch({ type: "SET_LOADING", payload: true })
-
-      // Registration is now handled through Privy
-      // This function is kept for compatibility but should use Privy auth
-      throw new Error("Please use Privy authentication for registration")
+      // Registration is handled through Privy
+      console.log("Registration should be handled through Privy authentication")
+      return null
     } catch (error) {
       dispatch({ type: "SET_ERROR", payload: "Registration failed" })
       console.error("Registration error:", error)
@@ -836,7 +893,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     dispatch({ type: "SET_DANZ_NOW_POPUP", payload: false })
   }
 
-  const checkAndUpdateStreak = () => {
+  const checkAndUpdateStreak = useCallback(() => {
     const lastActiveDate = new Date(state.wallet.lastActiveDate)
     const today = new Date()
     const daysDiff = Math.floor(
@@ -869,7 +926,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
           type: "SHOW_STREAK_MODAL",
           payload: {
             currentStreak: newStreak,
+            bestStreak: newBestStreak,
             reward,
+            isNewRecord: newStreak > state.wallet.bestStreak,
+            milestone: milestoneRewards[newStreak] ? newStreak : undefined,
             nextMilestone:
               Object.keys(milestoneRewards)
                 .map(Number)
@@ -895,7 +955,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
         lastActiveDate: today.toISOString().split("T")[0],
       },
     })
-  }
+  }, [state.wallet])
 
   const clearStreakModal = () => {
     dispatch({ type: "CLEAR_STREAK_MODAL" })

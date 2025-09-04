@@ -33,9 +33,9 @@ export const DashboardScreen = () => {
   const slideAnim = useRef(new Animated.Value(50)).current;
   
   // Calculate actual stats from dance sessions
-  const todayMinutes = state.danceSession?.duration ? Math.floor(state.danceSession.duration / 60) : 0;
-  const todayCalories = state.danceSession?.caloriesBurned || 0;
-  const todaySongs = state.danceSession?.duration ? Math.floor(state.danceSession.duration / 30) : 0;
+  const todayMinutes = state.currentSession?.duration ? Math.floor(state.currentSession.duration / 60) : 0;
+  const todayCalories = state.currentSession?.caloriesBurned || 0;
+  const todaySongs = state.currentSession?.duration ? Math.floor(state.currentSession.duration / 30) : 0;
   const streak = state.wallet?.streak || 0;
 
   useEffect(() => {
