@@ -1,5 +1,4 @@
 import { nowPaymentsService, type PaymentWebhookData } from './nowPaymentsService';
-import { supabase } from '../lib/supabase';
 
 /**
  * Webhook handler for NOWPayments IPN (Instant Payment Notification)
@@ -54,15 +53,8 @@ export class WebhookHandlers {
     payload: any
   ): Promise<void> {
     try {
-      const { error } = await supabase.from('webhook_logs').insert({
-        provider,
-        payload,
-        processed_at: new Date().toISOString(),
-      });
-
-      if (error) {
-        console.error('Failed to log webhook event:', error);
-      }
+      // TODO: Implement webhook logging via backend API
+      console.log('Webhook event:', { provider, payload });
     } catch (error) {
       console.error('Error logging webhook:', error);
     }
@@ -79,44 +71,27 @@ export class WebhookHandlers {
   ): Promise<void> {
     try {
       if (paymentType === 'subscription') {
-        // Update user subscription
-        const { error } = await supabase
-          .from('users')
-          .update({
-            subscription_tier: metadata.tier,
-            subscription_updated_at: new Date().toISOString(),
-            subscription_payment_id: metadata.paymentId,
-          })
-          .eq('id', userId);
-
-        if (error) throw error;
-
-        // Create subscription record
-        await supabase.from('subscriptions').insert({
-          user_id: userId,
+        // TODO: Update user subscription via backend API
+        console.log('Subscription update:', {
+          userId,
           tier: metadata.tier,
-          payment_id: metadata.paymentId,
+          paymentId: metadata.paymentId,
           amount: metadata.amount,
           currency: metadata.currency,
-          status: 'active',
-          started_at: new Date().toISOString(),
         });
 
         // Send notification
         await this.sendPaymentNotification(userId, 'subscription', metadata);
       } else if (paymentType === 'facilitator_support') {
-        // Record facilitator support
-        const { error } = await supabase.from('facilitator_support').insert({
-          user_id: userId,
-          facilitator_id: metadata.facilitatorId,
-          support_type: metadata.supportType,
+        // TODO: Record facilitator support via backend API
+        console.log('Facilitator support:', {
+          userId,
+          facilitatorId: metadata.facilitatorId,
+          supportType: metadata.supportType,
           amount: metadata.amount,
           currency: metadata.currency,
-          payment_id: metadata.paymentId,
-          created_at: new Date().toISOString(),
+          paymentId: metadata.paymentId,
         });
-
-        if (error) throw error;
 
         // Update facilitator stats
         await this.updateFacilitatorStats(metadata.facilitatorId, metadata.amount);
@@ -143,25 +118,11 @@ export class WebhookHandlers {
     amount: number
   ): Promise<void> {
     try {
-      // Get current stats
-      const { data: facilitator, error: fetchError } = await supabase
-        .from('facilitators')
-        .select('total_support_received, supporter_count')
-        .eq('id', facilitatorId)
-        .single();
-
-      if (fetchError) throw fetchError;
-
-      // Update stats
-      const { error: updateError } = await supabase
-        .from('facilitators')
-        .update({
-          total_support_received: (facilitator?.total_support_received || 0) + amount,
-          supporter_count: (facilitator?.supporter_count || 0) + 1,
-        })
-        .eq('id', facilitatorId);
-
-      if (updateError) throw updateError;
+      // TODO: Update facilitator stats via backend API
+      console.log('Updating facilitator stats:', {
+        facilitatorId,
+        amount,
+      });
     } catch (error) {
       console.error('Update facilitator stats error:', error);
     }
@@ -176,17 +137,14 @@ export class WebhookHandlers {
     metadata: any
   ): Promise<void> {
     try {
-      // Create notification record
-      const { error } = await supabase.from('notifications').insert({
-        user_id: userId,
+      // TODO: Create notification via backend API
+      console.log('Sending notification:', {
+        userId,
         type: `payment_${type}`,
         title: this.getNotificationTitle(type, metadata),
         message: this.getNotificationMessage(type, metadata),
         data: metadata,
-        created_at: new Date().toISOString(),
       });
-
-      if (error) throw error;
 
       // TODO: Send push notification if user has enabled them
     } catch (error) {
@@ -234,14 +192,11 @@ export class WebhookHandlers {
     reason: string
   ): Promise<void> {
     try {
-      // Log failure
-      const { error } = await supabase.from('payment_failures').insert({
-        payment_id: paymentId,
+      // TODO: Log payment failure via backend API
+      console.log('Payment failure:', {
+        paymentId,
         reason,
-        created_at: new Date().toISOString(),
       });
-
-      if (error) throw error;
 
       console.log('Payment failure logged:', paymentId, reason);
     } catch (error) {
@@ -254,16 +209,12 @@ export class WebhookHandlers {
    */
   static async handlePaymentExpiration(paymentId: string): Promise<void> {
     try {
-      // Update payment status
-      const { error } = await supabase
-        .from('payments')
-        .update({
-          status: 'expired',
-          expired_at: new Date().toISOString(),
-        })
-        .eq('payment_id', paymentId);
-
-      if (error) throw error;
+      // TODO: Update payment status via backend API
+      console.log('Payment expired:', {
+        paymentId,
+        status: 'expired',
+        expiredAt: new Date().toISOString(),
+      });
 
       console.log('Payment marked as expired:', paymentId);
     } catch (error) {

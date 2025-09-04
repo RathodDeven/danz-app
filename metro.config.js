@@ -3,8 +3,13 @@ const path = require('path');
 
 const config = getDefaultConfig(__dirname);
 
-// Fix for @noble/hashes crypto warning and passkeys module
+// Disable package exports for incompatible libraries (required for Privy)
+config.resolver.unstable_enablePackageExports = true;
+config.resolver.unstable_conditionNames = ['react-native', 'browser', 'require'];
+
+// Custom resolution for Privy and crypto modules
 config.resolver.resolveRequest = (context, moduleName, platform) => {
+  // Handle @noble/hashes crypto module
   if (moduleName === '@noble/hashes/crypto') {
     return {
       filePath: require.resolve('@noble/hashes/crypto'),
@@ -12,7 +17,7 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     };
   }
   
-  // Mock react-native-passkeys since it's not needed for basic auth
+  // Mock react-native-passkeys for compatibility
   if (moduleName === 'react-native-passkeys') {
     return {
       filePath: path.resolve(__dirname, 'node_modules/react-native-passkeys/build/index.js'),
@@ -20,11 +25,18 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     };
   }
   
+  // Handle isows package (WebSocket library) - force to use native WebSocket
+  if (moduleName.startsWith('isows')) {
+    return {
+      type: 'empty',
+    };
+  }
+  
   // Default resolution
   return context.resolveRequest(context, moduleName, platform);
 };
 
-// Add extra node modules for Privy and other packages
+// Add extra node modules and polyfills for Privy
 config.resolver.extraNodeModules = {
   ...config.resolver.extraNodeModules,
   crypto: require.resolve('expo-crypto'),
@@ -34,6 +46,9 @@ config.resolver.extraNodeModules = {
   https: require.resolve('https-browserify'),
   stream: require.resolve('stream-browserify'),
   events: require.resolve('events'),
+  buffer: require.resolve('buffer'),
+  process: require.resolve('process/browser'),
+  url: require.resolve('url'),
   'react-native-passkeys': path.resolve(__dirname, 'node_modules/react-native-passkeys/build/index.js'),
 };
 

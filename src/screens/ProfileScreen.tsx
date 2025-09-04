@@ -25,7 +25,6 @@ import { useTheme } from '../contexts/ThemeContext';
 import { useGlobalStyles } from '../hooks/useGlobalStyles';
 import { EditProfileModal } from '../components/EditProfileModal';
 import { designSystem } from '../styles/designSystem';
-import { profileService } from '../services/supabase';
 import { useNavigation, useRoute } from '@react-navigation/native';
 
 export const ProfileScreen: React.FC = () => {

@@ -76,7 +76,7 @@ export const ProTipsModal: React.FC<ProTipsModalProps> = ({ visible, onClose }) 
             <View style={styles.modalHeader}>
               <View style={styles.headerIcon}>
                 <LinearGradient
-                  colors={designSystem.colors.gradients.primary}
+                  colors={designSystem.colors.gradients.primary as any}
                   style={styles.headerIconGradient}
                 >
                   <MaterialCommunityIcons 

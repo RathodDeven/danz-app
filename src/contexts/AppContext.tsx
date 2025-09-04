@@ -1,14 +1,12 @@
-// Global App Context for State Management
-import {
+import React, {
   createContext,
   useContext,
   useReducer,
-  useEffect,
   ReactNode,
+  useEffect,
 } from "react"
 import AsyncStorage from "@react-native-async-storage/async-storage"
-import { Platform } from "react-native"
-import { supabase } from "../services/supabase"
+import { profileAPI, walletAPI } from "../services/api"
 
 // Types
 export interface User {
@@ -32,6 +30,8 @@ export interface User {
   xp: number
   achievements: Achievement[]
   bonds: DanceBond[]
+  subscription_tier?: string
+  subscription_id?: string
 }
 
 export interface WalletData {
@@ -39,6 +39,9 @@ export interface WalletData {
   todayEarnings: number
   weeklyEarnings: number
   totalEarnings: number
+  totalEarned?: number
+  totalSpent?: number
+  streakDays?: number
   streak: number
   bestStreak: number
   lastActiveDate: string
@@ -62,44 +65,32 @@ export interface Challenge {
   id: string
   title: string
   description: string
+  type: "daily" | "weekly" | "monthly" | "special"
   reward: number
-  startDate: string
-  endDate: string
-  participants: number
-  userProgress?: number
+  progress: number
+  target: number
+  isCompleted: boolean
   isJoined: boolean
-  type: "daily" | "weekly" | "special"
+  startDate: Date
+  endDate: Date
 }
 
 export interface Event {
   id: string
   title: string
+  facilitator: string
   date: string
   time: string
+  duration: number
   location: string
-  description: string
-  reward: number
-  participants: number
-  maxParticipants?: number
-  isRegistered: boolean
-  type: "live" | "virtual" | "hybrid"
-  difficulty: "beginner" | "intermediate" | "advanced"
-  image?: string
-  facilitator: {
-    id: string
-    name: string
-    avatar?: string
-    rating: number
-  }
   price: number
-  currency: "USD" | "DANZ"
-  tags: string[]
-  coordinates?: {
-    latitude: number
-    longitude: number
-  }
-  featured?: boolean
-  category: "class" | "ecstatic" | "workshop" | "social" | "competition"
+  participants: number
+  maxParticipants: number
+  image?: string
+  category: "salsa" | "hip-hop" | "contemporary" | "ballet" | "other"
+  level: "all" | "beginner" | "intermediate" | "advanced"
+  isSelected?: boolean
+  isRegistered?: boolean
 }
 
 export interface Achievement {
@@ -107,8 +98,10 @@ export interface Achievement {
   title: string
   description: string
   icon: string
-  earnedAt?: Date
   category: "movement" | "social" | "consistency" | "special"
+  unlockedAt?: Date
+  progress?: number
+  target?: number
 }
 
 export interface DanceBond {
@@ -116,11 +109,9 @@ export interface DanceBond {
   partnerId: string
   partnerName: string
   partnerAvatar?: string
-  level: 1 | 2 | 3 | "soul"
+  level: number
+  sharedSessions: number
   createdAt: Date
-  lastDancedTogether?: Date
-  sharedEvents: number
-  bondStrength: number
 }
 
 export interface FeedPost {
@@ -129,142 +120,136 @@ export interface FeedPost {
   userName: string
   userAvatar?: string
   content: string
-  mediaUrl?: string
-  mediaType?: "image" | "video"
+  media?: {
+    type: "image" | "video"
+    url: string
+  }
   likes: number
   comments: number
-  isLiked: boolean
+  isLiked?: boolean
   timestamp: Date
-  tags?: string[]
+  eventId?: string
+  eventName?: string
 }
 
 export interface AppState {
-  // User & Auth
+  // Auth & User
   user: User | null
   isAuthenticated: boolean
-  hasCompletedOnboarding: boolean
+  isOnboardingComplete: boolean
+  isLoading: boolean
+  error: string | null
 
-  // Wallet
-  wallet: WalletData
-
-  // Movement
+  // Session & Activity
   currentSession: MovementSession | null
-
-  // UI State
-  showDanzNowPopup: boolean
   sessionHistory: MovementSession[]
   totalActiveMinutes: number
 
-  // Social
+  // Wallet & Rewards
+  wallet: WalletData
+
+  // Social & Community
+  feedPosts: FeedPost[]
+  danceBonds: DanceBond[]
+  selectedBond: DanceBond | null
+
+  // Challenges & Events
   challenges: Challenge[]
   events: Event[]
-  feedPosts: FeedPost[]
-  leaderboard: any[]
-
-  // UI State
-  isLoading: boolean
-  error: string | null
-  notifications: any[]
   selectedEvent: Event | null
 
-  // Location & Map
-  userLocation: {
-    latitude: number
-    longitude: number
-  } | null
-  nearbyEvents: Event[]
-
-  // Streak Modal
-  streakModalData?: {
+  // Modals & UI
+  showStreakModal: boolean
+  streakData: {
     currentStreak: number
-    bestStreak: number
     reward: number
-    isNewRecord: boolean
-    milestone?: number
-  }
+    nextMilestone: number
+  } | null
+  showDanzNowPopup: boolean
+  userLocation: { latitude: number; longitude: number } | null
 }
 
-// Initial State
+type AppAction =
+  | { type: "SET_USER"; payload: User }
+  | { type: "SET_AUTHENTICATED"; payload: boolean }
+  | { type: "SET_LOADING"; payload: boolean }
+  | { type: "SET_ERROR"; payload: string | null }
+  | { type: "SET_DANZ_NOW_POPUP"; payload: boolean }
+  | { type: "UPDATE_WALLET"; payload: Partial<WalletData> }
+  | { type: "SET_FEED_POSTS"; payload: FeedPost[] }
+  | { type: "SET_CHALLENGES"; payload: Challenge[] }
+  | { type: "SET_EVENTS"; payload: Event[] }
+  | { type: "RESET_STATE" }
+  | { type: "SET_ONBOARDING_COMPLETE"; payload: boolean }
+  | { type: "START_SESSION"; payload: MovementSession }
+  | {
+      type: "END_SESSION"
+      payload: {
+        endTime: Date
+        caloriesBurned: number
+        danzEarned: number
+      }
+    }
+  | { type: "UPDATE_SESSION"; payload: Partial<MovementSession> }
+  | { type: "ADD_SESSION_TO_HISTORY"; payload: MovementSession }
+  | { type: "JOIN_CHALLENGE"; payload: string }
+  | { type: "UPDATE_CHALLENGE_PROGRESS"; payload: { id: string; progress: number } }
+  | { type: "REGISTER_FOR_EVENT"; payload: string }
+  | { type: "SET_SELECTED_EVENT"; payload: Event }
+  | { type: "UPDATE_PROFILE"; payload: Partial<User> }
+  | { type: "LIKE_POST"; payload: string }
+  | { type: "ADD_FEED_POST"; payload: FeedPost }
+  | { type: "CREATE_DANCE_BOND"; payload: DanceBond }
+  | { type: "UPDATE_DANCE_BOND"; payload: { id: string; updates: Partial<DanceBond> } }
+  | { type: "ADD_NOTIFICATION"; payload: any }
+  | { type: "SET_USER_LOCATION"; payload: { latitude: number; longitude: number } | null }
+  | { type: "UPDATE_USER_STREAK"; payload: { streak: number; bestStreak: number } }
+  | {
+      type: "SHOW_STREAK_MODAL"
+      payload: {
+        currentStreak: number
+        reward: number
+        nextMilestone: number
+      }
+    }
+  | { type: "CLEAR_STREAK_MODAL" }
+  | { type: "ADD_DANZ"; payload: number }
+
+// Initial state
 const initialState: AppState = {
   user: null,
   isAuthenticated: false,
-  hasCompletedOnboarding: false,
-  showDanzNowPopup: false,
-  wallet: {
-    balance: 100,
-    todayEarnings: 25,
-    weeklyEarnings: 150,
-    totalEarnings: 500,
-    streak: 3,
-    bestStreak: 14,
-    lastActiveDate: new Date().toISOString().split("T")[0],
-    lastStreakClaim: undefined,
-  },
+  isOnboardingComplete: false,
+  isLoading: false,
+  error: null,
+
   currentSession: null,
   sessionHistory: [],
   totalActiveMinutes: 0,
+
+  wallet: {
+    balance: 0,
+    todayEarnings: 0,
+    weeklyEarnings: 0,
+    totalEarnings: 0,
+    streak: 0,
+    bestStreak: 0,
+    lastActiveDate: new Date().toISOString().split("T")[0],
+  },
+
+  feedPosts: [],
+  danceBonds: [],
+  selectedBond: null,
+
   challenges: [],
   events: [],
-  feedPosts: [],
-  leaderboard: [],
-  isLoading: false,
-  error: null,
-  notifications: [],
   selectedEvent: null,
-  userLocation: null,
-  nearbyEvents: [],
-}
 
-// Action Types
-type AppAction =
-  | { type: "SET_USER"; payload: User | null }
-  | { type: "SET_AUTHENTICATED"; payload: boolean }
-  | { type: "SET_ONBOARDING_COMPLETE"; payload: boolean }
-  | { type: "SET_DANZ_NOW_POPUP"; payload: boolean }
-  | { type: "UPDATE_WALLET"; payload: Partial<WalletData> }
-  | { type: "ADD_EARNINGS"; payload: number }
-  | { type: "START_SESSION"; payload: MovementSession }
-  | { type: "END_SESSION"; payload: Partial<MovementSession> }
-  | { type: "UPDATE_SESSION"; payload: Partial<MovementSession> }
-  | { type: "ADD_SESSION_TO_HISTORY"; payload: MovementSession }
-  | { type: "SET_CHALLENGES"; payload: Challenge[] }
-  | { type: "JOIN_CHALLENGE"; payload: string }
-  | {
-      type: "UPDATE_CHALLENGE_PROGRESS"
-      payload: { id: string; progress: number }
-    }
-  | { type: "SET_EVENTS"; payload: Event[] }
-  | { type: "SET_NEARBY_EVENTS"; payload: Event[] }
-  | { type: "REGISTER_EVENT"; payload: string }
-  | { type: "UNREGISTER_EVENT"; payload: string }
-  | { type: "SET_SELECTED_EVENT"; payload: Event | null }
-  | { type: "SET_FEED_POSTS"; payload: FeedPost[] }
-  | { type: "LIKE_POST"; payload: string }
-  | { type: "ADD_FEED_POST"; payload: FeedPost }
-  | { type: "SET_LEADERBOARD"; payload: any[] }
-  | {
-      type: "SET_USER_LOCATION"
-      payload: { latitude: number; longitude: number } | null
-    }
-  | { type: "ADD_ACHIEVEMENT"; payload: Achievement }
-  | { type: "CREATE_DANCE_BOND"; payload: DanceBond }
-  | { type: "SET_LOADING"; payload: boolean }
-  | { type: "SET_ERROR"; payload: string | null }
-  | { type: "ADD_NOTIFICATION"; payload: any }
-  | { type: "CLEAR_NOTIFICATIONS" }
-  | { type: "RESTORE_STATE"; payload: Partial<AppState> }
-  | { type: "RESET_STATE" }
-  | {
-      type: "UPDATE_STREAK"
-      payload: {
-        streak: number
-        reward: number
-        isNewRecord: boolean
-        milestone?: number
-      }
-    }
-  | { type: "SHOW_STREAK_MODAL"; payload: any }
-  | { type: "CLEAR_STREAK_MODAL" }
+  showStreakModal: false,
+  streakData: null,
+  showDanzNowPopup: false,
+  userLocation: null,
+}
 
 // Reducer
 const appReducer = (state: AppState, action: AppAction): AppState => {
@@ -275,19 +260,38 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
     case "SET_AUTHENTICATED":
       return { ...state, isAuthenticated: action.payload }
 
-    case "SET_ONBOARDING_COMPLETE":
-      return { ...state, hasCompletedOnboarding: action.payload }
+    case "SET_LOADING":
+      return { ...state, isLoading: action.payload }
+
+    case "SET_ERROR":
+      return { ...state, error: action.payload }
 
     case "SET_DANZ_NOW_POPUP":
       return { ...state, showDanzNowPopup: action.payload }
 
     case "UPDATE_WALLET":
-      return {
-        ...state,
-        wallet: { ...state.wallet, ...action.payload },
-      }
+      return { ...state, wallet: { ...state.wallet, ...action.payload } }
 
-    case "ADD_EARNINGS":
+    case "SET_FEED_POSTS":
+      return { ...state, feedPosts: action.payload }
+
+    case "SET_CHALLENGES":
+      return { ...state, challenges: action.payload }
+
+    case "SET_EVENTS":
+      return { ...state, events: action.payload }
+
+    case "RESET_STATE":
+      return initialState
+
+    case "SET_ONBOARDING_COMPLETE":
+      return { ...state, isOnboardingComplete: action.payload }
+
+    case "UPDATE_PROFILE":
+      if (!state.user) return state
+      return { ...state, user: { ...state.user, ...action.payload } }
+
+    case "ADD_DANZ":
       return {
         ...state,
         wallet: {
@@ -302,7 +306,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
     case "START_SESSION":
       return { ...state, currentSession: action.payload }
 
-    case "END_SESSION":
+    case "END_SESSION": {
       if (!state.currentSession) return state
       const endedSession = { ...state.currentSession, ...action.payload }
       return {
@@ -312,6 +316,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         totalActiveMinutes:
           state.totalActiveMinutes + endedSession.duration / 60,
       }
+    }
 
     case "UPDATE_SESSION":
       if (!state.currentSession) return state
@@ -342,28 +347,29 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         ...state,
         challenges: state.challenges.map((c) =>
           c.id === action.payload.id
-            ? { ...c, userProgress: action.payload.progress }
+            ? { ...c, progress: action.payload.progress }
             : c
         ),
       }
 
-    case "SET_EVENTS":
-      return { ...state, events: action.payload }
-
-    case "SET_NEARBY_EVENTS":
-      return { ...state, nearbyEvents: action.payload }
-
-    case "SET_SELECTED_EVENT":
-      return { ...state, selectedEvent: action.payload }
-
-    case "SET_FEED_POSTS":
-      return { ...state, feedPosts: action.payload }
-
-    case "ADD_FEED_POST":
+    case "REGISTER_FOR_EVENT":
       return {
         ...state,
-        feedPosts: [action.payload, ...state.feedPosts],
+        events: state.events.map((e) =>
+          e.id === action.payload
+            ? { ...e, isRegistered: true, participants: e.participants + 1 }
+            : e
+        ),
       }
+
+    case "SET_SELECTED_EVENT": {
+      const updatedEvents = state.events.map((event) =>
+        event.id === action.payload.id
+          ? { ...event, isSelected: true }
+          : { ...event, isSelected: false }
+      )
+      return { ...state, events: updatedEvents, selectedEvent: action.payload }
+    }
 
     case "LIKE_POST":
       return {
@@ -379,92 +385,56 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
         ),
       }
 
-    case "SET_USER_LOCATION":
-      return { ...state, userLocation: action.payload }
-
-    case "ADD_ACHIEVEMENT":
-      if (!state.user) return state
+    case "ADD_FEED_POST":
       return {
         ...state,
-        user: {
-          ...state.user,
-          achievements: [...state.user.achievements, action.payload],
-        },
+        feedPosts: [
+          { ...action.payload, id: Date.now().toString(), timestamp: new Date() },
+          ...state.feedPosts,
+        ],
       }
 
     case "CREATE_DANCE_BOND":
-      if (!state.user) return state
       return {
         ...state,
-        user: {
-          ...state.user,
-          bonds: [...state.user.bonds, action.payload],
-        },
+        danceBonds: [...state.danceBonds, action.payload],
       }
 
-    case "REGISTER_EVENT":
+    case "UPDATE_DANCE_BOND":
       return {
         ...state,
-        events: state.events.map((e) =>
-          e.id === action.payload ? { ...e, isRegistered: true } : e
+        danceBonds: state.danceBonds.map((bond) =>
+          bond.id === action.payload.id
+            ? { ...bond, ...action.payload.updates }
+            : bond
         ),
       }
 
-    case "UNREGISTER_EVENT":
-      return {
-        ...state,
-        events: state.events.map((e) =>
-          e.id === action.payload ? { ...e, isRegistered: false } : e
-        ),
-      }
+    case "SET_USER_LOCATION":
+      return { ...state, userLocation: action.payload }
 
-    case "SET_LEADERBOARD":
-      return { ...state, leaderboard: action.payload }
-
-    case "SET_LOADING":
-      return { ...state, isLoading: action.payload }
-
-    case "SET_ERROR":
-      return { ...state, error: action.payload }
-
-    case "ADD_NOTIFICATION":
-      return {
-        ...state,
-        notifications: [action.payload, ...state.notifications],
-      }
-
-    case "CLEAR_NOTIFICATIONS":
-      return { ...state, notifications: [] }
-
-    case "RESTORE_STATE":
-      return { ...state, ...action.payload }
-
-    case "RESET_STATE":
-      return initialState
-
-    case "UPDATE_STREAK":
-      const newStreak = action.payload.streak
-      const currentBest = state.wallet.bestStreak
+    case "UPDATE_USER_STREAK":
       return {
         ...state,
         wallet: {
           ...state.wallet,
-          streak: newStreak,
-          bestStreak: Math.max(newStreak, currentBest),
-          lastActiveDate: new Date().toISOString().split("T")[0],
+          streak: action.payload.streak,
+          bestStreak: action.payload.bestStreak,
         },
       }
 
     case "SHOW_STREAK_MODAL":
       return {
         ...state,
-        streakModalData: action.payload,
+        showStreakModal: true,
+        streakData: action.payload,
       }
 
     case "CLEAR_STREAK_MODAL":
       return {
         ...state,
-        streakModalData: undefined,
+        showStreakModal: false,
+        streakData: null,
       }
 
     default:
@@ -472,7 +442,7 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
   }
 }
 
-// Context
+// Context type
 interface AppContextType {
   state: AppState
   dispatch: React.Dispatch<AppAction>
@@ -502,6 +472,8 @@ interface AppContextType {
   closeDanzNowPopup: () => void
   checkAndUpdateStreak: () => void
   clearStreakModal: () => void
+  updateUser: (updates: Partial<User>) => Promise<void>
+  updateUserSubscription: (subscriptionData: any) => Promise<void>
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined)
@@ -525,336 +497,180 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     loadStoredData()
   }, [])
 
-  // Save critical data when it changes
-  useEffect(() => {
-    if (state.user) {
-      AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(state.user)).catch(
-        (e) => console.warn("Failed to save user data:", e)
-      )
-    }
-  }, [state.user])
-
-  useEffect(() => {
-    AsyncStorage.setItem(
-      STORAGE_KEYS.WALLET,
-      JSON.stringify(state.wallet)
-    ).catch((e) => console.warn("Failed to save wallet data:", e))
-  }, [state.wallet])
-
-  useEffect(() => {
-    if (state.sessionHistory.length > 0) {
-      // Only store last 50 sessions to avoid storage bloat
-      const recentSessions = state.sessionHistory.slice(0, 50)
-      AsyncStorage.setItem(
-        STORAGE_KEYS.SESSIONS,
-        JSON.stringify(recentSessions)
-      ).catch((e) => console.warn("Failed to save sessions:", e))
-    }
-  }, [state.sessionHistory])
-
   const loadStoredData = async () => {
     try {
-      console.log("[AppContext] Starting to load stored data...")
-      dispatch({ type: "SET_LOADING", payload: true })
+      const [userStr, walletStr, sessionsStr] = await AsyncStorage.multiGet([
+        STORAGE_KEYS.USER,
+        STORAGE_KEYS.WALLET,
+        STORAGE_KEYS.SESSIONS,
+      ])
 
-      // Load user
-      console.log("[AppContext] Loading user from AsyncStorage...")
-      const userStr = await AsyncStorage.getItem(STORAGE_KEYS.USER)
-      console.log(
-        "[AppContext] User data loaded:",
-        userStr ? "found" : "not found"
-      )
-      if (userStr) {
-        const user = JSON.parse(userStr)
+      if (userStr[1]) {
+        const user = JSON.parse(userStr[1])
         dispatch({ type: "SET_USER", payload: user })
         dispatch({ type: "SET_AUTHENTICATED", payload: true })
-        // Don't show any popups - go straight to app
       }
 
-      // Load wallet
-      console.log("[AppContext] Loading wallet from AsyncStorage...")
-      const walletStr = await AsyncStorage.getItem(STORAGE_KEYS.WALLET)
-      console.log(
-        "[AppContext] Wallet data loaded:",
-        walletStr ? "found" : "not found"
-      )
-      if (walletStr) {
-        const wallet = JSON.parse(walletStr)
+      if (walletStr[1]) {
+        const wallet = JSON.parse(walletStr[1])
         dispatch({ type: "UPDATE_WALLET", payload: wallet })
       }
 
-      // Load sessions
-      const sessionsStr = await AsyncStorage.getItem(STORAGE_KEYS.SESSIONS)
-      if (sessionsStr) {
-        const sessions = JSON.parse(sessionsStr)
-        dispatch({
-          type: "RESTORE_STATE",
-          payload: { sessionHistory: sessions },
+      if (sessionsStr[1]) {
+        const sessions = JSON.parse(sessionsStr[1])
+        sessions.forEach((session: MovementSession) => {
+          dispatch({ type: "ADD_SESSION_TO_HISTORY", payload: session })
         })
       }
-
-      // Load mock events and challenges (in production, these would come from API)
-      loadMockData()
     } catch (error) {
-      console.error("[AppContext] Error loading stored data:", error)
-      dispatch({ type: "SET_ERROR", payload: "Failed to load saved data" })
-    } finally {
-      console.log("[AppContext] Finished loading, setting isLoading to false")
-      dispatch({ type: "SET_LOADING", payload: false })
+      console.error("Error loading stored data:", error)
     }
   }
 
-  const loadMockData = () => {
-    // Mock challenges
-    const mockChallenges: Challenge[] = [
-      {
-        id: "1",
-        title: "Daily Dance Challenge",
-        description: "Dance for at least 10 minutes today",
-        reward: 50,
-        startDate: new Date().toISOString(),
-        endDate: new Date(Date.now() + 86400000).toISOString(),
-        participants: 234,
-        userProgress: 30,
-        isJoined: false,
-        type: "daily",
-      },
-      {
-        id: "2",
-        title: "TikTok Viral Challenge",
-        description: "Share your dance and get 100 views",
-        reward: 200,
-        startDate: new Date().toISOString(),
-        endDate: new Date(Date.now() + 604800000).toISOString(),
-        participants: 1892,
-        userProgress: 0,
-        isJoined: false,
-        type: "weekly",
-      },
-    ]
+  // Save wallet data whenever it changes
+  useEffect(() => {
+    if (state.wallet) {
+      AsyncStorage.setItem(
+        STORAGE_KEYS.WALLET,
+        JSON.stringify(state.wallet)
+      ).catch(console.error)
+    }
+  }, [state.wallet])
 
-    // Mock events
-    const mockEvents: Event[] = [
+  // Save session history whenever it changes
+  useEffect(() => {
+    if (state.sessionHistory.length > 0) {
+      AsyncStorage.setItem(
+        STORAGE_KEYS.SESSIONS,
+        JSON.stringify(state.sessionHistory.slice(0, 50)) // Keep last 50 sessions
+      ).catch(console.error)
+    }
+  }, [state.sessionHistory])
+
+  // Sample data for development
+  useEffect(() => {
+    // Load sample challenges
+    const sampleChallenges: Challenge[] = [
       {
         id: "1",
-        title: "Sunset Salsa Session",
-        date: new Date(Date.now() + 86400000).toISOString().split("T")[0],
-        time: "18:00",
-        location: "Venice Beach Studio, Venice, CA",
-        description: "Join us for an evening of salsa by the beach",
-        reward: 150,
-        participants: 45,
-        maxParticipants: 100,
-        isRegistered: false,
-        type: "live",
-        difficulty: "intermediate",
-        facilitator: {
-          id: "1",
-          name: "Luna Grace",
-          avatar: "💃",
-          rating: 4.9,
-        },
-        price: 25,
-        currency: "USD",
-        tags: ["Salsa", "Beginner Friendly", "Outdoor"],
-        coordinates: {
-          latitude: 33.985,
-          longitude: -118.4695,
-        },
-        featured: true,
-        category: "social",
+        title: "7-Day Streak",
+        description: "Dance every day for 7 days straight",
+        type: "weekly",
+        reward: 500,
+        progress: state.wallet.streak,
+        target: 7,
+        isCompleted: state.wallet.streak >= 7,
+        isJoined: true,
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       },
       {
         id: "2",
-        title: "Virtual Hip-Hop Battle",
-        date: new Date(Date.now() + 172800000).toISOString().split("T")[0],
-        time: "20:00",
-        location: "Online",
-        description: "Compete with dancers worldwide",
-        reward: 500,
-        participants: 892,
-        isRegistered: false,
-        type: "virtual",
-        difficulty: "advanced",
-        facilitator: {
-          id: "2",
-          name: "DJ FlowMaster",
-          avatar: "🕺",
-          rating: 4.8,
-        },
-        price: 15,
-        currency: "USD",
-        tags: ["Hip-Hop", "Battle", "Competition"],
-        featured: false,
-        category: "competition",
+        title: "Dance Marathon",
+        description: "Dance for 60 minutes total this week",
+        type: "weekly",
+        reward: 300,
+        progress: Math.min(state.totalActiveMinutes, 60),
+        target: 60,
+        isCompleted: state.totalActiveMinutes >= 60,
+        isJoined: false,
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
       },
       {
         id: "3",
-        title: "Morning Movement Meditation",
-        date: new Date(Date.now() + 259200000).toISOString().split("T")[0],
-        time: "08:00",
-        location: "Central Park, New York, NY",
-        description: "Start your day with mindful movement",
-        reward: 75,
-        participants: 28,
-        maxParticipants: 40,
-        isRegistered: false,
-        type: "live",
-        difficulty: "beginner",
-        facilitator: {
-          id: "3",
-          name: "Sarah Moon",
-          avatar: "🌙",
-          rating: 5.0,
-        },
-        price: 0,
-        currency: "USD",
-        tags: ["Meditation", "Morning", "Free"],
-        coordinates: {
-          latitude: 40.7829,
-          longitude: -73.9654,
-        },
-        featured: true,
-        category: "class",
-      },
-      {
-        id: "4",
-        title: "Ecstatic Dance Journey",
-        date: new Date(Date.now() + 345600000).toISOString().split("T")[0],
-        time: "19:30",
-        location: "Sacred Space Studio, Portland, OR",
-        description:
-          "Surrender to the rhythm and let your body express its truth",
-        reward: 200,
-        participants: 67,
-        maxParticipants: 80,
-        isRegistered: false,
-        type: "live",
-        difficulty: "intermediate",
-        facilitator: {
-          id: "4",
-          name: "River Flow",
-          avatar: "🌊",
-          rating: 4.9,
-        },
-        price: 35,
-        currency: "USD",
-        tags: ["Ecstatic Dance", "Journey", "Transformation"],
-        coordinates: {
-          latitude: 45.5152,
-          longitude: -122.6784,
-        },
-        featured: false,
-        category: "ecstatic",
+        title: "Social Butterfly",
+        description: "Create 3 dance bonds",
+        type: "monthly",
+        reward: 1000,
+        progress: state.danceBonds.length,
+        target: 3,
+        isCompleted: state.danceBonds.length >= 3,
+        isJoined: true,
+        startDate: new Date(),
+        endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
       },
     ]
+    dispatch({ type: "SET_CHALLENGES", payload: sampleChallenges })
 
-    dispatch({ type: "SET_CHALLENGES", payload: mockChallenges })
-    dispatch({ type: "SET_EVENTS", payload: mockEvents })
-
-    // Mock feed posts
-    const mockFeedPosts: FeedPost[] = [
+    // Load sample events
+    const sampleEvents: Event[] = [
       {
         id: "1",
-        userId: "1",
-        userName: "DanceQueen92",
-        userAvatar: "👸",
-        content:
-          "Just had the most amazing ecstatic dance session! The energy was incredible 🌊✨ #EcstaticDance #FlowState",
-        likes: 47,
-        comments: 12,
-        isLiked: false,
-        timestamp: new Date(Date.now() - 2 * 60 * 60 * 1000), // 2 hours ago
-        tags: ["@FlowMaster", "@LunaGrace"],
+        title: "Salsa Night",
+        facilitator: "Maria Rodriguez",
+        date: "2024-02-15",
+        time: "20:00",
+        duration: 90,
+        location: "Dance Studio Central",
+        price: 20,
+        participants: 15,
+        maxParticipants: 30,
+        category: "salsa",
+        level: "all",
+        image: "https://picsum.photos/400/200",
+      },
+      {
+        id: "2",
+        title: "Hip-Hop Workshop",
+        facilitator: "DJ Fresh",
+        date: "2024-02-16",
+        time: "18:00",
+        duration: 120,
+        location: "Urban Movement Center",
+        price: 25,
+        participants: 20,
+        maxParticipants: 25,
+        category: "hip-hop",
+        level: "intermediate",
+        image: "https://picsum.photos/400/201",
       },
     ]
+    dispatch({ type: "SET_EVENTS", payload: sampleEvents })
 
-    dispatch({ type: "SET_FEED_POSTS", payload: mockFeedPosts })
-  }
+    // Load sample feed posts
+    const samplePosts: FeedPost[] = [
+      {
+        id: "1",
+        userId: "user1",
+        userName: "Sarah Dance",
+        userAvatar: "https://i.pravatar.cc/150?u=sarah",
+        content: "Just crushed a 30-minute dance session! Feeling amazing! 💃",
+        likes: 42,
+        comments: 5,
+        isLiked: false,
+        timestamp: new Date(Date.now() - 3600000),
+      },
+      {
+        id: "2",
+        userId: "user2",
+        userName: "Mike Moves",
+        userAvatar: "https://i.pravatar.cc/150?u=mike",
+        content: "New personal record: 7-day streak! 🔥",
+        media: {
+          type: "image",
+          url: "https://picsum.photos/400/300",
+        },
+        likes: 128,
+        comments: 12,
+        isLiked: true,
+        timestamp: new Date(Date.now() - 7200000),
+      },
+    ]
+    dispatch({ type: "SET_FEED_POSTS", payload: samplePosts })
+  }, [state.wallet.streak, state.totalActiveMinutes, state.danceBonds.length])
 
-  // Helper Functions
+  // Helper functions
   const login = async (email: string, password: string) => {
     try {
       dispatch({ type: "SET_LOADING", payload: true })
 
-      // Use real Supabase authentication
-      const { data: authData, error: authError } =
-        await supabase.auth.signInWithPassword({
-          email,
-          password,
-        })
+      // Email/password login is now handled through Privy
+      // This function is kept for compatibility but should use Privy auth
+      throw new Error("Please use Privy authentication (Google, wallet, etc.)")
 
-      if (authError) {
-        throw new Error(authError.message)
-      }
-
-      if (!authData.user) {
-        throw new Error("Login failed")
-      }
-
-      // Fetch user profile with username
-      const { data: profile, error: profileError } = await supabase
-        .from("profiles")
-        .select("*")
-        .eq("id", authData.user.id)
-        .single()
-
-      if (profileError) {
-        console.error("Error fetching profile:", profileError)
-      }
-
-      // Fetch wallet data
-      const { data: wallet } = await supabase
-        .from("wallets")
-        .select("*")
-        .eq("user_id", authData.user.id)
-        .single()
-
-      const user: User = {
-        id: authData.user.id,
-        name: profile?.full_name || profile?.name || email.split("@")[0],
-        email,
-        username: profile?.username || email.split("@")[0],
-        avatar: profile?.avatar_url,
-        joinedAt: new Date(authData.user.created_at || Date.now()),
-        isVerified: authData.user.email_confirmed_at !== null,
-        role: profile?.role || "dancer",
-        city: profile?.city,
-        bio: profile?.bio,
-        danceStyles: profile?.dance_styles || [],
-        socialLinks: profile?.social_links || {},
-        level: profile?.level || "Beginner",
-        xp: profile?.xp || 0,
-        achievements: [],
-        bonds: [],
-        subscription_tier: profile?.subscription_tier || "free",
-      }
-
-      dispatch({ type: "SET_USER", payload: user })
-      dispatch({ type: "SET_AUTHENTICATED", payload: true })
-      dispatch({ type: "SET_ONBOARDING_COMPLETED", payload: true })
-
-      // Store auth data
-      await AsyncStorage.setItem("user", JSON.stringify(user))
-      await AsyncStorage.setItem("isAuthenticated", "true")
-
-      // Show DANZ NOW popup for returning users
-      dispatch({ type: "SET_DANZ_NOW_POPUP", payload: true })
-
-      // Update wallet state if exists
-      if (wallet) {
-        dispatch({
-          type: "UPDATE_WALLET",
-          payload: {
-            balance: wallet.balance || 0,
-            todayEarnings: wallet.today_earnings || 0,
-            weeklyEarnings: wallet.weekly_earnings || 0,
-            totalEarnings: wallet.total_earnings || 0,
-            streak: wallet.streak || 0,
-            bestStreak: wallet.best_streak || 0,
-          },
-        })
-      }
+      // This code is unreachable but kept for reference
+      // Users should authenticate through Privy
     } catch (error) {
       dispatch({ type: "SET_ERROR", payload: "Login failed" })
       throw error
@@ -876,88 +692,9 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     try {
       dispatch({ type: "SET_LOADING", payload: true })
 
-      // Use real Supabase authentication
-      const { data: authData, error: authError } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          data: {
-            full_name: name,
-            username: email.split("@")[0], // Generate username from email
-          },
-        },
-      })
-
-      if (authError) {
-        console.error("Supabase auth error:", authError)
-        throw authError
-      }
-
-      if (!authData.user) {
-        throw new Error("No user returned from signup")
-      }
-
-      // Create profile in database
-      const { error: profileError } = await supabase.from("profiles").insert({
-        id: authData.user.id,
-        email,
-        full_name: name,
-        username: email.split("@")[0],
-        level: 1,
-        xp: 0,
-        role: "dancer",
-      })
-
-      if (profileError && profileError.code !== "23505") {
-        // Ignore duplicate key error
-        console.error("Profile creation error:", profileError)
-      }
-
-      // Create wallet for new user
-      const { error: walletError } = await supabase.from("wallets").insert({
-        user_id: authData.user.id,
-        danz_balance: 1000, // Welcome bonus
-        total_earned: 1000,
-        total_spent: 0,
-        streak_days: 1,
-        last_active: new Date().toISOString(),
-      })
-
-      if (walletError && walletError.code !== "23505") {
-        console.error("Wallet creation error:", walletError)
-      }
-
-      const newUser: User = {
-        id: authData.user.id,
-        name,
-        email,
-        username: email.split("@")[0],
-        joinedAt: new Date(),
-        isVerified: false,
-        level: "Beginner",
-        xp: 0,
-        achievements: [],
-        bonds: [],
-      }
-
-      dispatch({ type: "SET_USER", payload: newUser })
-      dispatch({ type: "SET_AUTHENTICATED", payload: true })
-
-      // Set wallet data
-      dispatch({
-        type: "UPDATE_WALLET",
-        payload: {
-          balance: 1000,
-          todayEarnings: 0,
-          weeklyEarnings: 0,
-          totalEarnings: 1000,
-          streak: 1,
-          bestStreak: 1,
-          lastActiveDate: new Date().toISOString().split("T")[0],
-        },
-      })
-
-      return { user: newUser }
+      // Registration is now handled through Privy
+      // This function is kept for compatibility but should use Privy auth
+      throw new Error("Please use Privy authentication for registration")
     } catch (error) {
       dispatch({ type: "SET_ERROR", payload: "Registration failed" })
       console.error("Registration error:", error)
@@ -989,56 +726,62 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
         (endTime.getTime() - state.currentSession.startTime.getTime()) / 1000
       )
 
-      // Calculate rewards (mock calculation)
-      const danzEarned = Math.floor(duration * 0.1 * (1 + Math.random())) // 0.1 DANZ per second + bonus
+      // Calculate rewards
+      const danzEarned = Math.floor(duration / 60) * 10 // 10 DANZ per minute
+      const caloriesBurned = Math.floor(duration * 0.1) // Rough estimate
 
       dispatch({
         type: "END_SESSION",
         payload: {
           endTime,
-          duration,
           danzEarned,
+          caloriesBurned,
         },
       })
 
-      // Add earnings to wallet
-      dispatch({ type: "ADD_EARNINGS", payload: danzEarned })
+      // Update wallet
+      dispatch({ type: "ADD_DANZ", payload: danzEarned })
+
+      // Check for streaks
+      checkAndUpdateStreak()
     }
   }
 
-  const endDancing = stopDancing // Alias for consistency
+  const endDancing = stopDancing
 
-  const updateDanceSession = (updates: any) => {
-    if (state.currentSession) {
-      dispatch({ type: "UPDATE_SESSION", payload: updates })
-    }
+  const updateDanceSession = (updates: Partial<MovementSession>) => {
+    dispatch({ type: "UPDATE_SESSION", payload: updates })
   }
 
   const joinChallenge = (challengeId: string) => {
     dispatch({ type: "JOIN_CHALLENGE", payload: challengeId })
-    dispatch({
-      type: "ADD_NOTIFICATION",
-      payload: {
-        id: Date.now().toString(),
-        title: "Challenge Joined!",
-        message:
-          "You've joined a new challenge. Start dancing to earn rewards!",
-        timestamp: new Date(),
-      },
-    })
   }
 
   const registerForEvent = (eventId: string) => {
-    dispatch({ type: "REGISTER_EVENT", payload: eventId })
-    dispatch({
-      type: "ADD_NOTIFICATION",
-      payload: {
-        id: Date.now().toString(),
-        title: "Event Registration",
-        message: "You're registered! We'll remind you before the event starts.",
-        timestamp: new Date(),
-      },
-    })
+    dispatch({ type: "REGISTER_FOR_EVENT", payload: eventId })
+  }
+
+  const updateProfile = async (updates: Partial<User>) => {
+    if (!state.user) return
+
+    try {
+      // Update via API
+      const result = await profileAPI.updateProfile(state.user.id, updates)
+      
+      if (result.success) {
+        dispatch({ type: "UPDATE_PROFILE", payload: updates })
+        
+        // Save to storage
+        const updatedUser = { ...state.user, ...updates }
+        await AsyncStorage.setItem(
+          STORAGE_KEYS.USER,
+          JSON.stringify(updatedUser)
+        )
+      }
+    } catch (error) {
+      console.error("Error updating profile:", error)
+      throw error
+    }
   }
 
   const completeOnboarding = async (userData: Partial<User>) => {
@@ -1047,15 +790,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     const updatedUser = { ...state.user, ...userData }
     dispatch({ type: "SET_USER", payload: updatedUser })
     dispatch({ type: "SET_ONBOARDING_COMPLETE", payload: true })
-    await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(updatedUser))
-  }
 
-  const updateProfile = async (updates: Partial<User>) => {
-    if (!state.user) return
-
-    const updatedUser = { ...state.user, ...updates }
-    dispatch({ type: "SET_USER", payload: updatedUser })
-    await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(updatedUser))
+    await AsyncStorage.setItem(
+      STORAGE_KEYS.USER,
+      JSON.stringify(updatedUser)
+    )
   }
 
   const selectEvent = (event: Event) => {
@@ -1071,40 +810,20 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
       ...post,
       id: Date.now().toString(),
       timestamp: new Date(),
-      likes: 0,
-      comments: 0,
-      isLiked: false,
     }
     dispatch({ type: "ADD_FEED_POST", payload: newPost })
   }
 
   const createDanceBond = (partnerId: string, partnerName: string) => {
-    const newBond: DanceBond = {
+    const bond: DanceBond = {
       id: Date.now().toString(),
       partnerId,
       partnerName,
       level: 1,
+      sharedSessions: 1,
       createdAt: new Date(),
-      sharedEvents: 1,
-      bondStrength: 25,
     }
-    dispatch({ type: "CREATE_DANCE_BOND", payload: newBond })
-
-    // Award achievement for first bond
-    if (state.user && state.user.bonds.length === 0) {
-      const firstBondAchievement: Achievement = {
-        id: "first_bond",
-        title: "🤝 First Connection",
-        description: "Created your first dance bond",
-        icon: "🤝",
-        earnedAt: new Date(),
-        category: "social",
-      }
-      dispatch({ type: "ADD_ACHIEVEMENT", payload: firstBondAchievement })
-    }
-
-    // Add DANZ reward
-    dispatch({ type: "ADD_EARNINGS", payload: 25 })
+    dispatch({ type: "CREATE_DANCE_BOND", payload: bond })
   }
 
   const setUserLocation = (
@@ -1118,121 +837,98 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
   }
 
   const checkAndUpdateStreak = () => {
-    const today = new Date().toISOString().split("T")[0]
-    const lastActive = state.wallet.lastActiveDate
-    const lastClaim = state.wallet.lastStreakClaim
-
-    // Don't show modal if already claimed today
-    if (lastClaim === today) {
-      // Update last active date but don't show modal
-      if (lastActive !== today) {
-        dispatch({ type: "UPDATE_WALLET", payload: { lastActiveDate: today } })
-      }
-      return
-    }
+    const lastActiveDate = new Date(state.wallet.lastActiveDate)
+    const today = new Date()
+    const daysDiff = Math.floor(
+      (today.getTime() - lastActiveDate.getTime()) / (1000 * 60 * 60 * 24)
+    )
 
     let newStreak = state.wallet.streak
-    let reward = 0
-    let milestone: number | undefined
-    let shouldShowModal = false
+    let newBestStreak = state.wallet.bestStreak
 
-    if (!lastActive) {
-      // First time user - start streak at 1
-      newStreak = 1
-      reward = 10
-      shouldShowModal = true
-    } else if (lastActive === today) {
-      // Same day, but haven't claimed yet (shouldn't happen but handle it)
-      shouldShowModal = false
+    if (daysDiff === 0) {
+      // Already danced today
       return
-    } else {
-      // Calculate days difference
-      const lastDate = new Date(lastActive)
-      const todayDate = new Date(today)
-      const diffTime = Math.abs(todayDate.getTime() - lastDate.getTime())
-      const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
+    } else if (daysDiff === 1) {
+      // Consecutive day
+      newStreak += 1
+      newBestStreak = Math.max(newStreak, newBestStreak)
 
-      if (diffDays === 1) {
-        // Consecutive day - increment streak
-        newStreak = state.wallet.streak + 1
-        shouldShowModal = true
-      } else if (diffDays > 1) {
-        // Streak broken - reset to 1
-        newStreak = 1
-        reward = 10
-        shouldShowModal = true
-      } else {
-        // Same day or error - don't update
-        return
+      // Check for milestone rewards
+      const milestoneRewards: { [key: number]: number } = {
+        7: 500,
+        30: 2000,
+        60: 5000,
+        100: 10000,
       }
-    }
 
-    // Calculate rewards based on streak milestones
-    if (shouldShowModal) {
-      if (newStreak === 7) {
-        reward = 100
-        milestone = 7
-      } else if (newStreak === 14) {
-        reward = 250
-        milestone = 14
-      } else if (newStreak === 30) {
-        reward = 500
-        milestone = 30
-      } else if (newStreak === 60) {
-        reward = 1000
-        milestone = 60
-      } else if (newStreak === 100) {
-        reward = 2000
-        milestone = 100
-      } else if (newStreak === 365) {
-        reward = 10000
-        milestone = 365
-      } else if (newStreak > 1) {
-        // Base reward for daily streak beyond day 1
-        reward = 10 + Math.floor(newStreak / 5) * 5
-      }
-      // Day 1 already has reward = 10 set above
-    }
-
-    if (shouldShowModal) {
-      const isNewRecord = newStreak > state.wallet.bestStreak
-
-      // Update streak and last active date
-      dispatch({
-        type: "UPDATE_STREAK",
-        payload: { streak: newStreak, reward, isNewRecord, milestone },
-      })
-
-      // Add reward to wallet
+      const reward = milestoneRewards[newStreak] || 0
       if (reward > 0) {
-        dispatch({ type: "ADD_EARNINGS", payload: reward })
+        dispatch({ type: "ADD_DANZ", payload: reward })
+        dispatch({
+          type: "SHOW_STREAK_MODAL",
+          payload: {
+            currentStreak: newStreak,
+            reward,
+            nextMilestone:
+              Object.keys(milestoneRewards)
+                .map(Number)
+                .find((m) => m > newStreak) || 0,
+          },
+        })
       }
-
-      // Show modal
-      dispatch({
-        type: "SHOW_STREAK_MODAL",
-        payload: {
-          currentStreak: newStreak,
-          bestStreak: Math.max(newStreak, state.wallet.bestStreak),
-          reward,
-          isNewRecord,
-          milestone,
-        },
-      })
-
-      // Update last claim date and active date
-      dispatch({
-        type: "UPDATE_WALLET",
-        payload: {
-          lastStreakClaim: today,
-          lastActiveDate: today,
-        },
-      })
+    } else {
+      // Streak broken
+      newStreak = 1
     }
+
+    dispatch({
+      type: "UPDATE_USER_STREAK",
+      payload: { streak: newStreak, bestStreak: newBestStreak },
+    })
+
+    dispatch({
+      type: "UPDATE_WALLET",
+      payload: {
+        streak: newStreak,
+        bestStreak: newBestStreak,
+        lastActiveDate: today.toISOString().split("T")[0],
+      },
+    })
   }
 
   const clearStreakModal = () => {
     dispatch({ type: "CLEAR_STREAK_MODAL" })
+  }
+
+  const updateUser = async (updates: Partial<User>) => {
+    if (!state.user) return
+    
+    dispatch({ type: "SET_USER", payload: { ...state.user, ...updates } })
+    
+    // Save to storage
+    await AsyncStorage.setItem(
+      STORAGE_KEYS.USER,
+      JSON.stringify({ ...state.user, ...updates })
+    )
+  }
+
+  const updateUserSubscription = async (subscriptionData: any) => {
+    if (!state.user) return
+    
+    const updatedUser = {
+      ...state.user,
+      subscription_tier: subscriptionData.tier,
+      subscription_id: subscriptionData.id,
+    }
+    
+    dispatch({ type: "SET_USER", payload: updatedUser })
+    
+    // Save to storage
+    await AsyncStorage.setItem(
+      STORAGE_KEYS.USER,
+      JSON.stringify(updatedUser)
+    )
   }
 
   const value: AppContextType = {
@@ -1257,6 +953,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
     closeDanzNowPopup,
     checkAndUpdateStreak,
     clearStreakModal,
+    updateUser,
+    updateUserSubscription,
   }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

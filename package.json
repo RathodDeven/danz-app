@@ -18,6 +18,7 @@
     "simulator:clean": "./scripts/simulator.sh clean"
   },
   "dependencies": {
+    "@ethersproject/shims": "^5.8.0",
     "@noble/hashes": "^1.8.0",
     "@privy-io/expo": "^0.58.3",
     "@react-native-async-storage/async-storage": "2.1.2",
@@ -56,11 +57,13 @@
     "expo-task-manager": "^13.1.6",
     "expo-video": "~2.2.2",
     "expo-web-browser": "^14.2.0",
+    "fast-text-encoding": "^1.0.6",
     "https-browserify": "^1.0.0",
     "react": "19.0.0",
     "react-dom": "19.0.0",
     "react-native": "0.79.5",
     "react-native-gesture-handler": "~2.24.0",
+    "react-native-get-random-values": "^1.11.0",
     "react-native-passkeys": "^0.3.3",
     "react-native-qrcode-svg": "^6.3.15",
     "react-native-safe-area-context": "5.4.0",
@@ -73,6 +76,7 @@
     "stream-browserify": "^3.0.0",
     "stream-http": "^3.2.0",
     "text-encoding": "^0.7.0",
+    "url": "^0.11.4",
     "util": "^0.12.5",
     "zustand": "^5.0.7"
   },

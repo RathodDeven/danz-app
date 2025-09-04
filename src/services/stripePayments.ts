@@ -1,11 +1,7 @@
 import { 
   useStripe, 
-  useApplePay,
-  useGooglePay,
-  CardDetails,
   PaymentIntent,
 } from '@stripe/stripe-react-native';
-import { supabase } from './supabase';
 import { subscriptionTiers } from '../config/stripe';
 import { Platform } from 'react-native';
 
@@ -64,15 +60,12 @@ export class StripePaymentService {
         throw new Error(data.error || 'Failed to create subscription');
       }
 
-      // Update user's subscription status in Supabase
-      await supabase
-        .from('profiles')
-        .update({
-          subscription_tier: data.tier,
-          subscription_status: 'active',
-          subscription_id: data.subscriptionId,
-        })
-        .eq('id', userId);
+      // TODO: Update user's subscription status via backend API
+      console.log('Updating subscription status:', {
+        userId,
+        tier: data.tier,
+        subscriptionId: data.subscriptionId,
+      });
 
       return data;
     } catch (error) {
@@ -134,36 +127,12 @@ export class StripePaymentService {
    */
   static async handlePaymentSuccess(userId: string, tokenAmount: number, paymentIntentId: string) {
     try {
-      // Record the transaction
-      const { error: transactionError } = await supabase
-        .from('transactions')
-        .insert({
-          user_id: userId,
-          amount: tokenAmount,
-          type: 'purchase',
-          status: 'completed',
-          payment_intent_id: paymentIntentId,
-          description: `Purchased ${tokenAmount} DANZ tokens`,
-        });
-
-      if (transactionError) throw transactionError;
-
-      // Update wallet balance
-      const { data: wallet } = await supabase
-        .from('wallets')
-        .select('balance')
-        .eq('user_id', userId)
-        .single();
-
-      if (wallet) {
-        await supabase
-          .from('wallets')
-          .update({
-            balance: wallet.balance + tokenAmount,
-            total_earned: wallet.total_earned + tokenAmount,
-          })
-          .eq('user_id', userId);
-      }
+      // TODO: Record transaction and update wallet balance via backend API
+      console.log('Recording payment success:', {
+        userId,
+        tokenAmount,
+        paymentIntentId,
+      });
 
       return true;
     } catch (error) {

@@ -48,12 +48,12 @@ export const designSystem = {
     
     // Gradient Colors
     gradients: {
-      primary: ['#FF6EC7', '#B967FF'],
-      secondary: ['#B967FF', '#01FFF7'],
-      success: ['#00FF88', '#01FFF7'],
-      fire: ['#FF6EC7', '#FFE66D'],
-      cosmic: ['#B967FF', '#FF6EC7', '#01FFF7'],
-      dark: ['#1A1A25', '#0A0A0F'],
+      primary: ['#FF6EC7', '#B967FF'] as readonly [string, string],
+      secondary: ['#B967FF', '#01FFF7'] as readonly [string, string],
+      success: ['#00FF88', '#01FFF7'] as readonly [string, string],
+      fire: ['#FF6EC7', '#FFE66D'] as readonly [string, string],
+      cosmic: ['#B967FF', '#FF6EC7', '#01FFF7'] as readonly [string, string, string],
+      dark: ['#1A1A25', '#0A0A0F'] as readonly [string, string],
     },
     
     // Overlay

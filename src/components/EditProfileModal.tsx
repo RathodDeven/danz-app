@@ -21,7 +21,7 @@ import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { hs, vs, fs, ms } from '../utils/responsive';
-import { profileService, supabase } from '../services/supabase';
+import { profileAPI } from '../services/api';
 
 interface EditProfileModalProps {
   visible: boolean;
@@ -110,11 +110,12 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         [type === 'avatar' ? 'avatar' : 'coverImage']: imageUri,
       }));
       
-      // Upload to Supabase if user is authenticated
+      // Upload avatar if user is authenticated
       try {
-        const { data: { user: authUser } } = await supabase.auth.getUser();
-        if (authUser && type === 'avatar') {
-          const uploadedUrl = await profileService.uploadAvatar(authUser.id, imageUri);
+        if (user?.id && type === 'avatar') {
+          // For now, just use the local URI
+          // TODO: Implement image upload endpoint
+          const uploadedUrl = imageUri;
           if (uploadedUrl) {
             setFormData(prev => ({
               ...prev,
@@ -147,11 +148,12 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
         [type === 'avatar' ? 'avatar' : 'coverImage']: imageUri,
       }));
       
-      // Upload to Supabase if user is authenticated  
+      // Upload avatar if user is authenticated  
       try {
-        const { data: { user: authUser } } = await supabase.auth.getUser();
-        if (authUser && type === 'avatar') {
-          const uploadedUrl = await profileService.uploadAvatar(authUser.id, imageUri);
+        if (user?.id && type === 'avatar') {
+          // For now, just use the local URI
+          // TODO: Implement image upload endpoint
+          const uploadedUrl = imageUri;
           if (uploadedUrl) {
             setFormData(prev => ({
               ...prev,
@@ -187,15 +189,13 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
 
     try {
-      // Get current user session
-      const { data: { user: authUser } } = await supabase.auth.getUser();
-      
-      if (authUser) {
+      // Update profile using API
+      if (user?.id) {
         // Prepare the profile update data
         const profileUpdates = {
-          name: formData.name,
+          full_name: formData.name,
           bio: formData.bio,
-          city: formData.location,
+          location: formData.location,
           avatar_url: formData.avatar,
           dance_styles: formData.danceStyles,
           social_links: {
@@ -205,14 +205,14 @@ export const EditProfileModal: React.FC<EditProfileModalProps> = ({
           },
         };
 
-        // Update profile in Supabase
-        const updatedProfile = await profileService.updateProfile(authUser.id, profileUpdates);
+        // Update profile via API
+        const result = await profileAPI.updateProfile(user.id, profileUpdates);
         
-        if (updatedProfile) {
+        if (result.success) {
           // Update local state with the new data
           onSave({
             ...formData,
-            id: authUser.id,
+            id: user.id,
           });
           Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
           onClose();

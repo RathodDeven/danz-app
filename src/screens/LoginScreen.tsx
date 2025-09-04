@@ -17,7 +17,6 @@ import { useNavigation } from '@react-navigation/native';
 import { BlurView } from 'expo-blur';
 import * as Haptics from 'expo-haptics';
 import { hs, vs, fs, ms } from '../utils/responsive';
-import { authService } from '../services/supabase';
 import { useApp } from '../contexts/AppContext';
 
 export const LoginScreen: React.FC = () => {

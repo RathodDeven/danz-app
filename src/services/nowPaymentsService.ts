@@ -1,6 +1,5 @@
 import axios, { AxiosInstance } from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { supabase } from '../lib/supabase';
 
 // Types and Interfaces
 export type PaymentStatus = 
@@ -468,17 +467,11 @@ class NOWPaymentsService {
     tier: SubscriptionTier
   ): Promise<void> {
     try {
-      const { error } = await supabase
-        .from('users')
-        .update({
-          subscription_tier: tier,
-          subscription_updated_at: new Date().toISOString(),
-        })
-        .eq('id', userId);
-
-      if (error) throw error;
-
-      console.log('User subscription updated successfully');
+      // TODO: Update user subscription via backend API
+      console.log('Updating user subscription:', {
+        userId,
+        tier,
+      });
     } catch (error) {
       console.error('Update user subscription error:', error);
       throw error;
@@ -493,17 +486,13 @@ class NOWPaymentsService {
     amount: number
   ): Promise<void> {
     try {
-      const { error } = await supabase.from('facilitator_support').insert({
-        user_id: userId,
-        facilitator_id: facilitatorId,
-        support_type: supportType,
+      // TODO: Record facilitator support via backend API
+      console.log('Recording facilitator support:', {
+        userId,
+        facilitatorId,
+        supportType,
         amount,
-        created_at: new Date().toISOString(),
       });
-
-      if (error) throw error;
-
-      console.log('Facilitator support recorded successfully');
     } catch (error) {
       console.error('Record facilitator support error:', error);
       throw error;

@@ -1,4 +1,8 @@
-// import './shims'; // Disabled for Expo Go
+// Polyfills for Privy
+import 'fast-text-encoding';
+import 'react-native-get-random-values';
+import '@ethersproject/shims';
+
 import { registerRootComponent } from 'expo';
 
 import App from './App';
