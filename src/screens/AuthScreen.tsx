@@ -1,176 +1,140 @@
-import React, { useState, useEffect } from 'react';
+import { Ionicons } from '@expo/vector-icons'
+import { useLoginWithOAuth, usePrivy } from '@privy-io/expo'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
   ActivityIndicator,
   Alert,
   Image,
-} from 'react-native';
-import AsyncStorage from '@react-native-async-storage/async-storage';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
-import { usePrivy, useLoginWithOAuth } from '@privy-io/expo';
-import { designSystem } from '../styles/designSystem';
-import { useApp } from '../contexts/AppContext';
-import { GradientButton } from '../components/ui/AnimatedComponents';
-import { scale, verticalScale, moderateScale } from '../styles/responsive';
-import { authAPI } from '../services/api';
-import { EmailLoginScreen } from './EmailLoginScreen';
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { GradientButton } from '../components/ui/AnimatedComponents'
+import { useApp } from '../contexts/AppContext'
+import { designSystem } from '../styles/designSystem'
+import { moderateScale, scale, verticalScale } from '../styles/responsive'
+import { EmailLoginScreen } from './EmailLoginScreen'
 
 // const { height } = Dimensions.get('window');
 
 interface AuthScreenProps {
-  navigation?: any;
+  navigation?: any
 }
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
-  const { login: appLogin, state } = useApp();
-  const [isLoading, setIsLoading] = useState(false);
-  const [showEmailLogin, setShowEmailLogin] = useState(false);
-  
-  const { 
-    user,
-    isReady,
-    getAccessToken,
-  } = usePrivy();
-  
+  const { login: appLogin, state } = useApp()
+  const [isLoading, setIsLoading] = useState(false)
+  const [showEmailLogin, setShowEmailLogin] = useState(false)
+
+  const { user, isReady } = usePrivy()
+
   // OAuth login hook (Privy will handle provider selection)
-  const { login: oauthLogin } = useLoginWithOAuth();
-  
-  const authenticated = !!user;
-  
+  const { login: oauthLogin } = useLoginWithOAuth()
+
   // Debug: Log Privy configuration
   useEffect(() => {
     console.log('Privy status:', {
       isReady,
-      authenticated,
+      authenticated: !!user,
       user: user?.id,
-    });
-  }, [isReady, authenticated, user]);
+    })
+  }, [isReady, user])
+
+  const handlePrivyAuthentication = useCallback(async () => {
+    try {
+      setIsLoading(true)
+
+      // Privy SDK handles token management internally
+      // We just need to sync with our app state
+      // The user object from Privy is already available
+
+      if (user) {
+        // Update app context with Privy user data
+        // No need to call backend or store tokens
+        await appLogin(
+          (user as any)?.email?.address || '',
+          '', // No password needed with Privy
+        )
+
+        // Navigate to main app
+        if (navigation) {
+          navigation.navigate('TabNavigator')
+        }
+      }
+    } catch (error) {
+      console.error('Error during authentication sync:', error)
+      Alert.alert('Error', 'Failed to complete authentication. Please try again.')
+    } finally {
+      setIsLoading(false)
+    }
+  }, [user, appLogin, navigation])
 
   // Auto-sync with backend when Privy auth changes
   useEffect(() => {
-    if (authenticated && user) {
-      handlePrivyAuthentication();
-    }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [authenticated, user]);
-
-  // If already authenticated, don't show auth screen
-  useEffect(() => {
-    if (authenticated && user && state.isAuthenticated) {
-      console.log('User already authenticated, navigating to home');
+    if (user && !state.isAuthenticated) {
+      // Only sync if Privy user exists but app state is not authenticated
+      handlePrivyAuthentication()
+    } else if (user && state.isAuthenticated) {
+      // If both are authenticated, navigate immediately
+      console.log('User already authenticated, navigating to home')
       if (navigation) {
         navigation.reset({
           index: 0,
           routes: [{ name: 'TabNavigator' }],
-        });
+        })
       }
     }
-  }, [authenticated, user, state.isAuthenticated, navigation]);
-
-  const handlePrivyAuthentication = async () => {
-    try {
-      setIsLoading(true);
-      
-      // Get the Privy auth token
-      const privyToken = await getAccessToken();
-      
-      if (!privyToken) {
-        throw new Error('Failed to get authentication token');
-      }
-      
-      // Call backend API with Privy token
-      // Try to login with the backend
-      let response;
-      try {
-        response = await authAPI.login(privyToken);
-      } catch (apiError) {
-        console.error('Backend API error:', apiError);
-        // If backend is down or returns 404, create a mock user for development
-        if ((apiError as any)?.response?.status === 404 || (apiError as any)?.code === 'ECONNREFUSED') {
-          response = {
-            user: {
-              id: user?.id || 'demo-user',
-              email: (user as any)?.email?.address || 'demo@danz.app',
-              name: 'Demo User',
-              role: 'dancer',
-              created_at: new Date().toISOString(),
-            }
-          };
-          console.log('Using demo user for development');
-        } else {
-          throw apiError;
-        }
-      }
-      
-      if (response?.user) {
-        // Store token for future API calls
-        await AsyncStorage.setItem('privy_token', privyToken);
-        
-        // Update app context with user data
-        await appLogin(response.user.email || '', '');
-        
-        // Navigate to main app directly without popup
-        if (navigation) {
-          navigation.navigate('TabNavigator');
-        }
-      }
-    } catch (error) {
-      console.error('Error during authentication:', error);
-      Alert.alert('Error', 'Failed to complete authentication. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  }, [user, state.isAuthenticated, navigation, handlePrivyAuthentication])
 
   const handleEmailLogin = () => {
-    setShowEmailLogin(true);
-  };
+    setShowEmailLogin(true)
+  }
 
   const handleEmailLoginSuccess = async () => {
-    setShowEmailLogin(false);
+    setShowEmailLogin(false)
     // The Privy authentication will trigger the useEffect that calls handlePrivyAuthentication
-  };
-  
+  }
+
   const handleOAuthLogin = async (provider: 'google' | 'twitter' | 'discord') => {
     try {
-      setIsLoading(true);
-      console.log(`Starting ${provider} login...`);
-      await oauthLogin({ provider });
-      console.log('OAuth login initiated successfully');
+      setIsLoading(true)
+      console.log(`Starting ${provider} login...`)
+      await oauthLogin({ provider })
+      console.log('OAuth login initiated successfully')
     } catch (error) {
-      console.error('OAuth login error details:', error);
+      console.error('OAuth login error details:', error)
       Alert.alert(
-        'Login Failed', 
-        (error as any)?.message || `Failed to login with ${provider}. Please check your app configuration.`,
-        [{ text: 'OK' }]
-      );
+        'Login Failed',
+        (error as any)?.message ||
+          `Failed to login with ${provider}. Please check your app configuration.`,
+        [{ text: 'OK' }],
+      )
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   const handleWalletConnect = async () => {
     try {
-      setIsLoading(true);
-      console.log('Starting wallet connection...');
+      setIsLoading(true)
+      console.log('Starting wallet connection...')
       // For wallet connection, we'd use the OAuth flow
-      await oauthLogin({ provider: 'google' });
-      console.log('Wallet connection initiated successfully');
+      await oauthLogin({ provider: 'google' })
+      console.log('Wallet connection initiated successfully')
     } catch (error) {
-      console.error('Wallet connection error details:', error);
+      console.error('Wallet connection error details:', error)
       Alert.alert(
-        'Connection Failed', 
+        'Connection Failed',
         (error as any)?.message || 'Failed to connect wallet. Please check your app configuration.',
-        [{ text: 'OK' }]
-      );
+        [{ text: 'OK' }],
+      )
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   if (showEmailLogin) {
     return (
@@ -178,7 +142,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
         onSuccess={handleEmailLoginSuccess}
         onBack={() => setShowEmailLogin(false)}
       />
-    );
+    )
   }
 
   if (!isReady) {
@@ -192,7 +156,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
           <Text style={styles.loadingText}>Initializing...</Text>
         </View>
       </LinearGradient>
-    );
+    )
   }
 
   return (
@@ -215,7 +179,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
         {/* Auth Options */}
         <View style={styles.authContainer}>
           <Text style={styles.sectionTitle}>Get Started</Text>
-          
+
           {/* Primary Login Button */}
           <GradientButton
             title="Continue with Email"
@@ -244,7 +208,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
             />
             <Text style={styles.socialButtonText}>Continue with Google</Text>
           </TouchableOpacity>
-
 
           {/* Wallet Connect */}
           <TouchableOpacity
@@ -284,8 +247,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
         </Text>
       </View>
     </LinearGradient>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -425,4 +388,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: moderateScale(16),
   },
-});
+})

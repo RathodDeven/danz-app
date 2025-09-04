@@ -23,6 +23,7 @@ const useVideoPlayer = Platform.OS === 'web' ? () => null : require('expo-video'
 
 // Context Providers for Auth & Payments
 import { PrivyProviderWrapper } from './src/config/privy'
+import { usePrivy } from '@privy-io/expo'
 import { AccessibilityProvider, useAccessibility } from './src/contexts/AccessibilityContext'
 // Context Providers
 import { AppProvider, useApp } from './src/contexts/AppContext'
@@ -51,7 +52,6 @@ import { NotificationScreen } from './src/screens/NotificationScreen'
 import { NotificationSettingsScreen } from './src/screens/NotificationSettingsScreen'
 import { ProfileScreen } from './src/screens/ProfileScreen'
 import { WalletScreen } from './src/screens/WalletScreen'
-import notificationService from './src/services/notificationService'
 
 const Stack = createStackNavigator()
 
@@ -122,8 +122,8 @@ function MainTabs() {
 }
 
 function MainApp() {
-  const { state } = useApp()
-  const isAuthenticated = state.isAuthenticated && state.user?.id
+  const { user } = usePrivy()
+  const isAuthenticated = !!user
 
   return (
     <Stack.Navigator
@@ -270,10 +270,10 @@ function AppContent() {
   React.useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), 2500)
 
-    // Initialize notifications
-    notificationService.initialize().then(granted => {
-      console.log('Notifications initialized:', granted)
-    })
+    // Notifications disabled by default - user can enable in settings
+    // notificationService.initialize().then(granted => {
+    //   console.log('Notifications initialized:', granted)
+    // })
 
     return () => clearTimeout(timer)
   }, [])

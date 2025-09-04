@@ -500,7 +500,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
 }) => {
   const [state, dispatch] = useReducer(appReducer, initialState)
   const {
-    authenticated,
     user: privyUser,
     logout: privyLogout,
   } = usePrivy() as any
@@ -537,7 +536,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
 
   // Sync Privy auth state with app state
   useEffect(() => {
-    if (authenticated && privyUser) {
+    if (privyUser) {
+      // User is present, set authenticated to true
+      dispatch({ type: "SET_AUTHENTICATED", payload: true })
+      
       // Convert Privy user to app user format
       const appUser: User = {
         id: privyUser.id || '',
@@ -560,15 +562,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
         subscription_id: undefined,
       }
       dispatch({ type: "SET_USER", payload: appUser })
-      dispatch({ type: "SET_AUTHENTICATED", payload: true })
       
       // Initialize wallet data if not exists
       loadStoredData()
-    } else if (!authenticated && !privyUser) {
-      // User logged out from Privy
-      console.log("User logged out from Privy, resetting state")
-      dispatch({ type: "SET_USER", payload: null })
+    } else {
+      // No user, set authenticated to false
+      console.log("No Privy user, resetting state")
       dispatch({ type: "SET_AUTHENTICATED", payload: false })
+      dispatch({ type: "SET_USER", payload: null })
       // Clear stored data
       AsyncStorage.multiRemove([
         STORAGE_KEYS.USER,
@@ -576,7 +577,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({
         STORAGE_KEYS.SESSIONS,
       ]).catch(console.error)
     }
-  }, [authenticated, privyUser, loadStoredData])
+  }, [privyUser, loadStoredData])
 
   // Load stored data on mount
   useEffect(() => {

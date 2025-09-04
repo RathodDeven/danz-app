@@ -92,8 +92,8 @@ export interface NotificationSettings {
 }
 
 const defaultSettings: NotificationSettings = {
-  enabled: true,
-  dailyReminders: true,
+  enabled: false,
+  dailyReminders: false,
   reminderTimes: ['09:00', '15:00', '20:00'], // 9 AM, 3 PM, 8 PM
   motivationalStyle: 'spicy',
 };
