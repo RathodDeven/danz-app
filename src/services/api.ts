@@ -50,8 +50,6 @@ const API_URLS = {
 
 const API_BASE_URL = API_URLS[ENV as keyof typeof API_URLS] || API_URLS.local
 
-console.log(`API Base URL (${ENV}):`, API_BASE_URL)
-
 export const api = axios.create({
   baseURL: API_BASE_URL,
   timeout: 10000,
@@ -111,12 +109,9 @@ const apiWithAuth = async <T = unknown>(
 ): Promise<T> => {
   // Always get token directly from Privy
   let token = null
-  console.log('Getting token from Privy for API request')
-  console.log('privyGetAccessToken:', !!privyGetAccessToken)
-  if (privyGetAccessToken) {
+if (privyGetAccessToken) {
     token = await privyGetAccessToken()
   }
-  console.log('Token from Privy:', token)
   if (!token) {
     throw new Error('No authentication token available')
   }
@@ -176,6 +171,18 @@ export const userAPI = {
     display_name?: string
     bio?: string
     avatar_url?: string
+    cover_image_url?: string
+    location?: string
+    city?: string
+    website?: string
+    instagram?: string
+    tiktok?: string
+    youtube?: string
+    twitter?: string
+    dance_styles?: string[]
+    skill_level?: string
+    age?: number
+    pronouns?: string
   }): Promise<UpdateProfileResponse> => {
     return apiWithAuth<UpdateProfileResponse>('PUT', '/api/users/profile', data)
   },
@@ -416,6 +423,49 @@ export const danceBondAPI = {
 }
 
 
+export const uploadAPI = {
+  uploadImage: async (file: any, type: 'avatar' | 'cover' | 'post' = 'avatar') => {
+    if (!privyGetAccessToken) {
+      throw new Error('No access token provider available')
+    }
+    
+    const token = await privyGetAccessToken()
+    if (!token) {
+      throw new Error('No authentication token available')
+    }
+
+    const formData = new FormData()
+    
+    // Handle different file formats from image picker
+    const fileToUpload = {
+      uri: file.uri || file,
+      type: file.type || 'image/jpeg',
+      name: file.fileName || file.name || `image_${Date.now()}.jpg`
+    } as any
+
+    formData.append('image', fileToUpload)
+
+    const response = await fetch(`${API_BASE_URL}/api/upload/image?type=${type}`, {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${token}`,
+      },
+      body: formData,
+    })
+
+    if (!response.ok) {
+      const error = await response.json()
+      throw new Error(error.error || 'Upload failed')
+    }
+
+    return response.json()
+  },
+
+  deleteImage: async (path: string) => {
+    return apiWithAuth('DELETE', '/api/upload/image', { path })
+  },
+}
+
 export default {
   auth: authAPI,
   user: userAPI,
@@ -425,4 +475,5 @@ export default {
   achievement: achievementAPI,
   notification: notificationAPI,
   danceBond: danceBondAPI,
+  upload: uploadAPI,
 }

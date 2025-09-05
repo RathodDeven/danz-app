@@ -21,6 +21,7 @@ export interface User {
   display_name?: string
   bio?: string
   avatar_url?: string
+  cover_image_url?: string
   location?: string
   city?: string
   website?: string
@@ -480,13 +481,6 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined)
 
-// Storage Keys - Only store essential data for offline support
-const STORAGE_KEYS = {
-  WALLET: '@danz_wallet', // Keep for offline support
-  SESSIONS: '@danz_sessions', // Keep for session history
-  SETTINGS: '@danz_settings', // Keep for app settings
-  ONBOARDING: '@danz_onboarding', // Keep for onboarding status
-}
 
 // Provider Component
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
@@ -497,8 +491,8 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     try {
       // Only load wallet and sessions - user data comes from backend
       const [walletStr, sessionsStr] = await AsyncStorage.multiGet([
-        STORAGE_KEYS.WALLET,
-        STORAGE_KEYS.SESSIONS,
+        '@danz_wallet',
+        '@danz_sessions',
       ])
 
       if (walletStr[1]) {
@@ -537,7 +531,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         dispatch({ type: 'SET_AUTHENTICATED', payload: false })
         dispatch({ type: 'SET_USER', payload: null })
         // Clear stored data
-        AsyncStorage.multiRemove([STORAGE_KEYS.WALLET, STORAGE_KEYS.SESSIONS]).catch(console.error)
+        AsyncStorage.multiRemove(['@danz_wallet', '@danz_sessions']).catch(console.error)
         return
       }
 
@@ -557,9 +551,10 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           email: backendUser.email,
           wallet_address: backendUser.wallet_address,
           username: backendUser.username,
-          display_name: backendUser.display_name || backendUser.email?.split('@')[0] || 'User',
+          display_name: backendUser.display_name, // Keep display_name from backend as-is
           bio: backendUser.bio,
           avatar_url: backendUser.avatar_url,
+          cover_image_url: backendUser.cover_image_url,
           location: backendUser.location,
           city: backendUser.city,
           website: backendUser.website,
@@ -591,7 +586,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
           id: privyUser.id || '',
           privy_id: privyUser.id || '',
           email: (privyUser as any).email?.address || (privyUser as any).email || undefined,
-          display_name: 'User',
+          display_name: undefined, // Don't set a default, let backend handle it
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         }
@@ -615,7 +610,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   // Save wallet data whenever it changes
   useEffect(() => {
     if (state.wallet) {
-      AsyncStorage.setItem(STORAGE_KEYS.WALLET, JSON.stringify(state.wallet)).catch(console.error)
+      AsyncStorage.setItem('@danz_wallet', JSON.stringify(state.wallet)).catch(console.error)
     }
   }, [state.wallet])
 
@@ -623,7 +618,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   useEffect(() => {
     if (state.sessionHistory.length > 0) {
       AsyncStorage.setItem(
-        STORAGE_KEYS.SESSIONS,
+        '@danz_sessions',
         JSON.stringify(state.sessionHistory.slice(0, 50)), // Keep last 50 sessions
       ).catch(console.error)
     }
@@ -749,8 +744,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       // Login is handled by Privy in AuthScreen
       // This method is kept for compatibility
       // The actual authentication happens through Privy OAuth providers
-      console.log('Login should be handled through Privy authentication')
-    } catch (error) {
+   } catch (error) {
       dispatch({ type: 'SET_ERROR', payload: 'Login failed' })
       throw error
     } finally {
@@ -761,7 +755,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const logout = async () => {
     try {
       await privyLogout()
-      await AsyncStorage.multiRemove([STORAGE_KEYS.WALLET, STORAGE_KEYS.SESSIONS])
+      await AsyncStorage.multiRemove(['@danz_wallet', '@danz_sessions'])
       dispatch({ type: 'RESET_STATE' })
     } catch (error) {
       console.error('Logout error:', error)
@@ -771,8 +765,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   const register = async (_name: string, _email: string, _password: string) => {
     try {
       dispatch({ type: 'SET_LOADING', payload: true })
-      // Registration is handled through Privy
-      console.log('Registration should be handled through Privy authentication')
       return null
     } catch (error) {
       dispatch({ type: 'SET_ERROR', payload: 'Registration failed' })
@@ -848,7 +840,13 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       const result = await userAPI.updateProfile(updates as any)
 
       if (result.user) {
-        dispatch({ type: 'UPDATE_PROFILE', payload: updates })
+        // Update local state with the returned user data
+        // This ensures we have the latest data including transformed image URLs
+        const updatedUser = {
+          ...state.user,
+          ...result.user,
+        }
+        dispatch({ type: 'SET_USER', payload: updatedUser })
       }
     } catch (error) {
       console.error('Error updating profile:', error)
@@ -865,7 +863,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
     // Save onboarding completion status
     await AsyncStorage.setItem(
-      STORAGE_KEYS.ONBOARDING,
+      '@danz_onboarding',
       JSON.stringify({ completed: true, timestamp: new Date().toISOString() }),
     )
   }

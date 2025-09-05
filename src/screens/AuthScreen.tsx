@@ -34,15 +34,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
   // OAuth login hook (Privy will handle provider selection)
   const { login: oauthLogin } = useLoginWithOAuth()
 
-  // Debug: Log Privy configuration
-  useEffect(() => {
-    console.log('Privy status:', {
-      isReady,
-      authenticated: !!user,
-      user: user?.id,
-    })
-  }, [isReady, user])
-
   const handlePrivyAuthentication = useCallback(async () => {
     try {
       setIsLoading(true)
@@ -59,9 +50,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
           '', // No password needed with Privy
         )
 
-        // Navigate to main app
+        // Navigate to onboarding or main app based on user state
         if (navigation) {
-          navigation.navigate('TabNavigator')
+          // Check if user needs onboarding
+          if (!user || !(user as any).username) {
+            navigation.navigate('Onboarding')
+          } else {
+            navigation.navigate('TabNavigator')
+          }
         }
       }
     } catch (error) {
@@ -78,8 +74,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
       // Only sync if Privy user exists but app state is not authenticated
       handlePrivyAuthentication()
     } else if (user && state.isAuthenticated) {
-      // If both are authenticated, navigate immediately
-      console.log('User already authenticated, navigating to home')
+
       if (navigation) {
         navigation.reset({
           index: 0,
@@ -101,9 +96,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
   const handleOAuthLogin = async (provider: 'google' | 'twitter' | 'discord') => {
     try {
       setIsLoading(true)
-      console.log(`Starting ${provider} login...`)
       await oauthLogin({ provider })
-      console.log('OAuth login initiated successfully')
     } catch (error) {
       console.error('OAuth login error details:', error)
       Alert.alert(
@@ -120,10 +113,8 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
   const handleWalletConnect = async () => {
     try {
       setIsLoading(true)
-      console.log('Starting wallet connection...')
       // For wallet connection, we'd use the OAuth flow
       await oauthLogin({ provider: 'google' })
-      console.log('Wallet connection initiated successfully')
     } catch (error) {
       console.error('Wallet connection error details:', error)
       Alert.alert(

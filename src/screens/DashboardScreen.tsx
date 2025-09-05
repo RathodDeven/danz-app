@@ -18,7 +18,7 @@ import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useApp } from '../contexts/AppContext';
 import { useTheme } from '../contexts/ThemeContext';
-import { hs, vs, fs, rd } from '../utils/responsive';
+import { hs, vs, fs, rd, ms } from '../utils/responsive';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
@@ -130,17 +130,6 @@ export const DashboardScreen = () => {
                 onPress={() => navigation.navigate('Notifications' as never)}
               >
                 <Ionicons name="notifications-outline" size={ms(24)} color="white" />
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => navigation.navigate('Profile')} style={styles.profileButton}>
-                {state.user?.avatar && typeof state.user.avatar === 'string' && state.user.avatar.startsWith('file') ? (
-                  <Image source={{ uri: state.user.avatar }} style={styles.profileImage} />
-                ) : (
-                  <View style={styles.profilePlaceholder}>
-                    <Text style={styles.profileInitial}>
-                      {state.user?.name?.charAt(0).toUpperCase() || 'D'}
-                    </Text>
-                  </View>
-                )}
               </TouchableOpacity>
             </View>
           </View>
@@ -333,8 +322,6 @@ export const DashboardScreen = () => {
     </>
   );
 };
-
-const ms = (size: number) => rd.isSmallDevice ? size * 0.9 : size;
 
 const styles = StyleSheet.create({
   container: {

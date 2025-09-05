@@ -50,8 +50,10 @@ import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen
 import { FeedScreen } from './src/screens/FeedScreen'
 import { NotificationScreen } from './src/screens/NotificationScreen'
 import { NotificationSettingsScreen } from './src/screens/NotificationSettingsScreen'
-import { ProfileScreen } from './src/screens/ProfileScreen'
+import { UserScreen } from './src/screens/UserScreen'
 import { WalletScreen } from './src/screens/WalletScreen'
+import { EditProfileScreen } from './src/screens/EditProfileScreen'
+import { OnboardingScreen } from './src/screens/OnboardingScreen'
 
 const Stack = createStackNavigator()
 
@@ -93,7 +95,7 @@ function MainTabs() {
         />
         <Tab.Screen
           name="Profile"
-          component={ProfileScreen}
+          component={UserScreen}
           options={{
             tabBarIcon: ({ color, size }) => <Ionicons name="person" size={size} color={color} />,
             tabBarLabel: 'My DANZ',
@@ -107,7 +109,9 @@ function MainTabs() {
 
 function MainApp() {
   const { user } = usePrivy()
+  const { state } = useApp()
   const isAuthenticated = !!user
+  const needsOnboarding = isAuthenticated && state.user && !state.user.username
 
   return (
     <Stack.Navigator
@@ -118,6 +122,8 @@ function MainApp() {
     >
       {!isAuthenticated ? (
         <Stack.Screen name="Login" component={AuthScreen} />
+      ) : needsOnboarding ? (
+        <Stack.Screen name="Onboarding" component={OnboardingScreen} />
       ) : (
         <Stack.Screen name="TabNavigator" component={MainTabs} />
       )}
@@ -215,6 +221,14 @@ function MainApp() {
       <Stack.Screen
         name="EventRegistration"
         component={EventRegistrationScreen}
+        options={{
+          presentation: 'modal',
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen
+        name="EditProfile"
+        component={EditProfileScreen}
         options={{
           presentation: 'modal',
           gestureEnabled: true,

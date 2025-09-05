@@ -11,6 +11,7 @@ export interface BackendUser {
   display_name?: string;
   bio?: string;
   avatar_url?: string;
+  cover_image_url?: string;
   location?: string;
   city?: string;
   website?: string;
