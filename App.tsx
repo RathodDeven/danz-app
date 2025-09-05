@@ -21,10 +21,10 @@ import { LinearGradientCompat as LinearGradient } from './src/utils/platformUtil
 const VideoView = Platform.OS === 'web' ? View : require('expo-video').VideoView
 const useVideoPlayer = Platform.OS === 'web' ? () => null : require('expo-video').useVideoPlayer
 
+import { usePrivy } from '@privy-io/expo'
 // Context Providers for Auth & Payments
 import { PrivyProviderWrapper } from './src/config/privy'
-import { usePrivy } from '@privy-io/expo'
-import { AccessibilityProvider, useAccessibility } from './src/contexts/AccessibilityContext'
+import { AccessibilityProvider} from './src/contexts/AccessibilityContext'
 // Context Providers
 import { AppProvider, useApp } from './src/contexts/AppContext'
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext'
@@ -56,10 +56,6 @@ import { WalletScreen } from './src/screens/WalletScreen'
 const Stack = createStackNavigator()
 
 function MainTabs() {
-  const { state } = useApp()
-  const { theme } = useTheme()
-  const { fontSizes } = useAccessibility()
-  const userRole = state.user?.role
   const [showDanceModal, setShowDanceModal] = React.useState(false)
 
   return (
@@ -103,18 +99,6 @@ function MainTabs() {
             tabBarLabel: 'My DANZ',
           }}
         />
-        {userRole === 'facilitator' && (
-          <Tab.Screen
-            name="Create"
-            component={EventTemplateScreen}
-            options={{
-              tabBarIcon: ({ color, size }) => (
-                <Ionicons name="add-circle" size={size} color={color} />
-              ),
-              tabBarLabel: 'Create',
-            }}
-          />
-        )}
       </Tab.Navigator>
       <DanceStartModal visible={showDanceModal} onClose={() => setShowDanceModal(false)} />
     </>
@@ -253,19 +237,19 @@ function AppContent() {
     play: () => void
   }
 
-  type UseVideoPlayer = (
-    source: any,
-    onReady: (player: VideoPlayer) => void
-  ) => VideoPlayer | null
+  type UseVideoPlayer = (source: any, onReady: (player: VideoPlayer) => void) => VideoPlayer | null
 
   const videoPlayer: VideoPlayer | null =
     Platform.OS === 'web'
       ? null
-      : (useVideoPlayer as UseVideoPlayer)(require('./assets/DancingDanz.mp4'), (player: VideoPlayer) => {
-          player.loop = true
-          player.muted = true
-          player.play()
-        })
+      : (useVideoPlayer as UseVideoPlayer)(
+          require('./assets/DancingDanz.mp4'),
+          (player: VideoPlayer) => {
+            player.loop = true
+            player.muted = true
+            player.play()
+          },
+        )
 
   React.useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), 2500)
@@ -363,7 +347,8 @@ function AppContent() {
   )
 }
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
+const { width: screenWidth } = Dimensions.get('window')
+
 
 export default function App() {
   return (
