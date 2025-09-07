@@ -3,48 +3,45 @@
  * Reusable components that handle all responsive concerns
  */
 
-import React from 'react';
+import { LinearGradient } from 'expo-linear-gradient'
+import React from 'react'
 import {
-  View,
-  Text,
-  TouchableOpacity,
-  ScrollView,
   KeyboardAvoidingView,
   Platform,
-  useWindowDimensions,
+  ScrollView,
+  Text,
   TextInput,
-  ViewStyle,
-  TextStyle,
-  ImageStyle,
-} from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+  type TextStyle,
+  TouchableOpacity,
+  useWindowDimensions,
+  View,
+  type ViewStyle,
+} from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import {
-  Typography,
-  LineHeights,
-  Spacing,
   ComponentSizes,
-  MaxFontMultipliers,
   DeviceInfo,
-  responsive,
-  ms,
-  vs,
-  fs,
   getBorderRadius,
+  LineHeights,
+  MaxFontMultipliers,
+  responsive,
   Shadows,
-} from '../../utils/responsive-v2';
+  Spacing,
+  Typography,
+  vs,
+} from '../../utils/responsive-v2'
 
 // ============================================================================
 // Screen Wrapper - Handles safe areas, keyboard, and scrolling
 // ============================================================================
 
 interface ScreenWrapperProps {
-  children: React.ReactNode;
-  scrollable?: boolean;
-  backgroundColor?: string;
-  edges?: ('top' | 'bottom' | 'left' | 'right')[];
-  keyboardAvoid?: boolean;
-  refreshControl?: React.ReactElement;
+  children: React.ReactNode
+  scrollable?: boolean
+  backgroundColor?: string
+  edges?: ('top' | 'bottom' | 'left' | 'right')[]
+  keyboardAvoid?: boolean
+  refreshControl?: React.ReactElement<any> | undefined
 }
 
 export const ScreenWrapper: React.FC<ScreenWrapperProps> = ({
@@ -72,7 +69,7 @@ export const ScreenWrapper: React.FC<ScreenWrapperProps> = ({
       {children}
       <View style={{ height: ComponentSizes.tabBarHeightWithNotch }} />
     </>
-  );
+  )
 
   const wrapped = keyboardAvoid ? (
     <KeyboardAvoidingView
@@ -83,26 +80,26 @@ export const ScreenWrapper: React.FC<ScreenWrapperProps> = ({
     </KeyboardAvoidingView>
   ) : (
     content
-  );
+  )
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor }} edges={edges}>
       {wrapped}
     </SafeAreaView>
-  );
-};
+  )
+}
 
 // ============================================================================
 // Typography Components with built-in responsiveness
 // ============================================================================
 
 interface ResponsiveTextProps {
-  children: React.ReactNode;
-  style?: TextStyle | TextStyle[];
-  numberOfLines?: number;
-  adjustsFontSizeToFit?: boolean;
-  minimumFontScale?: number;
-  maxFontSizeMultiplier?: number;
+  children: React.ReactNode
+  style?: TextStyle | TextStyle[]
+  numberOfLines?: number
+  adjustsFontSizeToFit?: boolean
+  minimumFontScale?: number
+  maxFontSizeMultiplier?: number
 }
 
 export const DisplayText: React.FC<ResponsiveTextProps> = ({
@@ -130,7 +127,7 @@ export const DisplayText: React.FC<ResponsiveTextProps> = ({
   >
     {children}
   </Text>
-);
+)
 
 export const Heading: React.FC<ResponsiveTextProps> = ({
   children,
@@ -157,7 +154,7 @@ export const Heading: React.FC<ResponsiveTextProps> = ({
   >
     {children}
   </Text>
-);
+)
 
 export const SubHeading: React.FC<ResponsiveTextProps> = ({
   children,
@@ -178,7 +175,7 @@ export const SubHeading: React.FC<ResponsiveTextProps> = ({
   >
     {children}
   </Text>
-);
+)
 
 export const BodyText: React.FC<ResponsiveTextProps> = ({
   children,
@@ -198,7 +195,7 @@ export const BodyText: React.FC<ResponsiveTextProps> = ({
   >
     {children}
   </Text>
-);
+)
 
 export const Caption: React.FC<ResponsiveTextProps> = ({
   children,
@@ -218,21 +215,21 @@ export const Caption: React.FC<ResponsiveTextProps> = ({
   >
     {children}
   </Text>
-);
+)
 
 // ============================================================================
 // Button Components
 // ============================================================================
 
 interface ResponsiveButtonProps {
-  label: string;
-  onPress: () => void;
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
-  size?: 'small' | 'medium' | 'large';
-  disabled?: boolean;
-  loading?: boolean;
-  icon?: React.ReactNode;
-  fullWidth?: boolean;
+  label: string
+  onPress: () => void
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost'
+  size?: 'small' | 'medium' | 'large'
+  disabled?: boolean
+  loading?: boolean
+  icon?: React.ReactNode
+  fullWidth?: boolean
 }
 
 export const ResponsiveButton: React.FC<ResponsiveButtonProps> = ({
@@ -249,28 +246,28 @@ export const ResponsiveButton: React.FC<ResponsiveButtonProps> = ({
     small: ComponentSizes.buttonHeightSmall,
     medium: ComponentSizes.buttonHeightMedium,
     large: ComponentSizes.buttonHeightLarge,
-  };
+  }
 
   const fontSizes = {
     small: Typography.buttonSmall,
     medium: Typography.button,
     large: Typography.bodyLarge,
-  };
+  }
 
   const getBackgroundColor = () => {
-    if (disabled) return 'rgba(255,255,255,0.1)';
+    if (disabled) return 'rgba(255,255,255,0.1)'
     switch (variant) {
       case 'primary':
-        return '#FF1493';
+        return '#FF1493'
       case 'secondary':
-        return '#B967FF';
+        return '#B967FF'
       case 'outline':
       case 'ghost':
-        return 'transparent';
+        return 'transparent'
       default:
-        return '#FF1493';
+        return '#FF1493'
     }
-  };
+  }
 
   return (
     <TouchableOpacity
@@ -315,27 +312,27 @@ export const ResponsiveButton: React.FC<ResponsiveButtonProps> = ({
         </Text>
       )}
     </TouchableOpacity>
-  );
-};
+  )
+}
 
 // ============================================================================
 // Card Component
 // ============================================================================
 
 interface ResponsiveCardProps {
-  children: React.ReactNode;
-  style?: ViewStyle;
-  gradient?: boolean;
-  gradientColors?: string[];
-  padding?: boolean;
-  onPress?: () => void;
+  children: React.ReactNode
+  style?: ViewStyle
+  gradient?: boolean
+  gradientColors?: readonly [string, string, ...string[]]
+  padding?: boolean
+  onPress?: () => void
 }
 
 export const ResponsiveCard: React.FC<ResponsiveCardProps> = ({
   children,
   style,
   gradient = false,
-  gradientColors = ['rgba(255, 20, 147, 0.1)', 'rgba(185, 103, 255, 0.1)'],
+  gradientColors = ['rgba(255, 20, 147, 0.1)', 'rgba(185, 103, 255, 0.1)'] as const,
   padding = true,
   onPress,
 }) => {
@@ -345,7 +342,7 @@ export const ResponsiveCard: React.FC<ResponsiveCardProps> = ({
     padding: padding ? ComponentSizes.cardPadding : 0,
     ...Shadows.small,
     ...style,
-  };
+  }
 
   const content = gradient ? (
     <LinearGradient colors={gradientColors} style={cardStyle}>
@@ -353,33 +350,33 @@ export const ResponsiveCard: React.FC<ResponsiveCardProps> = ({
     </LinearGradient>
   ) : (
     <View style={cardStyle}>{children}</View>
-  );
+  )
 
   if (onPress) {
     return (
       <TouchableOpacity onPress={onPress} activeOpacity={0.8}>
         {content}
       </TouchableOpacity>
-    );
+    )
   }
 
-  return content;
-};
+  return content
+}
 
 // ============================================================================
 // Input Component
 // ============================================================================
 
 interface ResponsiveInputProps {
-  value: string;
-  onChangeText: (text: string) => void;
-  placeholder?: string;
-  secureTextEntry?: boolean;
-  keyboardType?: 'default' | 'email-address' | 'numeric' | 'phone-pad';
-  multiline?: boolean;
-  numberOfLines?: number;
-  editable?: boolean;
-  style?: TextStyle;
+  value: string
+  onChangeText: (text: string) => void
+  placeholder?: string
+  secureTextEntry?: boolean
+  keyboardType?: 'default' | 'email-address' | 'numeric' | 'phone-pad'
+  multiline?: boolean
+  numberOfLines?: number
+  editable?: boolean
+  style?: TextStyle
 }
 
 export const ResponsiveInput: React.FC<ResponsiveInputProps> = ({
@@ -407,8 +404,8 @@ export const ResponsiveInput: React.FC<ResponsiveInputProps> = ({
       maxFontSizeMultiplier={MaxFontMultipliers.body}
       style={[
         {
-          minHeight: multiline 
-            ? ComponentSizes.inputHeight * numberOfLines 
+          minHeight: multiline
+            ? ComponentSizes.inputHeight * numberOfLines
             : ComponentSizes.inputHeight,
           fontSize: Typography.input,
           paddingHorizontal: Spacing.lg,
@@ -423,17 +420,17 @@ export const ResponsiveInput: React.FC<ResponsiveInputProps> = ({
         style,
       ]}
     />
-  );
-};
+  )
+}
 
 // ============================================================================
 // Adaptive Layout Components
 // ============================================================================
 
 interface AdaptiveGridProps {
-  children: React.ReactNode;
-  columns?: { small: number; medium: number; large: number };
-  gap?: number;
+  children: React.ReactNode
+  columns?: { small: number; medium: number; large: number }
+  gap?: number
 }
 
 export const AdaptiveGrid: React.FC<AdaptiveGridProps> = ({
@@ -441,14 +438,14 @@ export const AdaptiveGrid: React.FC<AdaptiveGridProps> = ({
   columns = { small: 1, medium: 2, large: 3 },
   gap = Spacing.md,
 }) => {
-  const { width } = useWindowDimensions();
-  
+  const { width } = useWindowDimensions()
+
   const columnCount = responsive({
     small: columns.small,
     medium: columns.medium,
     large: columns.large,
     default: columns.medium,
-  });
+  })
 
   return (
     <View
@@ -471,14 +468,14 @@ export const AdaptiveGrid: React.FC<AdaptiveGridProps> = ({
         </View>
       ))}
     </View>
-  );
-};
+  )
+}
 
 interface AdaptiveRowProps {
-  children: React.ReactNode;
-  breakpoint?: number;
-  gap?: number;
-  reverse?: boolean;
+  children: React.ReactNode
+  breakpoint?: number
+  gap?: number
+  reverse?: boolean
 }
 
 export const AdaptiveRow: React.FC<AdaptiveRowProps> = ({
@@ -487,34 +484,34 @@ export const AdaptiveRow: React.FC<AdaptiveRowProps> = ({
   gap = Spacing.md,
   reverse = false,
 }) => {
-  const { width } = useWindowDimensions();
-  const isStacked = width < breakpoint;
+  const { width } = useWindowDimensions()
+  const isStacked = width < breakpoint
 
   return (
     <View
       style={{
-        flexDirection: isStacked ? 'column' : (reverse ? 'row-reverse' : 'row'),
+        flexDirection: isStacked ? 'column' : reverse ? 'row-reverse' : 'row',
         gap,
       }}
     >
-      {React.Children.map(children, (child) => (
+      {React.Children.map(children, child => (
         <View style={{ flex: isStacked ? 0 : 1 }}>{child}</View>
       ))}
     </View>
-  );
-};
+  )
+}
 
 // ============================================================================
 // Spacer Component
 // ============================================================================
 
 interface SpacerProps {
-  size?: 'xxs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'xxxl' | 'huge';
-  horizontal?: boolean;
+  size?: 'xxs' | 'xs' | 'sm' | 'md' | 'lg' | 'xl' | 'xxl' | 'xxxl' | 'huge'
+  horizontal?: boolean
 }
 
 export const Spacer: React.FC<SpacerProps> = ({ size = 'md', horizontal = false }) => {
-  const dimension = Spacing[size];
+  const dimension = Spacing[size]
   return (
     <View
       style={{
@@ -522,18 +519,18 @@ export const Spacer: React.FC<SpacerProps> = ({ size = 'md', horizontal = false 
         height: horizontal ? undefined : dimension,
       }}
     />
-  );
-};
+  )
+}
 
 // ============================================================================
 // Container Component
 // ============================================================================
 
 interface ContainerProps {
-  children: React.ReactNode;
-  style?: ViewStyle;
-  maxWidth?: number;
-  centered?: boolean;
+  children: React.ReactNode
+  style?: ViewStyle
+  maxWidth?: number
+  centered?: boolean
 }
 
 export const Container: React.FC<ContainerProps> = ({
@@ -556,8 +553,8 @@ export const Container: React.FC<ContainerProps> = ({
     >
       {children}
     </View>
-  );
-};
+  )
+}
 
 // Export all components
 export default {
@@ -574,4 +571,4 @@ export default {
   AdaptiveRow,
   Spacer,
   Container,
-};
+}

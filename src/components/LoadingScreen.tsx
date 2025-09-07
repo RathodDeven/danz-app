@@ -1,22 +1,16 @@
-import React, { useEffect, useRef } from 'react';
-import {
-  View,
-  StyleSheet,
-  Animated,
-  Dimensions,
-  Text,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useNavigation } from '@react-navigation/native';
-import { theme } from '../styles/theme';
+import { useNavigation } from '@react-navigation/native'
+import { LinearGradient } from 'expo-linear-gradient'
+import { useEffect, useRef } from 'react'
+import { Animated, Dimensions, StyleSheet, Text, View } from 'react-native'
+import { theme } from '../styles/theme'
 
-const { width, height } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window')
 
 export const LoadingScreen = () => {
-  const navigation = useNavigation();
-  const spinAnim = useRef(new Animated.Value(0)).current;
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const navigation = useNavigation()
+  const spinAnim = useRef(new Animated.Value(0)).current
+  const pulseAnim = useRef(new Animated.Value(1)).current
+  const fadeAnim = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
     // Spin animation
@@ -25,8 +19,8 @@ export const LoadingScreen = () => {
         toValue: 1,
         duration: 2000,
         useNativeDriver: true,
-      })
-    ).start();
+      }),
+    ).start()
 
     // Pulse animation
     Animated.loop(
@@ -41,34 +35,31 @@ export const LoadingScreen = () => {
           duration: 1000,
           useNativeDriver: true,
         }),
-      ])
-    ).start();
+      ]),
+    ).start()
 
     // Fade in animation
     Animated.timing(fadeAnim, {
       toValue: 1,
       duration: 500,
       useNativeDriver: true,
-    }).start();
+    }).start()
 
     // Navigate after 3 seconds
     const timer = setTimeout(() => {
-      navigation.navigate('Waitlist' as never);
-    }, 3000);
+      navigation.navigate('Waitlist' as never)
+    }, 3000)
 
-    return () => clearTimeout(timer);
-  }, [navigation]);
+    return () => clearTimeout(timer)
+  }, [navigation, fadeAnim, pulseAnim, spinAnim])
 
   const spin = spinAnim.interpolate({
     inputRange: [0, 1],
     outputRange: ['0deg', '360deg'],
-  });
+  })
 
   return (
-    <LinearGradient
-      colors={[theme.colors.background, '#0f0f1e']}
-      style={styles.container}
-    >
+    <LinearGradient colors={[theme.colors.background, '#0f0f1e']} style={styles.container}>
       <Animated.View
         style={[
           styles.logoContainer,
@@ -111,7 +102,7 @@ export const LoadingScreen = () => {
 
       {/* Loading dots */}
       <View style={styles.loadingDots}>
-        {[0, 1, 2].map((index) => (
+        {[0, 1, 2].map(index => (
           <Animated.View
             key={index}
             style={[
@@ -132,8 +123,8 @@ export const LoadingScreen = () => {
         ))}
       </View>
     </LinearGradient>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -207,4 +198,4 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: theme.colors.primary,
   },
-});
+})

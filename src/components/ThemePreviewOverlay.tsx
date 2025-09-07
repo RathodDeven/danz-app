@@ -1,17 +1,11 @@
-import React, { useState, useEffect } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Animated,
-  SafeAreaView,
-} from 'react-native';
-import { BlurView } from 'expo-blur';
-import { Ionicons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useTheme, ThemeName } from '../contexts/ThemeContext';
-import { useNavigation, useNavigationState } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons'
+import { useNavigation, useNavigationState } from '@react-navigation/native'
+import { BlurView } from 'expo-blur'
+import * as Haptics from 'expo-haptics'
+import type React from 'react'
+import { useEffect, useState } from 'react'
+import { Animated, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { type ThemeName, useTheme } from '../contexts/ThemeContext'
 
 export const ThemePreviewOverlay: React.FC = () => {
   const {
@@ -22,95 +16,101 @@ export const ThemePreviewOverlay: React.FC = () => {
     endThemePreview,
     theme,
     setTheme,
-  } = useTheme();
-  
+  } = useTheme()
+
   // Navigation hooks - safely handle if not in navigation context
-  let navigation: any;
-  let currentRouteName: string | undefined;
-  
+  let navigation: any
+  let currentRouteName: string | undefined
+
   try {
-    navigation = useNavigation();
-    currentRouteName = useNavigationState(state => state?.routes[state.index]?.name);
-  } catch (error) {
+    navigation = useNavigation()
+    currentRouteName = useNavigationState(state => state?.routes[state.index]?.name)
+  } catch (_error) {
     // Navigation not available (e.g., during auth screens)
-    navigation = null;
-    currentRouteName = undefined;
+    navigation = null
+    currentRouteName = undefined
   }
 
-  const [slideAnim] = useState(new Animated.Value(-100));
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [slideAnim] = useState(new Animated.Value(-100))
+  const [currentIndex, setCurrentIndex] = useState(0)
 
-  const themeNames = Object.keys(availableThemes) as ThemeName[];
+  const themeNames = Object.keys(availableThemes) as ThemeName[]
 
   useEffect(() => {
     if (isThemePreviewActive) {
       // Find current theme index
-      const index = themeNames.findIndex(name => name === previewTheme?.name);
-      setCurrentIndex(index >= 0 ? index : 0);
-      
+      const index = previewTheme?.name ? themeNames.indexOf(previewTheme.name) : -1
+      setCurrentIndex(index >= 0 ? index : 0)
+
       // Slide in animation
       Animated.spring(slideAnim, {
         toValue: 0,
         tension: 40,
         friction: 8,
         useNativeDriver: true,
-      }).start();
+      }).start()
     } else {
       // Slide out animation
       Animated.timing(slideAnim, {
         toValue: -100,
         duration: 200,
         useNativeDriver: true,
-      }).start();
+      }).start()
     }
-  }, [isThemePreviewActive, previewTheme]);
+  }, [isThemePreviewActive, previewTheme, slideAnim, themeNames.indexOf])
 
   const handlePreviousTheme = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const newIndex = currentIndex === 0 ? themeNames.length - 1 : currentIndex - 1;
-    setCurrentIndex(newIndex);
-    setPreviewTheme(themeNames[newIndex]);
-  };
-
-  const handleNextTheme = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    const newIndex = currentIndex === themeNames.length - 1 ? 0 : currentIndex + 1;
-    setCurrentIndex(newIndex);
-    setPreviewTheme(themeNames[newIndex]);
-  };
-
-  const handleUseTheme = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    // Apply the currently previewed theme
-    const selectedTheme = themeNames[currentIndex];
-    setTheme(selectedTheme);
-    endThemePreview();
-    
-    // Navigate back to Profile screen with Settings tab if navigation is available
-    if (navigation && currentRouteName !== 'Profile') {
-      navigation.navigate('Profile' as never, { 
-        selectedTab: 'settings' 
-      } as never);
-    }
-  };
-
-  const handleClose = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    endThemePreview();
-    
-    // Navigate back to Profile screen with Settings tab if navigation is available
-    if (navigation && currentRouteName !== 'Profile') {
-      navigation.navigate('Profile' as never, { 
-        selectedTab: 'settings' 
-      } as never);
-    }
-  };
-
-  if (!isThemePreviewActive) {
-    return null;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    const newIndex = currentIndex === 0 ? themeNames.length - 1 : currentIndex - 1
+    setCurrentIndex(newIndex)
+    setPreviewTheme(themeNames[newIndex])
   }
 
-  const currentTheme = availableThemes[themeNames[currentIndex]];
+  const handleNextTheme = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    const newIndex = currentIndex === themeNames.length - 1 ? 0 : currentIndex + 1
+    setCurrentIndex(newIndex)
+    setPreviewTheme(themeNames[newIndex])
+  }
+
+  const handleUseTheme = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    // Apply the currently previewed theme
+    const selectedTheme = themeNames[currentIndex]
+    setTheme(selectedTheme)
+    endThemePreview()
+
+    // Navigate back to Profile screen with Settings tab if navigation is available
+    if (navigation && currentRouteName !== 'Profile') {
+      navigation.navigate(
+        'Profile' as never,
+        {
+          selectedTab: 'settings',
+        } as never,
+      )
+    }
+  }
+
+  const handleClose = () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    endThemePreview()
+
+    // Navigate back to Profile screen with Settings tab if navigation is available
+    if (navigation && currentRouteName !== 'Profile') {
+      navigation.navigate(
+        'Profile' as never,
+        {
+          selectedTab: 'settings',
+        } as never,
+      )
+    }
+  }
+
+  if (!isThemePreviewActive) {
+    return null
+  }
+
+  const currentTheme = availableThemes[themeNames[currentIndex]]
 
   return (
     <Animated.View
@@ -123,16 +123,9 @@ export const ThemePreviewOverlay: React.FC = () => {
     >
       <BlurView intensity={90} style={styles.blurContainer}>
         <SafeAreaView style={styles.safeArea}>
-          <View 
-            style={[
-              styles.content, 
-              { backgroundColor: theme.colors.surface + 'F0' }
-            ]}
-          >
+          <View style={[styles.content, { backgroundColor: `${theme.colors.surface}F0` }]}>
             <View style={styles.leftSection}>
-              <Text style={[styles.title, { color: theme.colors.text }]}>
-                Try Themes
-              </Text>
+              <Text style={[styles.title, { color: theme.colors.text }]}>Try Themes</Text>
             </View>
 
             <View style={styles.centerSection}>
@@ -146,29 +139,17 @@ export const ThemePreviewOverlay: React.FC = () => {
 
               <View style={styles.themeInfo}>
                 <View
-                  style={[
-                    styles.themePreview,
-                    { backgroundColor: currentTheme.colors.background }
-                  ]}
+                  style={[styles.themePreview, { backgroundColor: currentTheme.colors.background }]}
                 >
                   <View style={styles.colorDots}>
-                    <View 
-                      style={[
-                        styles.colorDot, 
-                        { backgroundColor: currentTheme.colors.primary }
-                      ]} 
+                    <View
+                      style={[styles.colorDot, { backgroundColor: currentTheme.colors.primary }]}
                     />
-                    <View 
-                      style={[
-                        styles.colorDot, 
-                        { backgroundColor: currentTheme.colors.secondary }
-                      ]} 
+                    <View
+                      style={[styles.colorDot, { backgroundColor: currentTheme.colors.secondary }]}
                     />
-                    <View 
-                      style={[
-                        styles.colorDot, 
-                        { backgroundColor: currentTheme.colors.accent }
-                      ]} 
+                    <View
+                      style={[styles.colorDot, { backgroundColor: currentTheme.colors.accent }]}
                     />
                   </View>
                 </View>
@@ -196,7 +177,7 @@ export const ThemePreviewOverlay: React.FC = () => {
 
             <View style={styles.rightSection}>
               <TouchableOpacity
-                style={[styles.useThemeButton, { backgroundColor: theme.colors.primary + '20' }]}
+                style={[styles.useThemeButton, { backgroundColor: `${theme.colors.primary}20` }]}
                 onPress={handleUseTheme}
                 activeOpacity={0.8}
               >
@@ -204,7 +185,7 @@ export const ThemePreviewOverlay: React.FC = () => {
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.closeButton, { backgroundColor: theme.colors.error + '20' }]}
+                style={[styles.closeButton, { backgroundColor: `${theme.colors.error}20` }]}
                 onPress={handleClose}
                 activeOpacity={0.8}
               >
@@ -215,8 +196,8 @@ export const ThemePreviewOverlay: React.FC = () => {
         </SafeAreaView>
       </BlurView>
     </Animated.View>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -329,4 +310,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-});
+})

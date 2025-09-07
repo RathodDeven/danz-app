@@ -1,5 +1,4 @@
-import { StyleSheet } from 'react-native';
-import { Theme } from '../contexts/ThemeContext';
+import type { Theme } from '../contexts/ThemeContext'
 
 /**
  * Creates dynamic styles based on the current theme
@@ -17,7 +16,7 @@ export const createThemedStyles = (theme: Theme) => {
     card: {
       backgroundColor: theme.colors.card,
     },
-    
+
     // Text colors
     text: {
       color: theme.colors.text,
@@ -28,7 +27,7 @@ export const createThemedStyles = (theme: Theme) => {
     textMuted: {
       color: theme.colors.textMuted,
     },
-    
+
     // Borders
     border: {
       borderColor: theme.colors.border,
@@ -36,7 +35,7 @@ export const createThemedStyles = (theme: Theme) => {
     borderPrimary: {
       borderColor: theme.colors.primary,
     },
-    
+
     // Status colors
     success: {
       color: theme.colors.success,
@@ -50,7 +49,7 @@ export const createThemedStyles = (theme: Theme) => {
     info: {
       color: theme.colors.info,
     },
-    
+
     // Primary accent
     primaryText: {
       color: theme.colors.primary,
@@ -61,7 +60,7 @@ export const createThemedStyles = (theme: Theme) => {
     primaryBorder: {
       borderColor: theme.colors.primary,
     },
-    
+
     // Secondary accent
     secondaryText: {
       color: theme.colors.secondary,
@@ -69,7 +68,7 @@ export const createThemedStyles = (theme: Theme) => {
     secondaryBackground: {
       backgroundColor: theme.colors.secondary,
     },
-    
+
     // Accent
     accentText: {
       color: theme.colors.accent,
@@ -77,13 +76,13 @@ export const createThemedStyles = (theme: Theme) => {
     accentBackground: {
       backgroundColor: theme.colors.accent,
     },
-    
+
     // Common component styles
     container: {
       flex: 1,
       backgroundColor: theme.colors.background,
     },
-    
+
     cardStyle: {
       backgroundColor: theme.colors.card,
       borderRadius: 16,
@@ -91,7 +90,7 @@ export const createThemedStyles = (theme: Theme) => {
       borderWidth: 1,
       borderColor: theme.colors.border,
     },
-    
+
     button: {
       backgroundColor: theme.colors.primary,
       borderRadius: 12,
@@ -99,13 +98,13 @@ export const createThemedStyles = (theme: Theme) => {
       alignItems: 'center' as const,
       justifyContent: 'center' as const,
     },
-    
+
     buttonText: {
       color: theme.isDark ? '#ffffff' : theme.colors.background,
       fontSize: 16,
       fontWeight: '600' as const,
     },
-    
+
     input: {
       backgroundColor: theme.colors.card,
       borderRadius: 12,
@@ -115,65 +114,58 @@ export const createThemedStyles = (theme: Theme) => {
       borderWidth: 1,
       borderColor: theme.colors.border,
     },
-    
+
     overlay: {
       backgroundColor: theme.colors.overlay,
     },
-    
+
     gradient: {
       colors: theme.gradients.primary,
     },
-    
+
     // Shadow for dark themes
-    shadow: theme.isDark ? {
-      shadowColor: theme.colors.shadow,
-      shadowOffset: {
-        width: 0,
-        height: 2,
-      },
-      shadowOpacity: 0.25,
-      shadowRadius: 3.84,
-      elevation: 5,
-    } : {
-      shadowColor: '#000',
-      shadowOffset: {
-        width: 0,
-        height: 2,
-      },
-      shadowOpacity: 0.1,
-      shadowRadius: 3.84,
-      elevation: 5,
-    },
-  };
-};
+    shadow: theme.isDark
+      ? {
+          shadowColor: theme.colors.shadow,
+          shadowOffset: {
+            width: 0,
+            height: 2,
+          },
+          shadowOpacity: 0.25,
+          shadowRadius: 3.84,
+          elevation: 5,
+        }
+      : {
+          shadowColor: '#000',
+          shadowOffset: {
+            width: 0,
+            height: 2,
+          },
+          shadowOpacity: 0.1,
+          shadowRadius: 3.84,
+          elevation: 5,
+        },
+  }
+}
 
 /**
  * Helper to get theme-aware styles for common patterns
  */
 export const getThemedStyles = (theme: Theme) => {
-  const styles = createThemedStyles(theme);
-  
+  const styles = createThemedStyles(theme)
+
   return {
     ...styles,
-    
+
     // Screen container with safe background
-    screenContainer: [
-      styles.container,
-      styles.background,
-    ],
-    
+    screenContainer: [styles.container, styles.background],
+
     // Card with shadow
-    cardWithShadow: [
-      styles.cardStyle,
-      styles.shadow,
-    ],
-    
+    cardWithShadow: [styles.cardStyle, styles.shadow],
+
     // Primary button
-    primaryButton: [
-      styles.button,
-      styles.primaryBackground,
-    ],
-    
+    primaryButton: [styles.button, styles.primaryBackground],
+
     // Ghost button
     ghostButton: {
       ...styles.button,
@@ -181,7 +173,7 @@ export const getThemedStyles = (theme: Theme) => {
       borderWidth: 1,
       borderColor: theme.colors.primary,
     },
-    
+
     // Section header
     sectionHeader: {
       fontSize: 20,
@@ -189,7 +181,7 @@ export const getThemedStyles = (theme: Theme) => {
       color: theme.colors.text,
       marginBottom: 16,
     },
-    
+
     // List item
     listItem: {
       backgroundColor: theme.colors.card,
@@ -199,5 +191,5 @@ export const getThemedStyles = (theme: Theme) => {
       flexDirection: 'row' as const,
       alignItems: 'center' as const,
     },
-  };
-};
+  }
+}

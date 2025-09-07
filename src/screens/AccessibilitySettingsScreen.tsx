@@ -1,22 +1,26 @@
-import React, { useState } from 'react';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { useNavigation } from '@react-navigation/native'
+import * as Haptics from 'expo-haptics'
+import type React from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Switch,
   SafeAreaView,
-} from 'react-native';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useTheme } from '../contexts/ThemeContext';
-import { useAccessibility, FontSizeLevel, useResponsiveStyles } from '../contexts/AccessibilityContext';
-import { useNavigation } from '@react-navigation/native';
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import {
+  type FontSizeLevel,
+  useAccessibility,
+  useResponsiveStyles,
+} from '../contexts/AccessibilityContext'
+import { useTheme } from '../contexts/ThemeContext'
 
 export const AccessibilitySettingsScreen: React.FC = () => {
-  const { theme } = useTheme();
-  const navigation = useNavigation();
+  const { theme } = useTheme()
+  const navigation = useNavigation()
   const {
     fontSizeLevel,
     setFontSizeLevel,
@@ -27,13 +31,13 @@ export const AccessibilitySettingsScreen: React.FC = () => {
     boldText,
     setBoldText,
     deviceType,
-  } = useAccessibility();
-  const styles = useResponsiveStyles();
+  } = useAccessibility()
+  const styles = useResponsiveStyles()
 
   const handleClose = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    navigation.goBack();
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    navigation.goBack()
+  }
 
   const fontSizeLevels: { level: FontSizeLevel; label: string; description: string }[] = [
     { level: 'xs', label: 'XS', description: 'Extra Small' },
@@ -42,12 +46,12 @@ export const AccessibilitySettingsScreen: React.FC = () => {
     { level: 'lg', label: 'L', description: 'Large' },
     { level: 'xl', label: 'XL', description: 'Extra Large' },
     { level: 'xxl', label: 'XXL', description: 'Maximum' },
-  ];
+  ]
 
   const handleFontSizeChange = (level: FontSizeLevel) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setFontSizeLevel(level);
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    setFontSizeLevel(level)
+  }
 
   const renderFontSizeSelector = () => (
     <View style={localStyles.section}>
@@ -57,22 +61,29 @@ export const AccessibilitySettingsScreen: React.FC = () => {
           Text Size
         </Text>
       </View>
-      
-      <Text style={[styles.text.bodySmall, localStyles.sectionDescription, { color: theme.colors.textSecondary }]}>
+
+      <Text
+        style={[
+          styles.text.bodySmall,
+          localStyles.sectionDescription,
+          { color: theme.colors.textSecondary },
+        ]}
+      >
         Adjust text size for better readability. Optimized for {deviceType} screens.
       </Text>
 
       <View style={localStyles.fontSizeGrid}>
-        {fontSizeLevels.map((item) => (
+        {fontSizeLevels.map(item => (
           <TouchableOpacity
             key={item.level}
             style={[
               localStyles.fontSizeOption,
-              { 
+              {
                 backgroundColor: theme.colors.card,
-                borderColor: fontSizeLevel === item.level ? theme.colors.primary : theme.colors.border,
+                borderColor:
+                  fontSizeLevel === item.level ? theme.colors.primary : theme.colors.border,
               },
-              fontSizeLevel === item.level && localStyles.fontSizeOptionActive
+              fontSizeLevel === item.level && localStyles.fontSizeOptionActive,
             ]}
             onPress={() => handleFontSizeChange(item.level)}
             activeOpacity={0.8}
@@ -80,10 +91,10 @@ export const AccessibilitySettingsScreen: React.FC = () => {
             <Text
               style={[
                 localStyles.fontSizeLabel,
-                { 
+                {
                   color: fontSizeLevel === item.level ? theme.colors.primary : theme.colors.text,
-                  fontSize: getFontSizeForLevel(item.level)
-                }
+                  fontSize: getFontSizeForLevel(item.level),
+                },
               ]}
             >
               {item.label}
@@ -91,10 +102,13 @@ export const AccessibilitySettingsScreen: React.FC = () => {
             <Text
               style={[
                 styles.text.caption,
-                { 
-                  color: fontSizeLevel === item.level ? theme.colors.primary : theme.colors.textSecondary,
-                  marginTop: 4
-                }
+                {
+                  color:
+                    fontSizeLevel === item.level
+                      ? theme.colors.primary
+                      : theme.colors.textSecondary,
+                  marginTop: 4,
+                },
               ]}
               numberOfLines={1}
             >
@@ -105,9 +119,7 @@ export const AccessibilitySettingsScreen: React.FC = () => {
       </View>
 
       <View style={[localStyles.previewCard, { backgroundColor: theme.colors.card }]}>
-        <Text style={[styles.text.caption, { color: theme.colors.textSecondary }]}>
-          Preview
-        </Text>
+        <Text style={[styles.text.caption, { color: theme.colors.textSecondary }]}>Preview</Text>
         <Text style={[styles.text.h3, { color: theme.colors.text, marginTop: 8 }]}>
           Large Header Text
         </Text>
@@ -119,14 +131,14 @@ export const AccessibilitySettingsScreen: React.FC = () => {
         </Text>
       </View>
     </View>
-  );
+  )
 
   const renderToggleOption = (
     icon: string,
     title: string,
     description: string,
     value: boolean,
-    onValueChange: (value: boolean) => void
+    onValueChange: (value: boolean) => void,
   ) => (
     <View style={[localStyles.toggleOption, { backgroundColor: theme.colors.card }]}>
       <MaterialCommunityIcons name={icon as any} size={24} color={theme.colors.primary} />
@@ -145,7 +157,7 @@ export const AccessibilitySettingsScreen: React.FC = () => {
         thumbColor={value ? theme.colors.accent : '#f4f3f4'}
       />
     </View>
-  );
+  )
 
   const getFontSizeForLevel = (level: FontSizeLevel): number => {
     const sizes = {
@@ -155,9 +167,9 @@ export const AccessibilitySettingsScreen: React.FC = () => {
       lg: 16,
       xl: 18,
       xxl: 20,
-    };
-    return sizes[level];
-  };
+    }
+    return sizes[level]
+  }
 
   return (
     <SafeAreaView style={[localStyles.container, { backgroundColor: theme.colors.background }]}>
@@ -167,15 +179,12 @@ export const AccessibilitySettingsScreen: React.FC = () => {
           <Text style={[styles.text.h2, localStyles.modalTitle, { color: theme.colors.text }]}>
             Accessibility
           </Text>
-          <TouchableOpacity 
-            style={localStyles.closeButton}
-            onPress={handleClose}
-          >
+          <TouchableOpacity style={localStyles.closeButton} onPress={handleClose}>
             <Ionicons name="close" size={24} color={theme.colors.text} />
           </TouchableOpacity>
         </View>
       </View>
-      
+
       <ScrollView style={localStyles.scrollView} showsVerticalScrollIndicator={false}>
         {renderFontSizeSelector()}
 
@@ -192,7 +201,7 @@ export const AccessibilitySettingsScreen: React.FC = () => {
             'Bold Text',
             'Make all text appear bolder for improved readability',
             boldText,
-            setBoldText
+            setBoldText,
           )}
 
           {renderToggleOption(
@@ -200,7 +209,7 @@ export const AccessibilitySettingsScreen: React.FC = () => {
             'High Contrast',
             'Increase color contrast for better visibility',
             highContrast,
-            setHighContrast
+            setHighContrast,
           )}
 
           {renderToggleOption(
@@ -208,22 +217,25 @@ export const AccessibilitySettingsScreen: React.FC = () => {
             'Reduce Motion',
             'Minimize animations and transitions',
             reduceMotion,
-            setReduceMotion
+            setReduceMotion,
           )}
         </View>
 
         <View style={[localStyles.infoCard, { backgroundColor: theme.colors.card }]}>
           <Ionicons name="information-circle" size={20} color={theme.colors.info} />
-          <Text style={[styles.text.bodySmall, { color: theme.colors.text, marginLeft: 8, flex: 1 }]}>
-            These settings are automatically optimized for your {deviceType} device to ensure the best reading experience.
+          <Text
+            style={[styles.text.bodySmall, { color: theme.colors.text, marginLeft: 8, flex: 1 }]}
+          >
+            These settings are automatically optimized for your {deviceType} device to ensure the
+            best reading experience.
           </Text>
         </View>
 
         <View style={localStyles.bottomSpacer} />
       </ScrollView>
     </SafeAreaView>
-  );
-};
+  )
+}
 
 const localStyles = StyleSheet.create({
   container: {
@@ -328,4 +340,4 @@ const localStyles = StyleSheet.create({
   bottomSpacer: {
     height: 100,
   },
-});
+})

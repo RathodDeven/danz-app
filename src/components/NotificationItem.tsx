@@ -1,64 +1,59 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-} from 'react-native';
-import { Ionicons } from '@expo/vector-icons';
-import { designSystem } from '../styles/designSystem';
-import { useTheme } from '../contexts/ThemeContext';
+import { Ionicons } from '@expo/vector-icons'
+import type React from 'react'
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { useTheme } from '../contexts/ThemeContext'
+import { designSystem } from '../styles/designSystem'
 
 export interface NotificationItemProps {
-  id: string;
-  type: 'dance' | 'event' | 'challenge' | 'social' | 'reward' | 'system';
-  title: string;
-  message: string;
-  timestamp: Date;
-  read: boolean;
-  icon?: string;
+  id: string
+  type: 'dance' | 'event' | 'challenge' | 'social' | 'reward' | 'system'
+  title: string
+  message: string
+  timestamp: Date
+  read: boolean
+  icon?: string
   actionable?: {
-    action: () => void;
-    label: string;
-  };
-  onPress: () => void;
-  onMarkAsRead: (id: string) => void;
+    action: () => void
+    label: string
+  }
+  onPress: () => void
+  onMarkAsRead: (id: string) => void
 }
 
 const getIconForType = (type: NotificationItemProps['type']) => {
   switch (type) {
     case 'dance':
-      return { name: 'musical-notes', color: designSystem.colors.primary };
+      return { name: 'musical-notes', color: designSystem.colors.primary }
     case 'event':
-      return { name: 'calendar', color: designSystem.colors.accent };
+      return { name: 'calendar', color: designSystem.colors.accent }
     case 'challenge':
-      return { name: 'trophy', color: designSystem.colors.secondary };
+      return { name: 'trophy', color: designSystem.colors.secondary }
     case 'social':
-      return { name: 'people', color: designSystem.colors.info };
+      return { name: 'people', color: designSystem.colors.info }
     case 'reward':
-      return { name: 'gift', color: designSystem.colors.success };
+      return { name: 'gift', color: designSystem.colors.success }
     case 'system':
-      return { name: 'information-circle', color: designSystem.colors.textSecondary };
+      return { name: 'information-circle', color: designSystem.colors.textSecondary }
     default:
-      return { name: 'notifications', color: designSystem.colors.textSecondary };
+      return { name: 'notifications', color: designSystem.colors.textSecondary }
   }
-};
+}
 
 const getTimeAgo = (timestamp: Date) => {
-  const now = new Date();
-  const diff = now.getTime() - timestamp.getTime();
-  const minutes = Math.floor(diff / 60000);
-  const hours = Math.floor(diff / 3600000);
-  const days = Math.floor(diff / 86400000);
+  const now = new Date()
+  const diff = now.getTime() - timestamp.getTime()
+  const minutes = Math.floor(diff / 60000)
+  const hours = Math.floor(diff / 3600000)
+  const days = Math.floor(diff / 86400000)
 
-  if (minutes < 1) return 'Just now';
-  if (minutes < 60) return `${minutes}m ago`;
-  if (hours < 24) return `${hours}h ago`;
-  if (days === 1) return 'Yesterday';
-  if (days < 7) return `${days}d ago`;
-  
-  return timestamp.toLocaleDateString();
-};
+  if (minutes < 1) return 'Just now'
+  if (minutes < 60) return `${minutes}m ago`
+  if (hours < 24) return `${hours}h ago`
+  if (days === 1) return 'Yesterday'
+  if (days < 7) return `${days}d ago`
+
+  return timestamp.toLocaleDateString()
+}
 
 export const NotificationItem: React.FC<NotificationItemProps> = ({
   id,
@@ -72,27 +67,27 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({
   onPress,
   onMarkAsRead,
 }) => {
-  const { theme } = useTheme();
-  const iconConfig = getIconForType(type);
-  
+  const { theme } = useTheme()
+  const iconConfig = getIconForType(type)
+
   return (
-    <TouchableOpacity 
+    <TouchableOpacity
       style={[
         styles.container,
         { backgroundColor: read ? 'transparent' : theme.colors.surface },
-        !read && styles.unread
+        !read && styles.unread,
       ]}
       onPress={onPress}
       activeOpacity={0.7}
     >
-      <View style={[styles.iconContainer, { backgroundColor: iconConfig.color + '20' }]}>
+      <View style={[styles.iconContainer, { backgroundColor: `${iconConfig.color}20` }]}>
         {icon ? (
           <Text style={styles.emojiIcon}>{icon}</Text>
         ) : (
           <Ionicons name={iconConfig.name as any} size={20} color={iconConfig.color} />
         )}
       </View>
-      
+
       <View style={styles.content}>
         <View style={styles.header}>
           <Text style={[styles.title, { color: theme.colors.text }]} numberOfLines={1}>
@@ -102,32 +97,26 @@ export const NotificationItem: React.FC<NotificationItemProps> = ({
             {getTimeAgo(timestamp)}
           </Text>
         </View>
-        
+
         <Text style={[styles.message, { color: theme.colors.textSecondary }]} numberOfLines={2}>
           {message}
         </Text>
-        
+
         {actionable && (
-          <TouchableOpacity 
-            style={styles.actionButton}
-            onPress={actionable.action}
-          >
+          <TouchableOpacity style={styles.actionButton} onPress={actionable.action}>
             <Text style={styles.actionText}>{actionable.label}</Text>
           </TouchableOpacity>
         )}
       </View>
-      
+
       {!read && (
-        <TouchableOpacity 
-          style={styles.markReadButton}
-          onPress={() => onMarkAsRead(id)}
-        >
+        <TouchableOpacity style={styles.markReadButton} onPress={() => onMarkAsRead(id)}>
           <View style={styles.unreadDot} />
         </TouchableOpacity>
       )}
     </TouchableOpacity>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -179,7 +168,7 @@ const styles = StyleSheet.create({
   actionButton: {
     marginTop: 8,
     alignSelf: 'flex-start',
-    backgroundColor: designSystem.colors.primary + '20',
+    backgroundColor: `${designSystem.colors.primary}20`,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderRadius: 8,
@@ -198,4 +187,4 @@ const styles = StyleSheet.create({
     borderRadius: 4,
     backgroundColor: designSystem.colors.primary,
   },
-});
+})

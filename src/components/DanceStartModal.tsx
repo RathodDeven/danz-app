@@ -1,133 +1,126 @@
-import React, { useState, useEffect } from 'react';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { useNavigation } from '@react-navigation/native'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useEffect, useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Modal,
-  TextInput,
+  Alert,
   Dimensions,
   KeyboardAvoidingView,
+  Modal,
   Platform,
-  Alert,
   ScrollView,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useNavigation } from '@react-navigation/native';
-import { useApp } from '../contexts/AppContext';
-import { useTheme } from '../contexts/ThemeContext';
-import { hs, vs, fs, ms, rd } from '../utils/responsive';
-import { theme as themeConfig } from '../styles/theme';
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { useApp } from '../contexts/AppContext'
+import { useTheme } from '../contexts/ThemeContext'
+import { theme as themeConfig } from '../styles/theme'
+import { fs, hs, ms, vs } from '../utils/responsive'
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
 
 interface DanceStartModalProps {
-  visible: boolean;
-  onClose: () => void;
+  visible: boolean
+  onClose: () => void
 }
 
-type ModalView = 'main' | 'code' | 'scanner';
+type ModalView = 'main' | 'code' | 'scanner'
 
 export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClose }) => {
-  const navigation = useNavigation();
-  const { startDancing } = useApp();
-  const { theme } = useTheme();
-  const [currentView, setCurrentView] = useState<ModalView>('main');
-  const [eventCode, setEventCode] = useState('');
-  const [mockScannerActive, setMockScannerActive] = useState(false);
+  const navigation = useNavigation()
+  const { startDancing } = useApp()
+  const { theme } = useTheme()
+  const [currentView, setCurrentView] = useState<ModalView>('main')
+  const [eventCode, setEventCode] = useState('')
+  const [mockScannerActive, setMockScannerActive] = useState(false)
 
   // Reset state when modal closes
   useEffect(() => {
     if (!visible) {
-      setCurrentView('main');
-      setEventCode('');
-      setMockScannerActive(false);
+      setCurrentView('main')
+      setEventCode('')
+      setMockScannerActive(false)
     }
-  }, [visible]);
+  }, [visible])
 
   const handleScanQR = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setCurrentView('scanner');
-    setMockScannerActive(true);
-    
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    setCurrentView('scanner')
+    setMockScannerActive(true)
+
     // Simulate QR code scanning after 2 seconds
     setTimeout(() => {
       if (mockScannerActive) {
-        handleMockQRCodeScanned();
+        handleMockQRCodeScanned()
       }
-    }, 2000);
-  };
+    }, 2000)
+  }
 
   const handleMockQRCodeScanned = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    
-    Alert.alert(
-      'Event Found! 🎉',
-      'You\'ve joined the DANZ Community Event',
-      [
-        {
-          text: 'Start Dancing',
-          onPress: () => {
-            startDancing();
-            navigation.navigate('DanceScreen' as never);
-            onClose();
-          }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+
+    Alert.alert('Event Found! 🎉', "You've joined the DANZ Community Event", [
+      {
+        text: 'Start Dancing',
+        onPress: () => {
+          startDancing()
+          navigation.navigate('DanceScreen' as never)
+          onClose()
         },
-        {
-          text: 'Cancel',
-          style: 'cancel',
-          onPress: () => {
-            setMockScannerActive(false);
-          }
-        }
-      ]
-    );
-  };
+      },
+      {
+        text: 'Cancel',
+        style: 'cancel',
+        onPress: () => {
+          setMockScannerActive(false)
+        },
+      },
+    ])
+  }
 
   const handleEnterCode = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setCurrentView('code');
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    setCurrentView('code')
+  }
 
   const handleCodeSubmit = () => {
     if (eventCode.length < 4) {
-      Alert.alert('Invalid Code', 'Please enter a valid event code');
-      return;
+      Alert.alert('Invalid Code', 'Please enter a valid event code')
+      return
     }
-    
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    
-    Alert.alert(
-      'Event Joined! 🎉',
-      `You've joined the event with code: ${eventCode}`,
-      [
-        {
-          text: 'Start Dancing',
-          onPress: () => {
-            startDancing();
-            navigation.navigate('DanceScreen' as never);
-            onClose();
-          }
-        }
-      ]
-    );
-  };
+
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+
+    Alert.alert('Event Joined! 🎉', `You've joined the event with code: ${eventCode}`, [
+      {
+        text: 'Start Dancing',
+        onPress: () => {
+          startDancing()
+          navigation.navigate('DanceScreen' as never)
+          onClose()
+        },
+      },
+    ])
+  }
 
   const handleDanceSolo = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    startDancing();
-    navigation.navigate('DanceScreen' as never);
-    onClose();
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)
+    startDancing()
+    navigation.navigate('DanceScreen' as never)
+    onClose()
+  }
 
   const handleBack = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setCurrentView('main');
-    setEventCode('');
-    setMockScannerActive(false);
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    setCurrentView('main')
+    setEventCode('')
+    setMockScannerActive(false)
+  }
 
   const renderMainOptions = () => (
     <View style={styles.contentContainer}>
@@ -136,11 +129,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
 
       <View style={styles.optionsContainer}>
         {/* Scan QR Code Option */}
-        <TouchableOpacity
-          style={styles.optionCard}
-          onPress={handleScanQR}
-          activeOpacity={0.9}
-        >
+        <TouchableOpacity style={styles.optionCard} onPress={handleScanQR} activeOpacity={0.9}>
           <LinearGradient
             colors={['rgba(255, 107, 107, 0.15)', 'rgba(255, 20, 147, 0.15)']}
             style={styles.optionGradient}
@@ -149,9 +138,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
               <MaterialCommunityIcons name="qrcode-scan" size={ms(32)} color="#FF6B6B" />
             </View>
             <Text style={styles.optionTitle}>Scan QR Code</Text>
-            <Text style={styles.optionDescription}>
-              Scan event QR to join & earn bonus rewards
-            </Text>
+            <Text style={styles.optionDescription}>Scan event QR to join & earn bonus rewards</Text>
             <View style={styles.bonusTag}>
               <Text style={styles.bonusText}>+50 $DANZ Bonus</Text>
             </View>
@@ -159,11 +146,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
         </TouchableOpacity>
 
         {/* Enter Code Option */}
-        <TouchableOpacity
-          style={styles.optionCard}
-          onPress={handleEnterCode}
-          activeOpacity={0.9}
-        >
+        <TouchableOpacity style={styles.optionCard} onPress={handleEnterCode} activeOpacity={0.9}>
           <LinearGradient
             colors={['rgba(185, 103, 255, 0.15)', 'rgba(255, 20, 147, 0.15)']}
             style={styles.optionGradient}
@@ -172,9 +155,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
               <MaterialCommunityIcons name="numeric" size={ms(32)} color="#B967FF" />
             </View>
             <Text style={styles.optionTitle}>Enter Code</Text>
-            <Text style={styles.optionDescription}>
-              Have an event code? Enter it manually
-            </Text>
+            <Text style={styles.optionDescription}>Have an event code? Enter it manually</Text>
             <View style={styles.bonusTag}>
               <Text style={styles.bonusText}>+25 $DANZ Bonus</Text>
             </View>
@@ -182,11 +163,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
         </TouchableOpacity>
 
         {/* Dance Solo Option */}
-        <TouchableOpacity
-          style={styles.optionCard}
-          onPress={handleDanceSolo}
-          activeOpacity={0.9}
-        >
+        <TouchableOpacity style={styles.optionCard} onPress={handleDanceSolo} activeOpacity={0.9}>
           <LinearGradient
             colors={['rgba(5, 255, 161, 0.15)', 'rgba(1, 255, 247, 0.15)']}
             style={styles.optionGradient}
@@ -195,9 +172,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
               <MaterialCommunityIcons name="account" size={ms(32)} color="#05FFA1" />
             </View>
             <Text style={styles.optionTitle}>Dance Solo</Text>
-            <Text style={styles.optionDescription}>
-              Start your personal dance session
-            </Text>
+            <Text style={styles.optionDescription}>Start your personal dance session</Text>
             <View style={styles.standardTag}>
               <Text style={styles.standardText}>Standard Rewards</Text>
             </View>
@@ -205,10 +180,10 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
         </TouchableOpacity>
       </View>
     </View>
-  );
+  )
 
   const renderCodeInput = () => (
-    <ScrollView 
+    <ScrollView
       style={styles.scrollView}
       contentContainerStyle={styles.scrollContent}
       keyboardShouldPersistTaps="handled"
@@ -243,9 +218,8 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
         activeOpacity={0.9}
       >
         <LinearGradient
-          colors={eventCode.length >= 4 
-            ? ['#FF6B6B', '#FF1493', '#B967FF']
-            : ['#333', '#444', '#333']
+          colors={
+            eventCode.length >= 4 ? ['#FF6B6B', '#FF1493', '#B967FF'] : ['#333', '#444', '#333']
           }
           style={styles.submitGradient}
         >
@@ -257,7 +231,7 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
         Event codes are shared by facilitators at the start of each session
       </Text>
     </ScrollView>
-  );
+  )
 
   const renderMockScanner = () => {
     return (
@@ -267,30 +241,27 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
           colors={['#1a0033', '#2d1b69', '#1a0033']}
           style={StyleSheet.absoluteFill}
         />
-        
+
         <View style={styles.scannerOverlay}>
           <TouchableOpacity style={styles.scannerBackButton} onPress={handleBack}>
             <Ionicons name="arrow-back" size={ms(28)} color="white" />
           </TouchableOpacity>
-          
+
           <View style={styles.scannerFrame}>
             <View style={[styles.scannerCorner, styles.scannerCornerTL]} />
             <View style={[styles.scannerCorner, styles.scannerCornerTR]} />
             <View style={[styles.scannerCorner, styles.scannerCornerBL]} />
             <View style={[styles.scannerCorner, styles.scannerCornerBR]} />
-            
+
             {/* Animated scanning line */}
             <View style={styles.scanLine} />
           </View>
-          
+
           <Text style={styles.scannerText}>
             {mockScannerActive ? 'Scanning for QR code...' : 'Point camera at event QR code'}
           </Text>
-          
-          <TouchableOpacity 
-            style={styles.mockScanButton}
-            onPress={handleMockQRCodeScanned}
-          >
+
+          <TouchableOpacity style={styles.mockScanButton} onPress={handleMockQRCodeScanned}>
             <LinearGradient
               colors={['#FF6B6B', '#FF1493', '#B967FF']}
               style={styles.mockScanGradient}
@@ -300,34 +271,31 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
           </TouchableOpacity>
         </View>
       </View>
-    );
-  };
+    )
+  }
 
   return (
-    <Modal
-      visible={visible}
-      animationType="slide"
-      transparent
-      onRequestClose={onClose}
-    >
-      <KeyboardAvoidingView 
+    <Modal visible={visible} animationType="slide" transparent onRequestClose={onClose}>
+      <KeyboardAvoidingView
         style={styles.modalOverlay}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         keyboardVerticalOffset={Platform.OS === 'ios' ? -100 : 0}
       >
         <TouchableOpacity style={styles.backdrop} onPress={onClose} activeOpacity={1} />
-        
-        <View style={[
-          styles.modalContent,
-          currentView === 'scanner' && styles.modalContentFullScreen,
-          currentView === 'code' && styles.modalContentKeyboard
-        ]}>
+
+        <View
+          style={[
+            styles.modalContent,
+            currentView === 'scanner' && styles.modalContentFullScreen,
+            currentView === 'code' && styles.modalContentKeyboard,
+          ]}
+        >
           {currentView === 'scanner' ? (
             renderMockScanner()
           ) : (
             <View style={styles.contentWrapper}>
               <View style={styles.handle} />
-              
+
               {currentView === 'main' && renderMainOptions()}
               {currentView === 'code' && renderCodeInput()}
 
@@ -341,8 +309,8 @@ export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClo
         </View>
       </KeyboardAvoidingView>
     </Modal>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   modalOverlay: {
@@ -611,4 +579,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: '600',
   },
-});
+})

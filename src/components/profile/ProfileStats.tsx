@@ -1,8 +1,8 @@
-import React from 'react'
-import { View, Text, StyleSheet } from 'react-native'
-import { MaterialCommunityIcons, Ionicons } from '@expo/vector-icons'
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import type React from 'react'
+import { StyleSheet, Text, View } from 'react-native'
+import type { Achievement, DanceBond, WalletData } from '../../contexts/AppContext'
 import { useTheme } from '../../contexts/ThemeContext'
-import type { WalletData, DanceBond, Achievement } from '../../contexts/AppContext'
 
 interface ProfileStatsProps {
   wallet?: WalletData | null
@@ -71,7 +71,8 @@ export const ProfileStats: React.FC<ProfileStatsProps> = ({
                 {stat.value.toLocaleString()}
                 {stat.suffix && (
                   <Text style={[styles.statSuffix, { color: theme.colors.textSecondary }]}>
-                    {' '}{stat.suffix}
+                    {' '}
+                    {stat.suffix}
                   </Text>
                 )}
               </Text>

@@ -1,0 +1,880 @@
+import { Ionicons } from '@expo/vector-icons'
+import { useNavigation, useRoute } from '@react-navigation/native'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import React, { useEffect, useState } from 'react'
+import {
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import Toast from 'react-native-toast-message'
+import { ImageLoader } from '../components/ui/ImageLoader'
+import { useApp } from '../contexts/AppContext'
+import { eventAPI } from '../services/api'
+import { designSystem } from '../styles/designSystem'
+import { moderateScale, scale, verticalScale } from '../styles/responsive'
+
+type Event = {
+  id: string
+  title: string
+  description?: string
+  category?: string
+  image_url?: string
+  date: string
+  start_time: string
+  end_time?: string
+  duration?: number
+  location_name: string
+  location_address?: string
+  location_city?: string
+  location_latitude?: number
+  location_longitude?: number
+  facilitator_id?: string
+  facilitator_name?: string
+  facilitator?: {
+    privy_id: string
+    username?: string
+    display_name?: string
+    avatar_url?: string
+    bio?: string
+  }
+  max_capacity?: number
+  current_capacity?: number
+  price_usd?: number
+  currency?: string
+  status?: string
+  is_featured?: boolean
+  skill_level?: string
+  is_virtual?: boolean
+  virtual_link?: string
+  requirements?: string
+  tags?: string[]
+  dance_styles?: string[]
+  is_registered?: boolean
+  user_registration_status?: string
+  participants?: any[]
+  registration_count?: number
+}
+
+export const EventDetailsScreen: React.FC = () => {
+  const { state } = useApp()
+  const navigation = useNavigation<any>()
+  const route = useRoute<any>()
+  const { eventId } = route.params
+
+  const [event, setEvent] = useState<Event | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [actionLoading, setActionLoading] = useState(false)
+
+  useEffect(() => {
+    fetchEventDetails()
+  }, [eventId])
+
+  const fetchEventDetails = async () => {
+    try {
+      setLoading(true)
+      const response = await eventAPI.getEvent(eventId)
+      setEvent(response.event)
+    } catch (error) {
+      console.error('Error fetching event:', error)
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: 'Failed to load event details',
+        position: 'top',
+      })
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleJoinEvent = async () => {
+    if (!state.user) {
+      Alert.alert('Login Required', 'Please login to join events', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Login', onPress: () => navigation.navigate('Auth') },
+      ])
+      return
+    }
+
+    try {
+      setActionLoading(true)
+      await eventAPI.joinEvent(eventId)
+      
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      Toast.show({
+        type: 'success',
+        text1: 'Joined Successfully! 🎉',
+        text2: 'You have registered for this event',
+        position: 'top',
+      })
+
+      // Refresh event details
+      await fetchEventDetails()
+    } catch (error: any) {
+      console.error('Error joining event:', error)
+      Toast.show({
+        type: 'error',
+        text1: 'Error',
+        text2: error.response?.data?.error || 'Failed to join event',
+        position: 'top',
+      })
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+    } finally {
+      setActionLoading(false)
+    }
+  }
+
+  const handleLeaveEvent = async () => {
+    Alert.alert(
+      'Leave Event',
+      'Are you sure you want to cancel your registration?',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Leave',
+          style: 'destructive',
+          onPress: async () => {
+            try {
+              setActionLoading(true)
+              await eventAPI.leaveEvent(eventId)
+              
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+              Toast.show({
+                type: 'info',
+                text1: 'Registration Cancelled',
+                text2: 'You have left this event',
+                position: 'top',
+              })
+
+              // Refresh event details
+              await fetchEventDetails()
+            } catch (error: any) {
+              console.error('Error leaving event:', error)
+              Toast.show({
+                type: 'error',
+                text1: 'Error',
+                text2: error.response?.data?.error || 'Failed to leave event',
+                position: 'top',
+              })
+              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+            } finally {
+              setActionLoading(false)
+            }
+          },
+        },
+      ]
+    )
+  }
+
+  const formatDate = (dateStr: string) => {
+    const date = new Date(dateStr)
+    return date.toLocaleDateString('en-US', {
+      weekday: 'long',
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    })
+  }
+
+  const formatTime = (timeStr: string) => {
+    // Handle time strings like "14:00:00" or "14:00"
+    const [hours, minutes] = timeStr.split(':')
+    const hour = parseInt(hours, 10)
+    const minute = parseInt(minutes, 10)
+    const ampm = hour >= 12 ? 'PM' : 'AM'
+    const displayHour = hour % 12 || 12
+    return `${displayHour}:${minute.toString().padStart(2, '0')} ${ampm}`
+  }
+
+  const getStatusColor = (status?: string) => {
+    switch (status) {
+      case 'upcoming':
+        return designSystem.colors.success
+      case 'ongoing':
+        return designSystem.colors.primary
+      case 'completed':
+        return designSystem.colors.textSecondary
+      case 'cancelled':
+        return designSystem.colors.error
+      default:
+        return designSystem.colors.textSecondary
+    }
+  }
+
+  const getSkillLevelColor = (level?: string) => {
+    switch (level) {
+      case 'beginner':
+        return designSystem.colors.success
+      case 'intermediate':
+        return designSystem.colors.accentYellow
+      case 'advanced':
+        return designSystem.colors.error
+      default:
+        return designSystem.colors.primary
+    }
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.container}>
+        <LinearGradient
+          colors={[designSystem.colors.dark, '#0a0a0a']}
+          style={StyleSheet.absoluteFillObject}
+        />
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={designSystem.colors.primary} />
+        </View>
+      </View>
+    )
+  }
+
+  if (!event) {
+    return (
+      <View style={styles.container}>
+        <LinearGradient
+          colors={[designSystem.colors.dark, '#0a0a0a']}
+          style={StyleSheet.absoluteFillObject}
+        />
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorText}>Event not found</Text>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => navigation.goBack()}
+          >
+            <Text style={styles.backButtonText}>Go Back</Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    )
+  }
+
+  const isOwner = event.facilitator_id === state.user?.privyId
+  const canEdit = isOwner || state.user?.role === 'admin'
+
+  return (
+    <View style={styles.container}>
+      <LinearGradient
+        colors={[designSystem.colors.dark, '#0a0a0a']}
+        style={StyleSheet.absoluteFillObject}
+      />
+
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* Header with Image */}
+        <View style={styles.imageContainer}>
+          {event.image_url ? (
+            <ImageLoader
+              source={{ uri: event.image_url }}
+              style={styles.eventImage}
+              placeholderColor={`${designSystem.colors.white}10`}
+            />
+          ) : (
+            <View style={styles.placeholderImage}>
+              <Ionicons
+                name="image-outline"
+                size={60}
+                color={designSystem.colors.textSecondary}
+              />
+            </View>
+          )}
+          
+          {/* Back Button Overlay */}
+          <TouchableOpacity
+            style={styles.headerBackButton}
+            onPress={() => navigation.goBack()}
+          >
+            <View style={styles.backButtonCircle}>
+              <Ionicons name="arrow-back" size={24} color={designSystem.colors.white} />
+            </View>
+          </TouchableOpacity>
+
+          {/* Edit Button if owner/admin */}
+          {canEdit && (
+            <TouchableOpacity
+              style={styles.editButton}
+              onPress={() => navigation.navigate('EditEvent', { eventId })}
+            >
+              <View style={styles.editButtonCircle}>
+                <Ionicons name="pencil" size={20} color={designSystem.colors.white} />
+              </View>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        <View style={styles.contentContainer}>
+          {/* Title and Status */}
+          <View style={styles.titleRow}>
+            <Text style={styles.title}>{event.title}</Text>
+            {event.status && (
+              <View style={[styles.statusBadge, { backgroundColor: `${getStatusColor(event.status)}20` }]}>
+                <Text style={[styles.statusText, { color: getStatusColor(event.status) }]}>
+                  {event.status.charAt(0).toUpperCase() + event.status.slice(1)}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {/* Category, Skill Level, and Dance Styles */}
+          <View style={styles.tagsRow}>
+            {event.category && (
+              <View style={styles.tag}>
+                <Text style={styles.tagText}>{event.category}</Text>
+              </View>
+            )}
+            {event.skill_level && (
+              <View style={[styles.tag, { backgroundColor: `${getSkillLevelColor(event.skill_level)}20` }]}>
+                <Text style={[styles.tagText, { color: getSkillLevelColor(event.skill_level) }]}>
+                  {event.skill_level === 'all' ? 'All Levels' : event.skill_level.charAt(0).toUpperCase() + event.skill_level.slice(1)}
+                </Text>
+              </View>
+            )}
+            {event.is_virtual && (
+              <View style={styles.virtualTag}>
+                <Ionicons name="videocam" size={14} color={designSystem.colors.primary} />
+                <Text style={styles.virtualTagText}>Virtual</Text>
+              </View>
+            )}
+          </View>
+
+          {event.dance_styles && event.dance_styles.length > 0 && (
+            <View style={styles.danceStylesRow}>
+              {event.dance_styles.map((style, index) => (
+                <View key={index} style={styles.danceStyleTag}>
+                  <Text style={styles.danceStyleText}>{style}</Text>
+                </View>
+              ))}
+            </View>
+          )}
+
+          {/* Date and Time */}
+          <View style={styles.infoSection}>
+            <View style={styles.infoRow}>
+              <Ionicons name="calendar-outline" size={20} color={designSystem.colors.primary} />
+              <Text style={styles.infoText}>{formatDate(event.date)}</Text>
+            </View>
+            <View style={styles.infoRow}>
+              <Ionicons name="time-outline" size={20} color={designSystem.colors.primary} />
+              <Text style={styles.infoText}>
+                {formatTime(event.start_time)}
+                {event.end_time && ` - ${formatTime(event.end_time)}`}
+                {event.duration && ` (${event.duration} min)`}
+              </Text>
+            </View>
+          </View>
+
+          {/* Location */}
+          <View style={styles.infoSection}>
+            <View style={styles.infoRow}>
+              <Ionicons
+                name={event.is_virtual ? 'videocam-outline' : 'location-outline'}
+                size={20}
+                color={designSystem.colors.primary}
+              />
+              <View style={styles.locationInfo}>
+                <Text style={styles.infoText}>{event.location_name}</Text>
+                {event.location_address && (
+                  <Text style={styles.infoSubText}>{event.location_address}</Text>
+                )}
+                {event.location_city && (
+                  <Text style={styles.infoSubText}>{event.location_city}</Text>
+                )}
+                {event.is_virtual && event.virtual_link && (
+                  <TouchableOpacity>
+                    <Text style={styles.linkText}>{event.virtual_link}</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          </View>
+
+          {/* Facilitator */}
+          {event.facilitator && (
+            <View style={styles.facilitatorSection}>
+              <Text style={styles.sectionTitle}>Hosted by</Text>
+              <TouchableOpacity
+                style={styles.facilitatorRow}
+                onPress={() => navigation.navigate('UserProfile', { userId: event.facilitator_id })}
+              >
+                {event.facilitator.avatar_url ? (
+                  <ImageLoader
+                    source={{ uri: event.facilitator.avatar_url }}
+                    style={styles.facilitatorAvatar}
+                  />
+                ) : (
+                  <View style={styles.facilitatorAvatarPlaceholder}>
+                    <Ionicons name="person" size={20} color={designSystem.colors.textSecondary} />
+                  </View>
+                )}
+                <View style={styles.facilitatorInfo}>
+                  <Text style={styles.facilitatorName}>
+                    {event.facilitator.display_name || event.facilitator.username || event.facilitator_name}
+                  </Text>
+                  {event.facilitator.bio && (
+                    <Text style={styles.facilitatorBio} numberOfLines={2}>
+                      {event.facilitator.bio}
+                    </Text>
+                  )}
+                </View>
+                <Ionicons name="chevron-forward" size={20} color={designSystem.colors.textSecondary} />
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {/* Description */}
+          {event.description && (
+            <View style={styles.descriptionSection}>
+              <Text style={styles.sectionTitle}>About</Text>
+              <Text style={styles.description}>{event.description}</Text>
+            </View>
+          )}
+
+          {/* Requirements */}
+          {event.requirements && (
+            <View style={styles.requirementsSection}>
+              <Text style={styles.sectionTitle}>Requirements</Text>
+              <Text style={styles.requirements}>{event.requirements}</Text>
+            </View>
+          )}
+
+          {/* Capacity and Price */}
+          <View style={styles.statsRow}>
+            <View style={styles.statItem}>
+              <Ionicons name="people-outline" size={20} color={designSystem.colors.primary} />
+              <Text style={styles.statText}>
+                {event.registration_count || event.current_capacity || 0}
+                {event.max_capacity && `/${event.max_capacity}`} attending
+              </Text>
+            </View>
+            {event.price_usd !== undefined && (
+              <View style={styles.statItem}>
+                <Ionicons name="pricetag-outline" size={20} color={designSystem.colors.primary} />
+                <Text style={styles.statText}>
+                  {event.price_usd === 0 ? 'Free' : `$${event.price_usd} ${event.currency || 'USD'}`}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {/* Participants Preview */}
+          {event.participants && event.participants.length > 0 && (
+            <View style={styles.participantsSection}>
+              <Text style={styles.sectionTitle}>Attendees</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                {event.participants.slice(0, 10).map((participant: any, index: number) => (
+                  <TouchableOpacity
+                    key={participant.privy_id || index}
+                    style={styles.participantItem}
+                    onPress={() => navigation.navigate('UserProfile', { userId: participant.privy_id })}
+                  >
+                    {participant.avatar_url ? (
+                      <ImageLoader
+                        source={{ uri: participant.avatar_url }}
+                        style={styles.participantAvatar}
+                      />
+                    ) : (
+                      <View style={styles.participantAvatarPlaceholder}>
+                        <Ionicons name="person" size={16} color={designSystem.colors.textSecondary} />
+                      </View>
+                    )}
+                    <Text style={styles.participantName} numberOfLines={1}>
+                      {participant.display_name || participant.username || 'User'}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+                {event.participants.length > 10 && (
+                  <View style={styles.moreParticipants}>
+                    <Text style={styles.moreParticipantsText}>+{event.participants.length - 10}</Text>
+                  </View>
+                )}
+              </ScrollView>
+            </View>
+          )}
+        </View>
+      </ScrollView>
+
+      {/* Action Button */}
+      {!isOwner && event.status === 'upcoming' && (
+        <View style={styles.actionButtonContainer}>
+          <TouchableOpacity
+            style={[
+              styles.actionButton,
+              event.is_registered && styles.leaveButton,
+              actionLoading && styles.disabledButton,
+            ]}
+            onPress={event.is_registered ? handleLeaveEvent : handleJoinEvent}
+            disabled={actionLoading}
+          >
+            <LinearGradient
+              colors={
+                event.is_registered
+                  ? ['#666', '#444']
+                  : designSystem.colors.gradients.primary
+              }
+              style={styles.actionButtonGradient}
+            >
+              {actionLoading ? (
+                <ActivityIndicator color={designSystem.colors.white} />
+              ) : (
+                <>
+                  <Ionicons
+                    name={event.is_registered ? 'exit-outline' : 'add-circle-outline'}
+                    size={24}
+                    color={designSystem.colors.white}
+                  />
+                  <Text style={styles.actionButtonText}>
+                    {event.is_registered ? 'Leave Event' : 'Join Event'}
+                  </Text>
+                </>
+              )}
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+      )}
+    </View>
+  )
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: designSystem.colors.dark,
+  },
+  scrollView: {
+    flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: verticalScale(100),
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  errorContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: scale(20),
+  },
+  errorText: {
+    fontSize: moderateScale(18),
+    color: designSystem.colors.textSecondary,
+    marginBottom: verticalScale(20),
+  },
+  backButton: {
+    paddingHorizontal: scale(20),
+    paddingVertical: verticalScale(10),
+    backgroundColor: `${designSystem.colors.primary}30`,
+    borderRadius: moderateScale(20),
+  },
+  backButtonText: {
+    fontSize: moderateScale(16),
+    color: designSystem.colors.primary,
+    fontWeight: '600',
+  },
+  imageContainer: {
+    height: verticalScale(250),
+    position: 'relative',
+  },
+  eventImage: {
+    width: '100%',
+    height: '100%',
+  },
+  placeholderImage: {
+    width: '100%',
+    height: '100%',
+    backgroundColor: `${designSystem.colors.white}10`,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  headerBackButton: {
+    position: 'absolute',
+    top: verticalScale(50),
+    left: scale(20),
+  },
+  backButtonCircle: {
+    width: scale(40),
+    height: scale(40),
+    borderRadius: scale(20),
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  editButton: {
+    position: 'absolute',
+    top: verticalScale(50),
+    right: scale(20),
+  },
+  editButtonCircle: {
+    width: scale(40),
+    height: scale(40),
+    borderRadius: scale(20),
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  contentContainer: {
+    padding: scale(20),
+  },
+  titleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: verticalScale(12),
+  },
+  title: {
+    fontSize: moderateScale(24),
+    fontWeight: '700',
+    color: designSystem.colors.white,
+    flex: 1,
+    marginRight: scale(12),
+  },
+  statusBadge: {
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(6),
+    borderRadius: moderateScale(12),
+  },
+  statusText: {
+    fontSize: moderateScale(12),
+    fontWeight: '600',
+  },
+  tagsRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: scale(8),
+    marginBottom: verticalScale(12),
+  },
+  tag: {
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(6),
+    backgroundColor: `${designSystem.colors.white}10`,
+    borderRadius: moderateScale(12),
+  },
+  tagText: {
+    fontSize: moderateScale(12),
+    color: designSystem.colors.textSecondary,
+    fontWeight: '500',
+  },
+  virtualTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(6),
+    backgroundColor: `${designSystem.colors.primary}20`,
+    borderRadius: moderateScale(12),
+    gap: scale(4),
+  },
+  virtualTagText: {
+    fontSize: moderateScale(12),
+    color: designSystem.colors.primary,
+    fontWeight: '500',
+  },
+  danceStylesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: scale(6),
+    marginBottom: verticalScale(16),
+  },
+  danceStyleTag: {
+    paddingHorizontal: scale(10),
+    paddingVertical: verticalScale(4),
+    backgroundColor: `${designSystem.colors.accentPurple}20`,
+    borderRadius: moderateScale(10),
+  },
+  danceStyleText: {
+    fontSize: moderateScale(11),
+    color: designSystem.colors.accentPurple,
+    fontWeight: '500',
+  },
+  infoSection: {
+    marginVertical: verticalScale(16),
+  },
+  infoRow: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: verticalScale(12),
+    gap: scale(12),
+  },
+  locationInfo: {
+    flex: 1,
+  },
+  infoText: {
+    fontSize: moderateScale(15),
+    color: designSystem.colors.white,
+    flex: 1,
+  },
+  infoSubText: {
+    fontSize: moderateScale(14),
+    color: designSystem.colors.textSecondary,
+    marginTop: verticalScale(2),
+  },
+  linkText: {
+    fontSize: moderateScale(14),
+    color: designSystem.colors.primary,
+    marginTop: verticalScale(4),
+    textDecorationLine: 'underline',
+  },
+  sectionTitle: {
+    fontSize: moderateScale(18),
+    fontWeight: '600',
+    color: designSystem.colors.white,
+    marginBottom: verticalScale(12),
+  },
+  facilitatorSection: {
+    marginVertical: verticalScale(20),
+  },
+  facilitatorRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: `${designSystem.colors.white}05`,
+    padding: scale(12),
+    borderRadius: moderateScale(12),
+  },
+  facilitatorAvatar: {
+    width: scale(48),
+    height: scale(48),
+    borderRadius: scale(24),
+  },
+  facilitatorAvatarPlaceholder: {
+    width: scale(48),
+    height: scale(48),
+    borderRadius: scale(24),
+    backgroundColor: `${designSystem.colors.white}10`,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  facilitatorInfo: {
+    flex: 1,
+    marginLeft: scale(12),
+  },
+  facilitatorName: {
+    fontSize: moderateScale(16),
+    fontWeight: '600',
+    color: designSystem.colors.white,
+  },
+  facilitatorBio: {
+    fontSize: moderateScale(13),
+    color: designSystem.colors.textSecondary,
+    marginTop: verticalScale(2),
+  },
+  descriptionSection: {
+    marginVertical: verticalScale(20),
+  },
+  description: {
+    fontSize: moderateScale(15),
+    color: designSystem.colors.textPrimary,
+    lineHeight: moderateScale(22),
+  },
+  requirementsSection: {
+    marginVertical: verticalScale(20),
+    padding: scale(16),
+    backgroundColor: `${designSystem.colors.accentYellow}10`,
+    borderRadius: moderateScale(12),
+    borderWidth: 1,
+    borderColor: `${designSystem.colors.accentYellow}30`,
+  },
+  requirements: {
+    fontSize: moderateScale(14),
+    color: designSystem.colors.textPrimary,
+    lineHeight: moderateScale(20),
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginVertical: verticalScale(20),
+    paddingVertical: verticalScale(16),
+    backgroundColor: `${designSystem.colors.white}05`,
+    borderRadius: moderateScale(12),
+  },
+  statItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scale(8),
+  },
+  statText: {
+    fontSize: moderateScale(14),
+    color: designSystem.colors.white,
+    fontWeight: '500',
+  },
+  participantsSection: {
+    marginVertical: verticalScale(20),
+  },
+  participantItem: {
+    alignItems: 'center',
+    marginRight: scale(16),
+    width: scale(60),
+  },
+  participantAvatar: {
+    width: scale(48),
+    height: scale(48),
+    borderRadius: scale(24),
+    marginBottom: verticalScale(4),
+  },
+  participantAvatarPlaceholder: {
+    width: scale(48),
+    height: scale(48),
+    borderRadius: scale(24),
+    backgroundColor: `${designSystem.colors.white}10`,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: verticalScale(4),
+  },
+  participantName: {
+    fontSize: moderateScale(11),
+    color: designSystem.colors.textSecondary,
+    textAlign: 'center',
+  },
+  moreParticipants: {
+    width: scale(48),
+    height: scale(48),
+    borderRadius: scale(24),
+    backgroundColor: `${designSystem.colors.white}10`,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  moreParticipantsText: {
+    fontSize: moderateScale(14),
+    color: designSystem.colors.textSecondary,
+    fontWeight: '600',
+  },
+  actionButtonContainer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: scale(20),
+    paddingBottom: verticalScale(40),
+    backgroundColor: designSystem.colors.dark,
+  },
+  actionButton: {
+    borderRadius: moderateScale(24),
+    overflow: 'hidden',
+  },
+  leaveButton: {
+    // Style for leave button if needed
+  },
+  disabledButton: {
+    opacity: 0.6,
+  },
+  actionButtonGradient: {
+    flexDirection: 'row',
+    paddingVertical: verticalScale(16),
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: scale(8),
+  },
+  actionButtonText: {
+    fontSize: moderateScale(16),
+    fontWeight: '600',
+    color: designSystem.colors.white,
+  },
+})

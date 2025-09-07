@@ -1,39 +1,32 @@
 // Movement Tracking Screen - No Scroll Design
-import React, { useState, useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Dimensions,
-  Animated,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
-import { designSystem } from '../styles/designSystem';
-import { GlassCard } from '../components/ui/AnimatedComponents';
-import { ProTipsModal } from '../components/ProTipsModal';
-import { MovementDetailsModal } from '../components/MovementDetailsModal';
-import { scale, verticalScale, moderateScale } from '../styles/responsive';
 
-const { width, height } = Dimensions.get('window');
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { LinearGradient } from 'expo-linear-gradient'
+import { useEffect, useRef, useState } from 'react'
+import { Animated, Dimensions, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { MovementDetailsModal } from '../components/MovementDetailsModal'
+import { ProTipsModal } from '../components/ProTipsModal'
+import { GlassCard } from '../components/ui/AnimatedComponents'
+import { designSystem } from '../styles/designSystem'
+import { moderateScale, scale, verticalScale } from '../styles/responsive'
+
+const { width, height } = Dimensions.get('window')
 
 export const MovementTrackingScreen = () => {
-  const [isTracking, setIsTracking] = useState(false);
-  const [bpm, setBpm] = useState(0);
-  const [movementScore, setMovementScore] = useState(0);
-  const [calories, setCalories] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [currentSong, setCurrentSong] = useState('Waiting for music...');
-  const [flowState, setFlowState] = useState('neutral');
-  const [showProTips, setShowProTips] = useState(false);
-  const [showDetails, setShowDetails] = useState(false);
-  
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const rotateAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
+  const [isTracking, setIsTracking] = useState(false)
+  const [bpm, setBpm] = useState(0)
+  const [movementScore, setMovementScore] = useState(0)
+  const [calories, setCalories] = useState(0)
+  const [duration, setDuration] = useState(0)
+  const [currentSong, setCurrentSong] = useState('Waiting for music...')
+  const [_flowState, _setFlowState] = useState('neutral')
+  const [showProTips, setShowProTips] = useState(false)
+  const [showDetails, setShowDetails] = useState(false)
+
+  const pulseAnim = useRef(new Animated.Value(1)).current
+  const rotateAnim = useRef(new Animated.Value(0)).current
+  const scaleAnim = useRef(new Animated.Value(0)).current
+  const _glowAnim = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
     if (isTracking) {
@@ -50,64 +43,64 @@ export const MovementTrackingScreen = () => {
             duration: 800,
             useNativeDriver: true,
           }),
-        ])
-      ).start();
+        ]),
+      ).start()
 
       Animated.loop(
         Animated.timing(rotateAnim, {
           toValue: 1,
           duration: 8000,
           useNativeDriver: true,
-        })
-      ).start();
+        }),
+      ).start()
 
       // Simulate tracking data
       const interval = setInterval(() => {
-        setBpm(Math.floor(120 + Math.random() * 40));
-        setMovementScore(prev => Math.min(100, prev + Math.random() * 5));
-        setCalories(prev => prev + Math.random() * 0.5);
-        setDuration(prev => prev + 1);
-      }, 1000);
+        setBpm(Math.floor(120 + Math.random() * 40))
+        setMovementScore(prev => Math.min(100, prev + Math.random() * 5))
+        setCalories(prev => prev + Math.random() * 0.5)
+        setDuration(prev => prev + 1)
+      }, 1000)
 
-      return () => clearInterval(interval);
+      return () => clearInterval(interval)
     }
-  }, [isTracking]);
+  }, [isTracking, pulseAnim, rotateAnim])
 
   const toggleTracking = () => {
-    setIsTracking(!isTracking);
+    setIsTracking(!isTracking)
     if (!isTracking) {
       // Reset values when starting
-      setMovementScore(0);
-      setCalories(0);
-      setDuration(0);
-      setCurrentSong('Shape of You - Ed Sheeran');
-      
+      setMovementScore(0)
+      setCalories(0)
+      setDuration(0)
+      setCurrentSong('Shape of You - Ed Sheeran')
+
       Animated.spring(scaleAnim, {
         toValue: 1,
         friction: 3,
         tension: 40,
         useNativeDriver: true,
-      }).start();
+      }).start()
     } else {
       Animated.timing(scaleAnim, {
         toValue: 0,
         duration: 300,
         useNativeDriver: true,
-      }).start();
+      }).start()
     }
-  };
+  }
 
   const formatDuration = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
+    const mins = Math.floor(seconds / 60)
+    const secs = seconds % 60
+    return `${mins}:${secs.toString().padStart(2, '0')}`
+  }
 
   const getFlowStateColor = () => {
-    if (movementScore > 80) return designSystem.colors.success;
-    if (movementScore > 50) return designSystem.colors.accentYellow;
-    return designSystem.colors.primary;
-  };
+    if (movementScore > 80) return designSystem.colors.success
+    if (movementScore > 50) return designSystem.colors.accentYellow
+    return designSystem.colors.primary
+  }
 
   return (
     <View style={styles.container}>
@@ -115,7 +108,7 @@ export const MovementTrackingScreen = () => {
         colors={designSystem.colors.gradients.dark}
         style={StyleSheet.absoluteFillObject}
       />
-      
+
       {/* Animated Background Circles */}
       <Animated.View
         style={[
@@ -157,11 +150,12 @@ export const MovementTrackingScreen = () => {
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Movement Tracking</Text>
         <View style={styles.headerRight}>
-          <TouchableOpacity 
-            style={styles.tipsButton}
-            onPress={() => setShowProTips(true)}
-          >
-            <MaterialCommunityIcons name="lightbulb-on" size={20} color={designSystem.colors.accentYellow} />
+          <TouchableOpacity style={styles.tipsButton} onPress={() => setShowProTips(true)}>
+            <MaterialCommunityIcons
+              name="lightbulb-on"
+              size={20}
+              color={designSystem.colors.accentYellow}
+            />
           </TouchableOpacity>
           <TouchableOpacity style={styles.settingsButton}>
             <Ionicons name="settings-outline" size={20} color={designSystem.colors.text} />
@@ -185,25 +179,37 @@ export const MovementTrackingScreen = () => {
             style={styles.ringGradient}
           />
         </Animated.View>
-        
+
         <TouchableOpacity
           onPress={toggleTracking}
           style={styles.trackingButton}
           activeOpacity={0.8}
         >
           <LinearGradient
-            colors={isTracking ? designSystem.colors.gradients.fire : designSystem.colors.gradients.primary}
+            colors={
+              isTracking
+                ? designSystem.colors.gradients.fire
+                : designSystem.colors.gradients.primary
+            }
             style={styles.trackingButtonGradient}
           >
             {isTracking ? (
               <View style={styles.trackingContent}>
-                <MaterialCommunityIcons name="pause" size={moderateScale(40)} color={designSystem.colors.text} />
+                <MaterialCommunityIcons
+                  name="pause"
+                  size={moderateScale(40)}
+                  color={designSystem.colors.text}
+                />
                 <Text style={styles.trackingStatus}>Dancing</Text>
                 <Text style={styles.trackingBPM}>{bpm} BPM</Text>
               </View>
             ) : (
               <View style={styles.trackingContent}>
-                <MaterialCommunityIcons name="dance" size={moderateScale(40)} color={designSystem.colors.text} />
+                <MaterialCommunityIcons
+                  name="music"
+                  size={moderateScale(40)}
+                  color={designSystem.colors.text}
+                />
                 <Text style={styles.trackingStatus}>Start Dancing</Text>
                 <Text style={styles.trackingHint}>Tap to begin</Text>
               </View>
@@ -216,7 +222,11 @@ export const MovementTrackingScreen = () => {
       {isTracking && (
         <GlassCard style={styles.songCard}>
           <View style={styles.songInfo}>
-            <MaterialCommunityIcons name="music-note" size={18} color={designSystem.colors.primary} />
+            <MaterialCommunityIcons
+              name="music-note"
+              size={18}
+              color={designSystem.colors.primary}
+            />
             <View style={styles.songText}>
               <Text style={styles.songTitle}>{currentSong}</Text>
             </View>
@@ -231,13 +241,13 @@ export const MovementTrackingScreen = () => {
           <Text style={styles.statValue}>{calories.toFixed(1)}</Text>
           <Text style={styles.statLabel}>Cal</Text>
         </GlassCard>
-        
+
         <GlassCard style={styles.statCard}>
           <Ionicons name="time-outline" size={18} color={designSystem.colors.accent} />
           <Text style={styles.statValue}>{formatDuration(duration)}</Text>
           <Text style={styles.statLabel}>Time</Text>
         </GlassCard>
-        
+
         <GlassCard style={styles.statCard}>
           <MaterialCommunityIcons name="chart-line" size={18} color={getFlowStateColor()} />
           <Text style={styles.statValue}>{movementScore.toFixed(0)}%</Text>
@@ -252,11 +262,21 @@ export const MovementTrackingScreen = () => {
           <GlassCard style={styles.rewardsCardCompact} gradient>
             <View style={styles.rewardsCompact}>
               <View style={styles.rewardsLeft}>
-                <MaterialCommunityIcons name="trophy" size={18} color={designSystem.colors.accentYellow} />
-                <Text style={styles.rewardsValueCompact}>+{(movementScore * 0.1).toFixed(2)} $DANZ</Text>
+                <MaterialCommunityIcons
+                  name="trophy"
+                  size={18}
+                  color={designSystem.colors.accentYellow}
+                />
+                <Text style={styles.rewardsValueCompact}>
+                  +{(movementScore * 0.1).toFixed(2)} $DANZ
+                </Text>
               </View>
               <View style={styles.rewardsBonus}>
-                <MaterialCommunityIcons name="lightning-bolt" size={12} color={designSystem.colors.accentYellow} />
+                <MaterialCommunityIcons
+                  name="lightning-bolt"
+                  size={12}
+                  color={designSystem.colors.accentYellow}
+                />
                 <Text style={styles.rewardsBonusTextCompact}>2x bonus</Text>
               </View>
             </View>
@@ -269,10 +289,7 @@ export const MovementTrackingScreen = () => {
                 {['🔥', '⚡', '💫', '✨'].map((emoji, index) => (
                   <Text
                     key={index}
-                    style={[
-                      styles.flowEmoji,
-                      { opacity: movementScore > index * 25 ? 1 : 0.3 },
-                    ]}
+                    style={[styles.flowEmoji, { opacity: movementScore > index * 25 ? 1 : 0.3 }]}
                   >
                     {emoji}
                   </Text>
@@ -284,7 +301,7 @@ export const MovementTrackingScreen = () => {
 
         {/* Quick Action Buttons */}
         <View style={styles.quickActions}>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.quickActionButton}
             onPress={() => setShowDetails(!showDetails)}
           >
@@ -292,14 +309,18 @@ export const MovementTrackingScreen = () => {
               colors={designSystem.colors.gradients.secondary}
               style={styles.quickActionGradient}
             >
-              <MaterialCommunityIcons name="chart-line" size={16} color={designSystem.colors.text} />
+              <MaterialCommunityIcons
+                name="chart-line"
+                size={16}
+                color={designSystem.colors.text}
+              />
               <Text style={styles.quickActionText}>Details</Text>
             </LinearGradient>
           </TouchableOpacity>
-          
+
           <TouchableOpacity style={styles.quickActionButton}>
             <LinearGradient
-              colors={designSystem.colors.gradients.accent}
+              colors={designSystem.colors.gradients.secondary}
               style={styles.quickActionGradient}
             >
               <Ionicons name="share-outline" size={16} color={designSystem.colors.text} />
@@ -310,11 +331,8 @@ export const MovementTrackingScreen = () => {
       </View>
 
       {/* Pro Tips Modal */}
-      <ProTipsModal
-        visible={showProTips}
-        onClose={() => setShowProTips(false)}
-      />
-      
+      <ProTipsModal visible={showProTips} onClose={() => setShowProTips(false)} />
+
       {/* Movement Details Modal */}
       <MovementDetailsModal
         visible={showDetails}
@@ -326,8 +344,8 @@ export const MovementTrackingScreen = () => {
         isTracking={isTracking}
       />
     </View>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -552,6 +570,6 @@ const styles = StyleSheet.create({
     color: designSystem.colors.text,
     fontWeight: '600',
   },
-});
+})
 
-export default MovementTrackingScreen;
+export default MovementTrackingScreen

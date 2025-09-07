@@ -1,99 +1,100 @@
-import React, { useState, useEffect } from 'react';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import DateTimePicker from '@react-native-community/datetimepicker'
+import { useNavigation } from '@react-navigation/native'
+import { BlurView } from 'expo-blur'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useEffect, useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  ScrollView,
-  SafeAreaView,
-  Switch,
   Alert,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import * as Haptics from 'expo-haptics';
-import DateTimePicker from '@react-native-community/datetimepicker';
-import { hs, vs, fs, ms } from '../utils/responsive';
-import notificationService, { NotificationSettings } from '../services/notificationService';
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import notificationService, { type NotificationSettings } from '../services/notificationService'
+import { fs, hs, ms, vs } from '../utils/responsive'
 
 export const NotificationSettingsScreen: React.FC = () => {
-  const navigation = useNavigation();
+  const navigation = useNavigation()
   const [settings, setSettings] = useState<NotificationSettings>({
     enabled: true,
     dailyReminders: true,
     reminderTimes: ['09:00', '15:00', '20:00'],
     motivationalStyle: 'spicy',
-  });
-  const [showTimePicker, setShowTimePicker] = useState(false);
-  const [editingTimeIndex, setEditingTimeIndex] = useState<number | null>(null);
-  const [tempTime, setTempTime] = useState(new Date());
+  })
+  const [showTimePicker, setShowTimePicker] = useState(false)
+  const [editingTimeIndex, setEditingTimeIndex] = useState<number | null>(null)
+  const [tempTime, setTempTime] = useState(new Date())
 
   useEffect(() => {
-    loadSettings();
-  }, []);
+    loadSettings()
+  }, [loadSettings])
 
   const loadSettings = async () => {
-    const loaded = await notificationService.getSettings();
-    setSettings(loaded);
-  };
+    const loaded = await notificationService.getSettings()
+    setSettings(loaded)
+  }
 
   const updateSetting = async (key: keyof NotificationSettings, value: any) => {
-    const newSettings = { ...settings, [key]: value };
-    setSettings(newSettings);
-    await notificationService.saveSettings(newSettings);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-  };
+    const newSettings = { ...settings, [key]: value }
+    setSettings(newSettings)
+    await notificationService.saveSettings(newSettings)
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+  }
 
   const testNotification = async () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    await notificationService.scheduleInstantReminder(3);
-    Alert.alert('Test Scheduled!', 'You\'ll receive a notification in 3 seconds! 🔥');
-  };
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    await notificationService.scheduleInstantReminder(3)
+    Alert.alert('Test Scheduled!', "You'll receive a notification in 3 seconds! 🔥")
+  }
 
   const addReminderTime = () => {
     if (settings.reminderTimes.length >= 5) {
-      Alert.alert('Limit Reached', 'Maximum 5 reminder times allowed');
-      return;
+      Alert.alert('Limit Reached', 'Maximum 5 reminder times allowed')
+      return
     }
-    setEditingTimeIndex(settings.reminderTimes.length);
-    setShowTimePicker(true);
-  };
+    setEditingTimeIndex(settings.reminderTimes.length)
+    setShowTimePicker(true)
+  }
 
   const editReminderTime = (index: number) => {
-    const [hours, minutes] = settings.reminderTimes[index].split(':').map(Number);
-    const date = new Date();
-    date.setHours(hours);
-    date.setMinutes(minutes);
-    setTempTime(date);
-    setEditingTimeIndex(index);
-    setShowTimePicker(true);
-  };
+    const [hours, minutes] = settings.reminderTimes[index].split(':').map(Number)
+    const date = new Date()
+    date.setHours(hours)
+    date.setMinutes(minutes)
+    setTempTime(date)
+    setEditingTimeIndex(index)
+    setShowTimePicker(true)
+  }
 
   const removeReminderTime = (index: number) => {
-    const newTimes = settings.reminderTimes.filter((_, i) => i !== index);
-    updateSetting('reminderTimes', newTimes);
-  };
+    const newTimes = settings.reminderTimes.filter((_, i) => i !== index)
+    updateSetting('reminderTimes', newTimes)
+  }
 
-  const handleTimeChange = (event: any, selectedDate?: Date) => {
-    setShowTimePicker(false);
+  const handleTimeChange = (_event: any, selectedDate?: Date) => {
+    setShowTimePicker(false)
     if (selectedDate && editingTimeIndex !== null) {
-      const hours = selectedDate.getHours().toString().padStart(2, '0');
-      const minutes = selectedDate.getMinutes().toString().padStart(2, '0');
-      const timeString = `${hours}:${minutes}`;
-      
-      const newTimes = [...settings.reminderTimes];
+      const hours = selectedDate.getHours().toString().padStart(2, '0')
+      const minutes = selectedDate.getMinutes().toString().padStart(2, '0')
+      const timeString = `${hours}:${minutes}`
+
+      const newTimes = [...settings.reminderTimes]
       if (editingTimeIndex >= newTimes.length) {
-        newTimes.push(timeString);
+        newTimes.push(timeString)
       } else {
-        newTimes[editingTimeIndex] = timeString;
+        newTimes[editingTimeIndex] = timeString
       }
-      
-      updateSetting('reminderTimes', newTimes);
+
+      updateSetting('reminderTimes', newTimes)
     }
-    setEditingTimeIndex(null);
-  };
+    setEditingTimeIndex(null)
+  }
 
   const renderHeader = () => (
     <View style={styles.header}>
@@ -103,42 +104,45 @@ export const NotificationSettingsScreen: React.FC = () => {
       <Text style={styles.headerTitle}>Notification Settings</Text>
       <View style={styles.backButton} />
     </View>
-  );
+  )
 
-  const renderStyleOption = (style: 'spicy' | 'gentle' | 'hardcore', icon: string, label: string, description: string) => (
+  const renderStyleOption = (
+    style: 'spicy' | 'gentle' | 'hardcore',
+    icon: string,
+    label: string,
+    description: string,
+  ) => (
     <TouchableOpacity
-      style={[
-        styles.styleOption,
-        settings.motivationalStyle === style && styles.styleOptionActive
-      ]}
+      style={[styles.styleOption, settings.motivationalStyle === style && styles.styleOptionActive]}
       onPress={() => updateSetting('motivationalStyle', style)}
     >
-      <MaterialCommunityIcons 
-        name={icon as any} 
-        size={24} 
-        color={settings.motivationalStyle === style ? '#FF1493' : 'rgba(255,255,255,0.5)'} 
+      <MaterialCommunityIcons
+        name={icon as any}
+        size={24}
+        color={settings.motivationalStyle === style ? '#FF1493' : 'rgba(255,255,255,0.5)'}
       />
       <View style={styles.styleInfo}>
-        <Text style={[
-          styles.styleLabel,
-          settings.motivationalStyle === style && styles.styleLabelActive
-        ]}>{label}</Text>
+        <Text
+          style={[
+            styles.styleLabel,
+            settings.motivationalStyle === style && styles.styleLabelActive,
+          ]}
+        >
+          {label}
+        </Text>
         <Text style={styles.styleDescription}>{description}</Text>
       </View>
       {settings.motivationalStyle === style && (
         <Ionicons name="checkmark-circle" size={20} color="#FF1493" />
       )}
     </TouchableOpacity>
-  );
+  )
 
   return (
-    <LinearGradient
-      colors={['#1A0033', '#2D1B69', '#0A0033']}
-      style={styles.container}
-    >
+    <LinearGradient colors={['#1A0033', '#2D1B69', '#0A0033']} style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         {renderHeader()}
-        
+
         <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
           {/* Main Toggle */}
           <BlurView intensity={20} tint="dark" style={styles.section}>
@@ -151,7 +155,7 @@ export const NotificationSettingsScreen: React.FC = () => {
               </View>
               <Switch
                 value={settings.enabled}
-                onValueChange={(value) => updateSetting('enabled', value)}
+                onValueChange={value => updateSetting('enabled', value)}
                 trackColor={{ false: 'rgba(255,255,255,0.1)', true: '#FF1493' }}
                 thumbColor={settings.enabled ? '#B967FF' : '#f4f3f4'}
               />
@@ -163,13 +167,11 @@ export const NotificationSettingsScreen: React.FC = () => {
             <View style={styles.settingRow}>
               <View style={styles.settingInfo}>
                 <Text style={styles.settingTitle}>Daily Reminders</Text>
-                <Text style={styles.settingDescription}>
-                  Regular nudges to keep you moving
-                </Text>
+                <Text style={styles.settingDescription}>Regular nudges to keep you moving</Text>
               </View>
               <Switch
                 value={settings.dailyReminders}
-                onValueChange={(value) => updateSetting('dailyReminders', value)}
+                onValueChange={value => updateSetting('dailyReminders', value)}
                 trackColor={{ false: 'rgba(255,255,255,0.1)', true: '#FF1493' }}
                 thumbColor={settings.dailyReminders ? '#B967FF' : '#f4f3f4'}
                 disabled={!settings.enabled}
@@ -181,7 +183,7 @@ export const NotificationSettingsScreen: React.FC = () => {
                 <Text style={styles.timesTitle}>Reminder Times</Text>
                 {settings.reminderTimes.map((time, index) => (
                   <View key={index} style={styles.timeRow}>
-                    <TouchableOpacity 
+                    <TouchableOpacity
                       style={styles.timeButton}
                       onPress={() => editReminderTime(index)}
                     >
@@ -209,10 +211,25 @@ export const NotificationSettingsScreen: React.FC = () => {
             <Text style={styles.sectionDescription}>
               Choose your vibe for notification messages
             </Text>
-            
-            {renderStyleOption('gentle', 'flower', 'Gentle', 'Soft encouragement and positive vibes')}
-            {renderStyleOption('spicy', 'fire', 'Spicy 🔥', 'Fun, energetic, world-saving urgency!')}
-            {renderStyleOption('hardcore', 'lightning-bolt', 'HARDCORE', 'MAXIMUM INTENSITY! NO EXCUSES!')}
+
+            {renderStyleOption(
+              'gentle',
+              'flower',
+              'Gentle',
+              'Soft encouragement and positive vibes',
+            )}
+            {renderStyleOption(
+              'spicy',
+              'fire',
+              'Spicy 🔥',
+              'Fun, energetic, world-saving urgency!',
+            )}
+            {renderStyleOption(
+              'hardcore',
+              'lightning-bolt',
+              'HARDCORE',
+              'MAXIMUM INTENSITY! NO EXCUSES!',
+            )}
           </BlurView>
 
           {/* Test Notification */}
@@ -231,7 +248,8 @@ export const NotificationSettingsScreen: React.FC = () => {
           <View style={styles.infoBox}>
             <Ionicons name="information-circle" size={20} color="rgba(255,255,255,0.4)" />
             <Text style={styles.infoText}>
-              Notifications work in Expo Go for testing. Push notifications will be fully enabled in the production app.
+              Notifications work in Expo Go for testing. Push notifications will be fully enabled in
+              the production app.
             </Text>
           </View>
         </ScrollView>
@@ -247,8 +265,8 @@ export const NotificationSettingsScreen: React.FC = () => {
         )}
       </SafeAreaView>
     </LinearGradient>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -430,4 +448,4 @@ const styles = StyleSheet.create({
     marginLeft: hs(8),
     lineHeight: fs(18),
   },
-});
+})

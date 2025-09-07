@@ -1,6 +1,6 @@
-import React from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, Alert } from 'react-native'
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import type React from 'react'
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useTheme } from '../../contexts/ThemeContext'
 
 interface ProfileActionsProps {
@@ -35,7 +35,7 @@ export const ProfileActions: React.FC<ProfileActionsProps> = ({
           onPress: onSignOut,
         },
       ],
-      { cancelable: true }
+      { cancelable: true },
     )
   }
 
@@ -82,19 +82,12 @@ export const ProfileActions: React.FC<ProfileActionsProps> = ({
         {actions.map((action, index) => (
           <TouchableOpacity
             key={index}
-            style={[
-              styles.actionItem,
-              index === actions.length - 1 && styles.lastActionItem,
-            ]}
+            style={[styles.actionItem, index === actions.length - 1 && styles.lastActionItem]}
             onPress={action.onPress}
           >
             <View style={[styles.iconContainer, { backgroundColor: `${action.color}20` }]}>
               {action.iconType === 'material' ? (
-                <MaterialCommunityIcons
-                  name={action.icon as any}
-                  size={24}
-                  color={action.color}
-                />
+                <MaterialCommunityIcons name={action.icon as any} size={24} color={action.color} />
               ) : (
                 <Ionicons name={action.icon as any} size={24} color={action.color} />
               )}

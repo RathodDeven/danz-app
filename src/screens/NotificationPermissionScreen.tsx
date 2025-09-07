@@ -1,44 +1,33 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Alert,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { theme } from '../styles/theme';
-import { useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native'
+import { LinearGradient } from 'expo-linear-gradient'
+import { useState } from 'react'
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { theme } from '../styles/theme'
 
 export const NotificationPermissionScreen = () => {
-  const navigation = useNavigation();
-  const [isLoading, setIsLoading] = useState(false);
+  const navigation = useNavigation()
+  const [isLoading, setIsLoading] = useState(false)
 
   const requestPermissions = async () => {
-    setIsLoading(true);
+    setIsLoading(true)
 
     // Simulate permission request for now
     setTimeout(() => {
       Alert.alert(
         'Notifications Enabled!',
         'You will receive updates about rewards and challenges.',
-        [
-          { text: 'Continue', onPress: () => navigation.navigate('Subscription' as never) }
-        ]
-      );
-      setIsLoading(false);
-    }, 1000);
-  };
+        [{ text: 'Continue', onPress: () => navigation.navigate('Subscription' as never) }],
+      )
+      setIsLoading(false)
+    }, 1000)
+  }
 
   const skipNotifications = () => {
-    navigation.navigate('Subscription' as never);
-  };
+    navigation.navigate('Subscription' as never)
+  }
 
   return (
-    <LinearGradient
-      colors={[theme.colors.background, '#0f0f1e']}
-      style={styles.container}
-    >
+    <LinearGradient colors={[theme.colors.background, '#0f0f1e']} style={styles.container}>
       <View style={styles.content}>
         {/* Icon */}
         <View style={styles.iconContainer}>
@@ -54,9 +43,7 @@ export const NotificationPermissionScreen = () => {
 
         {/* Title */}
         <Text style={styles.title}>Stay in the Loop</Text>
-        <Text style={styles.subtitle}>
-          Get notified about rewards, challenges, and events
-        </Text>
+        <Text style={styles.subtitle}>Get notified about rewards, challenges, and events</Text>
 
         {/* Features */}
         <View style={styles.features}>
@@ -75,11 +62,7 @@ export const NotificationPermissionScreen = () => {
 
         {/* Buttons */}
         <View style={styles.buttons}>
-          <TouchableOpacity
-            onPress={requestPermissions}
-            disabled={isLoading}
-            activeOpacity={0.8}
-          >
+          <TouchableOpacity onPress={requestPermissions} disabled={isLoading} activeOpacity={0.8}>
             <LinearGradient
               colors={[theme.colors.primary, theme.colors.secondary]}
               start={{ x: 0, y: 0 }}
@@ -102,13 +85,11 @@ export const NotificationPermissionScreen = () => {
         </View>
 
         {/* Note */}
-        <Text style={styles.note}>
-          You can change this anytime in settings
-        </Text>
+        <Text style={styles.note}>You can change this anytime in settings</Text>
       </View>
     </LinearGradient>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -195,4 +176,4 @@ const styles = StyleSheet.create({
     opacity: 0.7,
     textAlign: 'center',
   },
-});
+})

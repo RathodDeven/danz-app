@@ -1,42 +1,79 @@
-import React, { useEffect, useRef } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  ScrollView,
-  TouchableOpacity, 
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { useNavigation } from '@react-navigation/native'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useEffect, useRef } from 'react'
+import {
   Animated,
-  Dimensions,
-  Platform,
   Image,
+  Platform,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
   useWindowDimensions,
-  StatusBar
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useApp } from '../contexts/AppContext';
-import { useTheme } from '../contexts/ThemeContext';
-import { hs, vs, fs, rd, ms } from '../utils/responsive';
+  View,
+} from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useApp } from '../contexts/AppContext'
+import { fs, hs, ms, vs } from '../utils/responsive'
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+// Move AnimatedCard component outside to avoid recreation on every render
+const AnimatedCard = ({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) => {
+  const cardAnim = useRef(new Animated.Value(0)).current
+  const cardSlide = useRef(new Animated.Value(30)).current
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      Animated.parallel([
+        Animated.timing(cardAnim, {
+          toValue: 1,
+          duration: 600,
+          useNativeDriver: true,
+        }),
+        Animated.spring(cardSlide, {
+          toValue: 0,
+          tension: 50,
+          friction: 8,
+          useNativeDriver: true,
+        }),
+      ]).start()
+    }, delay)
+    
+    return () => clearTimeout(timer)
+  }, [cardAnim, cardSlide, delay])
+
+  return (
+    <Animated.View
+      style={{
+        opacity: cardAnim,
+        transform: [{ translateY: cardSlide }],
+      }}
+    >
+      {children}
+    </Animated.View>
+  )
+}
 
 export const DashboardScreen = () => {
-  const navigation = useNavigation<any>();
-  const { state } = useApp();
-  const { theme } = useTheme();
-  const { width } = useWindowDimensions();
-  const insets = useSafeAreaInsets();
-  const isSmallScreen = width < 350;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(50)).current;
-  
+  const navigation = useNavigation<any>()
+  const { state } = useApp()
+  const { width } = useWindowDimensions()
+  const insets = useSafeAreaInsets()
+  const isSmallScreen = width < 350
+  const fadeAnim = useRef(new Animated.Value(0)).current
+  const slideAnim = useRef(new Animated.Value(50)).current
+
   // Calculate actual stats from dance sessions
-  const todayMinutes = state.currentSession?.duration ? Math.floor(state.currentSession.duration / 60) : 0;
-  const todayCalories = state.currentSession?.caloriesBurned || 0;
-  const todaySongs = state.currentSession?.duration ? Math.floor(state.currentSession.duration / 30) : 0;
-  const streak = state.wallet?.streak || 0;
+  const todayMinutes = state.currentSession?.duration
+    ? Math.floor(state.currentSession.duration / 60)
+    : 0
+  const todayCalories = state.currentSession?.caloriesBurned || 0
+  const todaySongs = state.currentSession?.duration
+    ? Math.floor(state.currentSession.duration / 30)
+    : 0
+  const streak = state.wallet?.streak || 0
 
   useEffect(() => {
     Animated.parallel([
@@ -51,50 +88,16 @@ export const DashboardScreen = () => {
         friction: 8,
         useNativeDriver: true,
       }),
-    ]).start();
-  }, []);
-
-  const AnimatedCard = ({ children, delay = 0 }: any) => {
-    const cardAnim = useRef(new Animated.Value(0)).current;
-    const cardSlide = useRef(new Animated.Value(30)).current;
-
-    useEffect(() => {
-      setTimeout(() => {
-        Animated.parallel([
-          Animated.timing(cardAnim, {
-            toValue: 1,
-            duration: 600,
-            useNativeDriver: true,
-          }),
-          Animated.spring(cardSlide, {
-            toValue: 0,
-            tension: 50,
-            friction: 8,
-            useNativeDriver: true,
-          }),
-        ]).start();
-      }, delay);
-    }, []);
-
-    return (
-      <Animated.View
-        style={{
-          opacity: cardAnim,
-          transform: [{ translateY: cardSlide }],
-        }}
-      >
-        {children}
-      </Animated.View>
-    );
-  };
+    ]).start()
+  }, [fadeAnim, slideAnim])
 
   const handleDanceNow = () => {
-    navigation.navigate('DanceScreen');
-  };
-  
+    navigation.navigate('DanceScreen')
+  }
+
   const handleChallenge = (challengeName: string) => {
-    console.log(`Challenge "${challengeName}" started!`);
-  };
+    console.log(`Challenge "${challengeName}" started!`)
+  }
 
   return (
     <>
@@ -103,225 +106,231 @@ export const DashboardScreen = () => {
         colors={['#0A0A0F', '#1a0033', '#0A0A0F']}
         style={[styles.container, { paddingTop: insets.top }]}
       >
-        <ScrollView 
+        <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           showsVerticalScrollIndicator={false}
         >
-        {/* Header Section */}
-        <Animated.View 
-          style={[
-            styles.header,
-            {
-              opacity: fadeAnim,
-              transform: [{ translateY: slideAnim }],
-            }
-          ]}
-        >
-          <View style={styles.headerTop}>
-            <Image 
-              source={require('../../assets/DANZ LOGO.png')}
-              style={styles.logoImage}
-              resizeMode="contain"
-            />
-            <View style={styles.headerRight}>
-              <TouchableOpacity 
-                style={styles.notificationButton}
-                onPress={() => navigation.navigate('Notifications' as never)}
-              >
-                <Ionicons name="notifications-outline" size={ms(24)} color="white" />
-              </TouchableOpacity>
-            </View>
-          </View>
-          
-          <Text style={styles.greeting}>Welcome back, {state.user?.name || 'Dancer'}!</Text>
-          <Text style={styles.subGreeting}>Ready to move today?</Text>
-        </Animated.View>
-
-        {/* Progress Card */}
-        <AnimatedCard delay={200}>
-          <LinearGradient
-            colors={['rgba(255, 20, 147, 0.1)', 'rgba(185, 103, 255, 0.1)']}
-            style={styles.progressCard}
+          {/* Header Section */}
+          <Animated.View
+            style={[
+              styles.header,
+              {
+                opacity: fadeAnim,
+                transform: [{ translateY: slideAnim }],
+              },
+            ]}
           >
-            <View style={styles.progressHeader}>
-              <Text style={styles.progressTitle}>Your Journey</Text>
-              <TouchableOpacity onPress={() => navigation.navigate('Profile')}>
-                <MaterialCommunityIcons name="trophy-outline" size={ms(20)} color="#B967FF" />
-              </TouchableOpacity>
-            </View>
-            
-            <View style={styles.mainStreak}>
-              <MaterialCommunityIcons name="fire" size={ms(40)} color="#FF6B6B" />
-              <Text style={styles.streakAmount}>{streak}</Text>
-              <Text style={styles.streakText}>Day Streak</Text>
-            </View>
-            
-            <View style={styles.progressStats}>
-              <View style={styles.progressStat}>
-                <Text 
-                  style={styles.progressStatLabel}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.8}
+            <View style={styles.headerTop}>
+              <Image
+                source={require('../../assets/DANZ LOGO.png')}
+                style={styles.logoImage}
+                resizeMode="contain"
+              />
+              <View style={styles.headerRight}>
+                <TouchableOpacity
+                  style={styles.notificationButton}
+                  onPress={() => navigation.navigate('Notifications' as never)}
                 >
-                  {isSmallScreen ? 'Lvl' : 'Level'}
-                </Text>
-                <Text 
-                  style={styles.progressStatValue}
-                  numberOfLines={1}
-                  ellipsizeMode="tail"
-                >
-                  {state.user?.level || 'Beginner'}
-                </Text>
-              </View>
-              <View style={styles.progressStatDivider} />
-              <View style={styles.progressStat}>
-                <Text 
-                  style={styles.progressStatLabel}
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.8}
-                >
-                  {isSmallScreen ? 'XP' : 'Total XP'}
-                </Text>
-                <Text 
-                  style={[styles.progressStatValue, { color: '#B967FF' }]}
-                  numberOfLines={1}
-                >
-                  {state.user?.xp || 0}
-                </Text>
+                  <Ionicons name="notifications-outline" size={ms(24)} color="white" />
+                </TouchableOpacity>
               </View>
             </View>
-          </LinearGradient>
-        </AnimatedCard>
+          </Animated.View>
 
-        {/* Quick Actions */}
-        <AnimatedCard delay={300}>
-          <View style={styles.quickActions}>
-            <TouchableOpacity 
-              style={styles.actionButton}
-              onPress={handleDanceNow}
+          {/* Progress Card */}
+          <AnimatedCard delay={200}>
+            <LinearGradient
+              colors={['rgba(255, 20, 147, 0.1)', 'rgba(185, 103, 255, 0.1)']}
+              style={styles.progressCard}
             >
-              <LinearGradient
-                colors={['#FF6B6B', '#FF1493']}
-                style={styles.actionGradient}
-              >
-                <MaterialCommunityIcons name="music-note" size={ms(28)} color="white" />
-                <Text style={styles.actionText}>Solo Dance</Text>
-              </LinearGradient>
-            </TouchableOpacity>
+              <View style={styles.progressHeader}>
+                <Text style={styles.progressTitle}>Your Journey</Text>
+                <TouchableOpacity onPress={() => navigation.navigate('Profile')}>
+                  <MaterialCommunityIcons name="trophy-outline" size={ms(20)} color="#B967FF" />
+                </TouchableOpacity>
+              </View>
 
-            <TouchableOpacity 
-              style={styles.actionButton}
-              onPress={() => navigation.navigate('Discover')}
-            >
-              <LinearGradient
-                colors={['#B967FF', '#FF1493']}
-                style={styles.actionGradient}
-              >
-                <MaterialCommunityIcons name="map-marker" size={ms(28)} color="white" />
-                <Text style={styles.actionText}>Find Events</Text>
-              </LinearGradient>
-            </TouchableOpacity>
-          </View>
-        </AnimatedCard>
+              <View style={styles.mainStreak}>
+                <MaterialCommunityIcons name="fire" size={ms(40)} color="#FF6B6B" />
+                <Text style={styles.streakAmount}>{streak}</Text>
+                <Text style={styles.streakText}>Day Streak</Text>
+              </View>
 
-        {/* Today's Activity */}
-        <AnimatedCard delay={400}>
-          <View style={styles.section}>
-            <Text style={styles.sectionTitle}>Today's Activity</Text>
-            
-            <View style={styles.activityCard}>
-              <View style={styles.activityRow}>
-                <View style={styles.activityItem}>
-                  <MaterialCommunityIcons name="fire" size={ms(24)} color="#FF6B6B" />
-                  <View style={styles.activityInfo}>
-                    <Text style={styles.activityValue} numberOfLines={1}>{todayMinutes}</Text>
-                    <Text style={styles.activityLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                      {isSmallScreen ? 'Min' : 'Minutes'}
-                    </Text>
-                  </View>
+              <View style={styles.progressStats}>
+                <View style={styles.progressStat}>
+                  <Text
+                    style={styles.progressStatLabel}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                  >
+                    {isSmallScreen ? 'Lvl' : 'Level'}
+                  </Text>
+                  <Text style={styles.progressStatValue} numberOfLines={1} ellipsizeMode="tail">
+                    {state.user?.level || 'Beginner'}
+                  </Text>
                 </View>
-                
-                <View style={styles.activityItem}>
-                  <MaterialCommunityIcons name="lightning-bolt" size={ms(24)} color="#FFD700" />
-                  <View style={styles.activityInfo}>
-                    <Text style={styles.activityValue} numberOfLines={1}>{todayCalories}</Text>
-                    <Text style={styles.activityLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                      {isSmallScreen ? 'Cal' : 'Calories'}
-                    </Text>
-                  </View>
-                </View>
-                
-                <View style={styles.activityItem}>
-                  <MaterialCommunityIcons name="music" size={ms(24)} color="#B967FF" />
-                  <View style={styles.activityInfo}>
-                    <Text style={styles.activityValue} numberOfLines={1}>{todaySongs}</Text>
-                    <Text style={styles.activityLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}>
-                      Songs
-                    </Text>
-                  </View>
+                <View style={styles.progressStatDivider} />
+                <View style={styles.progressStat}>
+                  <Text
+                    style={styles.progressStatLabel}
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.8}
+                  >
+                    {isSmallScreen ? 'XP' : 'Total XP'}
+                  </Text>
+                  <Text style={[styles.progressStatValue, { color: '#B967FF' }]} numberOfLines={1}>
+                    {state.user?.xp || 0}
+                  </Text>
                 </View>
               </View>
-            </View>
-          </View>
-        </AnimatedCard>
+            </LinearGradient>
+          </AnimatedCard>
 
-        {/* Challenges Section */}
-        <AnimatedCard delay={500}>
-          <View style={styles.section}>
-            <View style={styles.sectionHeader}>
-              <Text style={styles.sectionTitle}>Daily Challenges</Text>
-              <TouchableOpacity>
-                <Text style={styles.seeAll}>See All</Text>
-              </TouchableOpacity>
-            </View>
-
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.challengesScroll}>
-              <TouchableOpacity 
-                style={styles.challengeCard}
-                onPress={() => handleChallenge('Morning Mover')}
-                activeOpacity={0.8}
-              >
-                <LinearGradient
-                  colors={['rgba(5, 255, 161, 0.1)', 'rgba(1, 255, 247, 0.1)']}
-                  style={styles.challengeGradient}
-                >
-                  <Text style={styles.challengeTitle}>Morning Mover</Text>
-                  <Text style={styles.challengeDesc}>Dance for 10 minutes before noon</Text>
-                  <View style={styles.challengeReward}>
-                    <MaterialCommunityIcons name="star" size={ms(16)} color="#05FFA1" />
-                    <Text style={styles.challengeRewardText}>+50 XP</Text>
-                  </View>
+          {/* Quick Actions */}
+          <AnimatedCard delay={300}>
+            <View style={styles.quickActions}>
+              <TouchableOpacity style={styles.actionButton} onPress={handleDanceNow}>
+                <LinearGradient colors={['#FF6B6B', '#FF1493']} style={styles.actionGradient}>
+                  <MaterialCommunityIcons name="music-note" size={ms(28)} color="white" />
+                  <Text style={styles.actionText}>Solo Dance</Text>
                 </LinearGradient>
               </TouchableOpacity>
 
-              <TouchableOpacity 
-                style={styles.challengeCard}
-                onPress={() => handleChallenge('Beat Master')}
-                activeOpacity={0.8}
+              <TouchableOpacity
+                style={styles.actionButton}
+                onPress={() => navigation.navigate('Discover')}
               >
-                <LinearGradient
-                  colors={['rgba(255, 107, 107, 0.1)', 'rgba(255, 20, 147, 0.1)']}
-                  style={styles.challengeGradient}
-                >
-                  <Text style={styles.challengeTitle}>Beat Master</Text>
-                  <Text style={styles.challengeDesc}>Hit 150+ BPM for 30 seconds</Text>
-                  <View style={styles.challengeReward}>
-                    <MaterialCommunityIcons name="star" size={ms(16)} color="#FF6B6B" />
-                    <Text style={styles.challengeRewardText}>+100 XP</Text>
-                  </View>
+                <LinearGradient colors={['#B967FF', '#FF1493']} style={styles.actionGradient}>
+                  <MaterialCommunityIcons name="map-marker" size={ms(28)} color="white" />
+                  <Text style={styles.actionText}>Find Events</Text>
                 </LinearGradient>
               </TouchableOpacity>
-            </ScrollView>
-          </View>
-        </AnimatedCard>
+            </View>
+          </AnimatedCard>
+
+          {/* Today's Activity */}
+          <AnimatedCard delay={400}>
+            <View style={styles.section}>
+              <Text style={styles.sectionTitle}>Today's Activity</Text>
+
+              <View style={styles.activityCard}>
+                <View style={styles.activityRow}>
+                  <View style={styles.activityItem}>
+                    <MaterialCommunityIcons name="fire" size={ms(24)} color="#FF6B6B" />
+                    <View style={styles.activityInfo}>
+                      <Text style={styles.activityValue} numberOfLines={1}>
+                        {todayMinutes}
+                      </Text>
+                      <Text
+                        style={styles.activityLabel}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.7}
+                      >
+                        {isSmallScreen ? 'Min' : 'Minutes'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.activityItem}>
+                    <MaterialCommunityIcons name="lightning-bolt" size={ms(24)} color="#FFD700" />
+                    <View style={styles.activityInfo}>
+                      <Text style={styles.activityValue} numberOfLines={1}>
+                        {todayCalories}
+                      </Text>
+                      <Text
+                        style={styles.activityLabel}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.7}
+                      >
+                        {isSmallScreen ? 'Cal' : 'Calories'}
+                      </Text>
+                    </View>
+                  </View>
+
+                  <View style={styles.activityItem}>
+                    <MaterialCommunityIcons name="music" size={ms(24)} color="#B967FF" />
+                    <View style={styles.activityInfo}>
+                      <Text style={styles.activityValue} numberOfLines={1}>
+                        {todaySongs}
+                      </Text>
+                      <Text
+                        style={styles.activityLabel}
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.7}
+                      >
+                        Songs
+                      </Text>
+                    </View>
+                  </View>
+                </View>
+              </View>
+            </View>
+          </AnimatedCard>
+
+          {/* Challenges Section */}
+          <AnimatedCard delay={500}>
+            <View style={styles.section}>
+              <View style={styles.sectionHeader}>
+                <Text style={styles.sectionTitle}>Daily Challenges</Text>
+                <TouchableOpacity>
+                  <Text style={styles.seeAll}>See All</Text>
+                </TouchableOpacity>
+              </View>
+
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={styles.challengesScroll}
+              >
+                <TouchableOpacity
+                  style={styles.challengeCard}
+                  onPress={() => handleChallenge('Morning Mover')}
+                  activeOpacity={0.8}
+                >
+                  <LinearGradient
+                    colors={['rgba(5, 255, 161, 0.1)', 'rgba(1, 255, 247, 0.1)']}
+                    style={styles.challengeGradient}
+                  >
+                    <Text style={styles.challengeTitle}>Morning Mover</Text>
+                    <Text style={styles.challengeDesc}>Dance for 10 minutes before noon</Text>
+                    <View style={styles.challengeReward}>
+                      <MaterialCommunityIcons name="star" size={ms(16)} color="#05FFA1" />
+                      <Text style={styles.challengeRewardText}>+50 XP</Text>
+                    </View>
+                  </LinearGradient>
+                </TouchableOpacity>
+
+                <TouchableOpacity
+                  style={styles.challengeCard}
+                  onPress={() => handleChallenge('Beat Master')}
+                  activeOpacity={0.8}
+                >
+                  <LinearGradient
+                    colors={['rgba(255, 107, 107, 0.1)', 'rgba(255, 20, 147, 0.1)']}
+                    style={styles.challengeGradient}
+                  >
+                    <Text style={styles.challengeTitle}>Beat Master</Text>
+                    <Text style={styles.challengeDesc}>Hit 150+ BPM for 30 seconds</Text>
+                    <View style={styles.challengeReward}>
+                      <MaterialCommunityIcons name="star" size={ms(16)} color="#FF6B6B" />
+                      <Text style={styles.challengeRewardText}>+100 XP</Text>
+                    </View>
+                  </LinearGradient>
+                </TouchableOpacity>
+              </ScrollView>
+            </View>
+          </AnimatedCard>
         </ScrollView>
       </LinearGradient>
     </>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -345,8 +354,8 @@ const styles = StyleSheet.create({
     marginBottom: vs(20),
   },
   logoImage: {
-    width: hs(100),
-    height: vs(40),
+    width: vs(45),
+    height: vs(40)
   },
   headerRight: {
     flexDirection: 'row',
@@ -556,4 +565,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: 'white',
   },
-});
+})

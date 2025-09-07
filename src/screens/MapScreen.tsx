@@ -1,109 +1,106 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { useNavigation } from '@react-navigation/native'
+import { BlurView } from 'expo-blur'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import * as Location from 'expo-location'
+import type React from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Dimensions,
-  ScrollView,
   Alert,
-  SafeAreaView,
-  StatusBar,
   Animated,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Location from 'expo-location';
-import * as Haptics from 'expo-haptics';
-import { useNavigation } from '@react-navigation/native';
-import { useApp } from '../contexts/AppContext';
-import { useTheme } from '../contexts/ThemeContext';
-import { designSystem } from '../styles/designSystem';
+  Dimensions,
+  SafeAreaView,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { useApp } from '../contexts/AppContext'
+import { useTheme } from '../contexts/ThemeContext'
+import { designSystem } from '../styles/designSystem'
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
 
 export const MapScreen: React.FC = () => {
-  const { state, setUserLocation, selectEvent } = useApp();
-  const { theme } = useTheme();
-  const navigation = useNavigation();
-  const [selectedFilter, setSelectedFilter] = useState<string>('now');
-  const [selectedEvent, setSelectedEvent] = useState<any>(null);
-  const [locationPermission, setLocationPermission] = useState<boolean>(false);
-  const [showFullList, setShowFullList] = useState<boolean>(false);
-  
+  const { state, setUserLocation, selectEvent } = useApp()
+  const { theme } = useTheme()
+  const navigation = useNavigation()
+  const [selectedFilter, setSelectedFilter] = useState<string>('now')
+  const [selectedEvent, setSelectedEvent] = useState<any>(null)
+  const [locationPermission, setLocationPermission] = useState<boolean>(false)
+  const [showFullList, setShowFullList] = useState<boolean>(false)
+
   // Animation values for map shrinking
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const mapHeight = useRef(new Animated.Value(250)).current;
+  const scrollY = useRef(new Animated.Value(0)).current
+  const mapHeight = useRef(new Animated.Value(250)).current
 
   const filters = [
     { id: 'now', label: 'Now' },
     { id: 'today', label: 'Today' },
     { id: 'week', label: 'This Week' },
-  ];
+  ]
 
   const distanceFilters = [
     { id: 'near', label: '< 1 mile' },
     { id: 'medium', label: '< 5 miles' },
     { id: 'far', label: 'Any distance' },
-  ];
+  ]
 
   const priceFilters = [
     { id: 'free', label: 'Free' },
     { id: 'cheap', label: '< $20' },
     { id: 'any', label: 'Any price' },
-  ];
+  ]
 
   useEffect(() => {
-    requestLocationPermission();
-    
+    requestLocationPermission()
+
     // Set up scroll listener for map height animation
     const listener = scrollY.addListener(({ value }) => {
       // Shrink map as user scrolls (from 250 to 150)
-      const newHeight = Math.max(150, 250 - value * 0.5);
-      mapHeight.setValue(newHeight);
-    });
-    
+      const newHeight = Math.max(150, 250 - value * 0.5)
+      mapHeight.setValue(newHeight)
+    })
+
     return () => {
-      scrollY.removeListener(listener);
-    };
-  }, []);
+      scrollY.removeListener(listener)
+    }
+  }, [mapHeight.setValue, requestLocationPermission, scrollY.addListener, scrollY.removeListener])
 
   const requestLocationPermission = async () => {
     try {
-      const { status } = await Location.requestForegroundPermissionsAsync();
+      const { status } = await Location.requestForegroundPermissionsAsync()
       if (status === 'granted') {
-        setLocationPermission(true);
-        getCurrentLocation();
+        setLocationPermission(true)
+        getCurrentLocation()
       } else {
-        Alert.alert(
-          'Location Access',
-          'Enable location access to find events near you!',
-          [
-            { text: 'Not now', style: 'cancel' },
-            { text: 'Enable', onPress: () => requestLocationPermission() },
-          ]
-        );
+        Alert.alert('Location Access', 'Enable location access to find events near you!', [
+          { text: 'Not now', style: 'cancel' },
+          { text: 'Enable', onPress: () => requestLocationPermission() },
+        ])
       }
     } catch (error) {
-      console.error('Error requesting location permission:', error);
+      console.error('Error requesting location permission:', error)
     }
-  };
+  }
 
   const getCurrentLocation = async () => {
     try {
-      const location = await Location.getCurrentPositionAsync({});
+      const location = await Location.getCurrentPositionAsync({})
       setUserLocation({
         latitude: location.coords.latitude,
         longitude: location.coords.longitude,
-      });
+      })
     } catch (error) {
-      console.error('Error getting current location:', error);
+      console.error('Error getting current location:', error)
     }
-  };
+  }
 
   // Mock map data - in production this would be a real map component
-  const mockMapEvents = state.events.map((event, index) => ({
+  const mockMapEvents = state.events.map((event, _index) => ({
     ...event,
     coordinates: {
       latitude: 37.7749 + (Math.random() - 0.5) * 0.1,
@@ -111,7 +108,7 @@ export const MapScreen: React.FC = () => {
     },
     distance: `${(Math.random() * 5 + 0.5).toFixed(1)} mi`,
     heatLevel: Math.floor(Math.random() * 3) + 1, // 1-3 heat level
-  }));
+  }))
 
   const renderLocationHeader = () => (
     <View style={styles.locationHeader}>
@@ -127,12 +124,16 @@ export const MapScreen: React.FC = () => {
             </Text>
           </View>
           <TouchableOpacity style={styles.refreshButton} onPress={getCurrentLocation}>
-            <MaterialCommunityIcons name="refresh" size={20} color={designSystem.colors.textSecondary} />
+            <MaterialCommunityIcons
+              name="refresh"
+              size={20}
+              color={designSystem.colors.textSecondary}
+            />
           </TouchableOpacity>
         </View>
       </LinearGradient>
     </View>
-  );
+  )
 
   const renderFilters = () => (
     <View style={styles.filtersContainer}>
@@ -140,22 +141,24 @@ export const MapScreen: React.FC = () => {
         <View style={styles.filterGroup}>
           <Text style={styles.filterGroupTitle}>Time</Text>
           <View style={styles.filterChips}>
-            {filters.map((filter) => (
+            {filters.map(filter => (
               <TouchableOpacity
                 key={filter.id}
                 style={[
                   styles.filterChip,
-                  selectedFilter === filter.id && styles.filterChipSelected
+                  selectedFilter === filter.id && styles.filterChipSelected,
                 ]}
                 onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                  setSelectedFilter(filter.id);
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+                  setSelectedFilter(filter.id)
                 }}
               >
-                <Text style={[
-                  styles.filterText,
-                  selectedFilter === filter.id && styles.filterTextSelected
-                ]}>
+                <Text
+                  style={[
+                    styles.filterText,
+                    selectedFilter === filter.id && styles.filterTextSelected,
+                  ]}
+                >
                   {filter.label}
                 </Text>
               </TouchableOpacity>
@@ -166,7 +169,7 @@ export const MapScreen: React.FC = () => {
         <View style={styles.filterGroup}>
           <Text style={styles.filterGroupTitle}>Distance</Text>
           <View style={styles.filterChips}>
-            {distanceFilters.map((filter) => (
+            {distanceFilters.map(filter => (
               <TouchableOpacity key={filter.id} style={styles.filterChip}>
                 <Text style={styles.filterText}>{filter.label}</Text>
               </TouchableOpacity>
@@ -177,7 +180,7 @@ export const MapScreen: React.FC = () => {
         <View style={styles.filterGroup}>
           <Text style={styles.filterGroupTitle}>Price</Text>
           <View style={styles.filterChips}>
-            {priceFilters.map((filter) => (
+            {priceFilters.map(filter => (
               <TouchableOpacity key={filter.id} style={styles.filterChip}>
                 <Text style={styles.filterText}>{filter.label}</Text>
               </TouchableOpacity>
@@ -186,7 +189,7 @@ export const MapScreen: React.FC = () => {
         </View>
       </ScrollView>
     </View>
-  );
+  )
 
   const renderMapView = () => (
     <Animated.View style={[styles.mapContainer, { height: showFullList ? 0 : mapHeight }]}>
@@ -198,7 +201,7 @@ export const MapScreen: React.FC = () => {
         <View style={styles.mapOverlay}>
           <Text style={styles.mapTitle}>Dance Events Near You</Text>
           <Text style={styles.mapSubtitle}>Tap on pins to see details</Text>
-          
+
           {/* Mock Event Pins */}
           {mockMapEvents.slice(0, 6).map((event, index) => (
             <TouchableOpacity
@@ -206,29 +209,22 @@ export const MapScreen: React.FC = () => {
               style={[
                 styles.eventPin,
                 {
-                  top: `${20 + (index * 12)}%`,
-                  left: `${15 + (index * 15)}%`,
-                }
+                  top: `${20 + index * 12}%`,
+                  left: `${15 + index * 15}%`,
+                },
               ]}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                setSelectedEvent(event);
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+                setSelectedEvent(event)
               }}
             >
-              <View style={[
-                styles.pin,
-                { opacity: event.heatLevel * 0.3 + 0.4 }
-              ]}>
-                <MaterialCommunityIcons 
-                  name="music-note" 
-                  size={16} 
-                  color="white" 
-                />
+              <View style={[styles.pin, { opacity: event.heatLevel * 0.3 + 0.4 }]}>
+                <MaterialCommunityIcons name="music-note" size={16} color="white" />
               </View>
               {event.heatLevel >= 2 && <View style={styles.heatRing} />}
             </TouchableOpacity>
           ))}
-          
+
           {/* User Location Pin */}
           {locationPermission && (
             <View style={styles.userPin}>
@@ -239,7 +235,7 @@ export const MapScreen: React.FC = () => {
           )}
         </View>
       </LinearGradient>
-      
+
       {/* Map Legend */}
       <View style={styles.mapLegend}>
         <BlurView intensity={20} style={styles.legendContent}>
@@ -258,7 +254,7 @@ export const MapScreen: React.FC = () => {
         </BlurView>
       </View>
     </Animated.View>
-  );
+  )
 
   const renderEventsList = () => (
     <View style={styles.eventsListContainer}>
@@ -268,25 +264,25 @@ export const MapScreen: React.FC = () => {
           <Text style={styles.listViewToggle}>{showFullList ? 'Show Map' : 'Full List'}</Text>
         </TouchableOpacity>
       </View>
-      
-      <Animated.ScrollView 
-        style={styles.eventsList} 
+
+      <Animated.ScrollView
+        style={styles.eventsList}
         showsVerticalScrollIndicator={false}
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: false }
-        )}
-        scrollEventThrottle={16}>
-        {mockMapEvents.map((event) => (
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+          useNativeDriver: false,
+        })}
+        scrollEventThrottle={16}
+      >
+        {mockMapEvents.map(event => (
           <TouchableOpacity
             key={event.id}
             style={[
               styles.eventListItem,
-              selectedEvent?.id === event.id && styles.eventListItemSelected
+              selectedEvent?.id === event.id && styles.eventListItemSelected,
             ]}
             onPress={() => {
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              selectEvent(event);
+              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+              selectEvent(event)
             }}
           >
             <View style={styles.eventListImage}>
@@ -297,7 +293,7 @@ export const MapScreen: React.FC = () => {
                 <MaterialCommunityIcons name="music-note" size={20} color="white" />
               </LinearGradient>
             </View>
-            
+
             <View style={styles.eventListContent}>
               <Text style={styles.eventListTitle}>{event.title}</Text>
               <Text style={styles.eventListDetails}>
@@ -306,9 +302,9 @@ export const MapScreen: React.FC = () => {
               <Text style={styles.eventListLocation}>
                 📍 {event.distance} away • {event.location.split(',')[0]}
               </Text>
-              
+
               <View style={styles.eventListFooter}>
-                <Text style={styles.eventListReward}>🪙 +{event.reward} $DANZ</Text>
+                <Text style={styles.eventListReward}>🪙 +{event.danzReward || 50} $DANZ</Text>
                 <Text style={styles.eventListParticipants}>👥 {event.participants}</Text>
                 {event.heatLevel >= 2 && (
                   <View style={styles.hotBadge}>
@@ -317,44 +313,41 @@ export const MapScreen: React.FC = () => {
                 )}
               </View>
             </View>
-            
+
             <Ionicons name="chevron-forward" size={16} color={designSystem.colors.textSecondary} />
           </TouchableOpacity>
         ))}
       </Animated.ScrollView>
     </View>
-  );
+  )
 
   const renderSelectedEventPreview = () => {
-    if (!selectedEvent) return null;
-    
+    if (!selectedEvent) return null
+
     return (
       <View style={styles.selectedEventContainer}>
         <BlurView intensity={40} style={styles.selectedEventContent}>
           <View style={styles.selectedEventHeader}>
             <Text style={styles.selectedEventTitle}>{selectedEvent.title}</Text>
-            <TouchableOpacity 
-              style={styles.closeButton}
-              onPress={() => setSelectedEvent(null)}
-            >
+            <TouchableOpacity style={styles.closeButton} onPress={() => setSelectedEvent(null)}>
               <Ionicons name="close" size={20} color={designSystem.colors.textSecondary} />
             </TouchableOpacity>
           </View>
-          
+
           <Text style={styles.selectedEventDetails}>
             📅 {selectedEvent.date} • ⏰ {selectedEvent.time}
           </Text>
           <Text style={styles.selectedEventLocation}>
             📍 {selectedEvent.distance} away • {selectedEvent.location}
           </Text>
-          
+
           <View style={styles.selectedEventActions}>
             <TouchableOpacity
               style={styles.previewButton}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                selectEvent(selectedEvent);
-                navigation.navigate('EventDetails' as never, { event: selectedEvent });
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+                selectEvent(selectedEvent)
+                navigation.navigate('EventDetails' as never, { event: selectedEvent } as never)
               }}
             >
               <LinearGradient
@@ -364,7 +357,7 @@ export const MapScreen: React.FC = () => {
                 <Text style={styles.previewButtonText}>View Details</Text>
               </LinearGradient>
             </TouchableOpacity>
-            
+
             <TouchableOpacity style={styles.directionsButton}>
               <Ionicons name="navigate" size={16} color={designSystem.colors.accent} />
               <Text style={styles.directionsText}>Directions</Text>
@@ -372,8 +365,8 @@ export const MapScreen: React.FC = () => {
           </View>
         </BlurView>
       </View>
-    );
-  };
+    )
+  }
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
@@ -382,15 +375,15 @@ export const MapScreen: React.FC = () => {
         <Text style={styles.headerTitle}>Map</Text>
         <Text style={styles.headerSubtitle}>Find events happening around you</Text>
       </View>
-      
+
       {renderLocationHeader()}
       {renderFilters()}
       {renderMapView()}
       {renderEventsList()}
       {renderSelectedEventPreview()}
     </SafeAreaView>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -740,4 +733,4 @@ const styles = StyleSheet.create({
     color: designSystem.colors.accent,
     fontWeight: '500',
   },
-});
+})

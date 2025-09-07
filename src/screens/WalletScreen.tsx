@@ -1,53 +1,53 @@
-import React, { useState, useEffect, useRef } from 'react';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { useNavigation } from '@react-navigation/native'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  SafeAreaView,
-  StatusBar,
-  RefreshControl,
+  Alert,
   Animated,
   Dimensions,
-  Alert,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useNavigation } from '@react-navigation/native';
-import { useApp } from '../contexts/AppContext';
-import { designSystem } from '../styles/designSystem';
-import { vs, hs, ms, fs } from '../utils/responsive';
+  RefreshControl,
+  SafeAreaView,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useApp } from '../contexts/AppContext'
+import { designSystem } from '../styles/designSystem'
+import { fs, hs, ms, vs } from '../utils/responsive'
 
-const { width: screenWidth } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window')
 
 interface Transaction {
-  id: string;
-  type: 'earned' | 'spent' | 'received' | 'sent' | 'reward' | 'bonus';
-  amount: number;
-  description: string;
-  timestamp: Date;
-  status: 'completed' | 'pending' | 'failed';
-  icon?: string;
-  color?: string;
+  id: string
+  type: 'earned' | 'spent' | 'received' | 'sent' | 'reward' | 'bonus'
+  amount: number
+  description: string
+  timestamp: Date
+  status: 'completed' | 'pending' | 'failed'
+  icon?: string
+  color?: string
 }
 
 export const WalletScreen: React.FC = () => {
-  const navigation = useNavigation<any>();
-  const { state, dispatch } = useApp();
-  const { wallet } = state;
-  const insets = useSafeAreaInsets();
-  
-  const [selectedPeriod, setSelectedPeriod] = useState<'today' | 'week' | 'month' | 'all'>('week');
-  const [refreshing, setRefreshing] = useState(false);
-  const [showActions, setShowActions] = useState(false);
-  
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(50)).current;
-  const scaleAnim = useRef(new Animated.Value(0.9)).current;
+  const navigation = useNavigation<any>()
+  const { state, dispatch } = useApp()
+  const { wallet } = state
+  const insets = useSafeAreaInsets()
+
+  const [selectedPeriod, setSelectedPeriod] = useState<'today' | 'week' | 'month' | 'all'>('week')
+  const [refreshing, setRefreshing] = useState(false)
+  const [_showActions, _setShowActions] = useState(false)
+
+  const fadeAnim = useRef(new Animated.Value(0)).current
+  const slideAnim = useRef(new Animated.Value(50)).current
+  const scaleAnim = useRef(new Animated.Value(0.9)).current
 
   // Mock transaction history
   const [transactions] = useState<Transaction[]>([
@@ -101,7 +101,7 @@ export const WalletScreen: React.FC = () => {
       icon: 'trophy',
       color: '#05FFA1',
     },
-  ]);
+  ])
 
   useEffect(() => {
     Animated.parallel([
@@ -122,107 +122,102 @@ export const WalletScreen: React.FC = () => {
         friction: 8,
         useNativeDriver: true,
       }),
-    ]).start();
-  }, []);
+    ]).start()
+  }, [fadeAnim, scaleAnim, slideAnim])
 
   const handleRefresh = () => {
-    setRefreshing(true);
+    setRefreshing(true)
     setTimeout(() => {
-      setRefreshing(false);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    }, 1500);
-  };
+      setRefreshing(false)
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    }, 1500)
+  }
 
   const handleSend = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert('Send $DANZ', 'Send feature coming soon! You\'ll be able to send $DANZ to other dancers.');
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    Alert.alert(
+      'Send $DANZ',
+      "Send feature coming soon! You'll be able to send $DANZ to other dancers.",
+    )
+  }
 
   const handleReceive = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert('Receive $DANZ', 'Your wallet address:\n\n0xDANZ...1234\n\n(Feature coming soon)');
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    Alert.alert('Receive $DANZ', 'Your wallet address:\n\n0xDANZ...1234\n\n(Feature coming soon)')
+  }
 
   const handleWithdraw = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    navigation.navigate('CryptoPayment');
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    navigation.navigate('CryptoPayment')
+  }
 
   const handleDeposit = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    Alert.alert('Deposit', 'Deposit feature coming soon! You\'ll be able to buy $DANZ with crypto or fiat.');
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    Alert.alert(
+      'Deposit',
+      "Deposit feature coming soon! You'll be able to buy $DANZ with crypto or fiat.",
+    )
+  }
 
   const getFilteredTransactions = () => {
-    const now = new Date();
-    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-    const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const now = new Date()
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+    const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
 
     switch (selectedPeriod) {
       case 'today':
-        return transactions.filter(t => t.timestamp >= today);
+        return transactions.filter(t => t.timestamp >= today)
       case 'week':
-        return transactions.filter(t => t.timestamp >= weekAgo);
+        return transactions.filter(t => t.timestamp >= weekAgo)
       case 'month':
-        return transactions.filter(t => t.timestamp >= monthAgo);
+        return transactions.filter(t => t.timestamp >= monthAgo)
       default:
-        return transactions;
+        return transactions
     }
-  };
+  }
 
   const calculatePeriodEarnings = () => {
-    const filtered = getFilteredTransactions();
-    return filtered
-      .filter(t => t.amount > 0)
-      .reduce((sum, t) => sum + t.amount, 0);
-  };
+    const filtered = getFilteredTransactions()
+    return filtered.filter(t => t.amount > 0).reduce((sum, t) => sum + t.amount, 0)
+  }
 
   const calculatePeriodSpending = () => {
-    const filtered = getFilteredTransactions();
-    return Math.abs(filtered
-      .filter(t => t.amount < 0)
-      .reduce((sum, t) => sum + t.amount, 0));
-  };
+    const filtered = getFilteredTransactions()
+    return Math.abs(filtered.filter(t => t.amount < 0).reduce((sum, t) => sum + t.amount, 0))
+  }
 
   const renderTransaction = (transaction: Transaction) => {
-    const isPositive = transaction.amount > 0;
-    
+    const isPositive = transaction.amount > 0
+
     return (
-      <TouchableOpacity 
-        key={transaction.id}
-        style={styles.transactionItem}
-        activeOpacity={0.7}
-      >
+      <TouchableOpacity key={transaction.id} style={styles.transactionItem} activeOpacity={0.7}>
         <View style={[styles.transactionIcon, { backgroundColor: `${transaction.color}20` }]}>
-          <MaterialCommunityIcons 
-            name={transaction.icon as any} 
-            size={ms(20)} 
-            color={transaction.color} 
+          <MaterialCommunityIcons
+            name={transaction.icon as any}
+            size={ms(20)}
+            color={transaction.color}
           />
         </View>
-        
+
         <View style={styles.transactionDetails}>
           <Text style={styles.transactionDescription}>{transaction.description}</Text>
           <Text style={styles.transactionTime}>
-            {transaction.timestamp.toLocaleDateString()} • {transaction.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+            {transaction.timestamp.toLocaleDateString()} •{' '}
+            {transaction.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </Text>
         </View>
-        
+
         <View style={styles.transactionAmountContainer}>
-          <Text style={[
-            styles.transactionAmount,
-            { color: isPositive ? '#05FFA1' : '#FF6B6B' }
-          ]}>
-            {isPositive ? '+' : ''}{transaction.amount} $DANZ
+          <Text style={[styles.transactionAmount, { color: isPositive ? '#05FFA1' : '#FF6B6B' }]}>
+            {isPositive ? '+' : ''}
+            {transaction.amount} $DANZ
           </Text>
-          {transaction.status === 'pending' && (
-            <Text style={styles.pendingLabel}>Pending</Text>
-          )}
+          {transaction.status === 'pending' && <Text style={styles.pendingLabel}>Pending</Text>}
         </View>
       </TouchableOpacity>
-    );
-  };
+    )
+  }
 
   return (
     <SafeAreaView style={[styles.container, { paddingTop: insets.top }]}>
@@ -231,7 +226,7 @@ export const WalletScreen: React.FC = () => {
         colors={[designSystem.colors.background, '#1a0033', designSystem.colors.background]}
         style={StyleSheet.absoluteFill}
       />
-      
+
       {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
@@ -259,10 +254,7 @@ export const WalletScreen: React.FC = () => {
             styles.balanceCard,
             {
               opacity: fadeAnim,
-              transform: [
-                { translateY: slideAnim },
-                { scale: scaleAnim },
-              ],
+              transform: [{ translateY: slideAnim }, { scale: scaleAnim }],
             },
           ]}
         >
@@ -277,10 +269,10 @@ export const WalletScreen: React.FC = () => {
                 <Text style={styles.streakText}>{wallet.streak} day streak</Text>
               </View>
             </View>
-            
+
             <Text style={styles.balanceAmount}>{wallet.balance.toFixed(2)}</Text>
             <Text style={styles.balanceCurrency}>$DANZ</Text>
-            
+
             <View style={styles.balanceStats}>
               <View style={styles.balanceStat}>
                 <Text style={styles.balanceStatLabel}>Today's Earnings</Text>
@@ -306,25 +298,39 @@ export const WalletScreen: React.FC = () => {
               <Text style={styles.actionText}>Send</Text>
             </LinearGradient>
           </TouchableOpacity>
-          
+
           <TouchableOpacity style={styles.actionButton} onPress={handleReceive}>
             <View style={styles.actionOutline}>
               <Ionicons name="arrow-down" size={ms(24)} color={designSystem.colors.primary} />
-              <Text style={[styles.actionText, { color: designSystem.colors.primary }]}>Receive</Text>
+              <Text style={[styles.actionText, { color: designSystem.colors.primary }]}>
+                Receive
+              </Text>
             </View>
           </TouchableOpacity>
-          
+
           <TouchableOpacity style={styles.actionButton} onPress={handleWithdraw}>
             <View style={styles.actionOutline}>
-              <MaterialCommunityIcons name="bank-transfer-out" size={ms(24)} color={designSystem.colors.primary} />
-              <Text style={[styles.actionText, { color: designSystem.colors.primary }]}>Withdraw</Text>
+              <MaterialCommunityIcons
+                name="bank-transfer-out"
+                size={ms(24)}
+                color={designSystem.colors.primary}
+              />
+              <Text style={[styles.actionText, { color: designSystem.colors.primary }]}>
+                Withdraw
+              </Text>
             </View>
           </TouchableOpacity>
-          
+
           <TouchableOpacity style={styles.actionButton} onPress={handleDeposit}>
             <View style={styles.actionOutline}>
-              <MaterialCommunityIcons name="bank-transfer-in" size={ms(24)} color={designSystem.colors.primary} />
-              <Text style={[styles.actionText, { color: designSystem.colors.primary }]}>Deposit</Text>
+              <MaterialCommunityIcons
+                name="bank-transfer-in"
+                size={ms(24)}
+                color={designSystem.colors.primary}
+              />
+              <Text style={[styles.actionText, { color: designSystem.colors.primary }]}>
+                Deposit
+              </Text>
             </View>
           </TouchableOpacity>
         </View>
@@ -332,9 +338,9 @@ export const WalletScreen: React.FC = () => {
         {/* Analytics Section */}
         <View style={styles.analyticsCard}>
           <Text style={styles.sectionTitle}>Analytics</Text>
-          
+
           <View style={styles.periodSelector}>
-            {(['today', 'week', 'month', 'all'] as const).map((period) => (
+            {(['today', 'week', 'month', 'all'] as const).map(period => (
               <TouchableOpacity
                 key={period}
                 style={[
@@ -342,20 +348,22 @@ export const WalletScreen: React.FC = () => {
                   selectedPeriod === period && styles.periodButtonActive,
                 ]}
                 onPress={() => {
-                  setSelectedPeriod(period);
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                  setSelectedPeriod(period)
+                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
                 }}
               >
-                <Text style={[
-                  styles.periodButtonText,
-                  selectedPeriod === period && styles.periodButtonTextActive,
-                ]}>
+                <Text
+                  style={[
+                    styles.periodButtonText,
+                    selectedPeriod === period && styles.periodButtonTextActive,
+                  ]}
+                >
                   {period.charAt(0).toUpperCase() + period.slice(1)}
                 </Text>
               </TouchableOpacity>
             ))}
           </View>
-          
+
           <View style={styles.analyticsStats}>
             <View style={styles.analyticsStat}>
               <View style={styles.analyticsIconContainer}>
@@ -364,9 +372,9 @@ export const WalletScreen: React.FC = () => {
               <Text style={styles.analyticsValue}>+{calculatePeriodEarnings()}</Text>
               <Text style={styles.analyticsLabel}>Earned</Text>
             </View>
-            
+
             <View style={styles.analyticsDivider} />
-            
+
             <View style={styles.analyticsStat}>
               <View style={styles.analyticsIconContainer}>
                 <MaterialCommunityIcons name="trending-down" size={ms(20)} color="#FF6B6B" />
@@ -374,9 +382,9 @@ export const WalletScreen: React.FC = () => {
               <Text style={styles.analyticsValue}>-{calculatePeriodSpending()}</Text>
               <Text style={styles.analyticsLabel}>Spent</Text>
             </View>
-            
+
             <View style={styles.analyticsDivider} />
-            
+
             <View style={styles.analyticsStat}>
               <View style={styles.analyticsIconContainer}>
                 <MaterialCommunityIcons name="chart-line" size={ms(20)} color="#B967FF" />
@@ -397,27 +405,29 @@ export const WalletScreen: React.FC = () => {
               <Text style={styles.seeAllButton}>See All</Text>
             </TouchableOpacity>
           </View>
-          
+
           <View style={styles.transactionsList}>
             {getFilteredTransactions().length > 0 ? (
               getFilteredTransactions().map(renderTransaction)
             ) : (
               <View style={styles.emptyState}>
-                <MaterialCommunityIcons name="receipt-text-outline" size={ms(48)} color={designSystem.colors.textSecondary} />
+                <MaterialCommunityIcons
+                  name="script-text-outline"
+                  size={ms(48)}
+                  color={designSystem.colors.textSecondary}
+                />
                 <Text style={styles.emptyTitle}>No transactions</Text>
-                <Text style={styles.emptyDescription}>
-                  Start dancing to earn your first $DANZ!
-                </Text>
+                <Text style={styles.emptyDescription}>Start dancing to earn your first $DANZ!</Text>
               </View>
             )}
           </View>
         </View>
-        
+
         <View style={{ height: vs(100) }} />
       </ScrollView>
     </SafeAreaView>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -695,4 +705,4 @@ const styles = StyleSheet.create({
     color: designSystem.colors.textSecondary,
     textAlign: 'center',
   },
-});
+})

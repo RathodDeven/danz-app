@@ -1,85 +1,86 @@
-import React, { useState } from 'react';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { useNavigation, useRoute } from '@react-navigation/native'
+import { BlurView } from 'expo-blur'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  SafeAreaView,
-  Image,
-  Alert,
   ActivityIndicator,
+  Alert,
+  Image,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
   useWindowDimensions,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useNavigation, useRoute } from '@react-navigation/native';
-import * as Haptics from 'expo-haptics';
-import { hs, vs, fs, ms } from '../utils/responsive';
-import { useApp } from '../contexts/AppContext';
+  View,
+} from 'react-native'
+import { useApp } from '../contexts/AppContext'
+import { fs, hs, ms, vs } from '../utils/responsive'
 
 interface EventData {
-  id: string;
-  title: string;
-  host: string;
-  date: string;
-  time: string;
-  location: string;
-  price: number;
-  danzPrice?: number;
-  image?: string;
-  description?: string;
-  spotsLeft?: number;
+  id: string
+  title: string
+  host: string
+  date: string
+  time: string
+  location: string
+  price: number
+  danzPrice?: number
+  image?: string
+  description?: string
+  spotsLeft?: number
 }
 
 export const EventRegistrationScreen: React.FC = () => {
-  const navigation = useNavigation();
-  const route = useRoute();
-  const { state } = useApp();
-  const { width } = useWindowDimensions();
-  const isSmallScreen = width < 350;
-  const event = (route.params as any)?.event as EventData;
-  
-  const [paymentMethod, setPaymentMethod] = useState<'card' | 'danz'>('card');
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [registrationComplete, setRegistrationComplete] = useState(false);
-  
-  const userWalletBalance = state.wallet?.balance || 0;
-  const canPayWithDanz = event.danzPrice && userWalletBalance >= event.danzPrice;
+  const navigation = useNavigation()
+  const route = useRoute()
+  const { state } = useApp()
+  const { width } = useWindowDimensions()
+  const isSmallScreen = width < 350
+  const event = (route.params as any)?.event as EventData
+
+  const [paymentMethod, setPaymentMethod] = useState<'card' | 'danz'>('card')
+  const [isProcessing, setIsProcessing] = useState(false)
+  const [registrationComplete, setRegistrationComplete] = useState(false)
+
+  const userWalletBalance = state.wallet?.balance || 0
+  const canPayWithDanz = event.danzPrice && userWalletBalance >= event.danzPrice
 
   const handlePaymentMethodSelect = (method: 'card' | 'danz') => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setPaymentMethod(method);
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    setPaymentMethod(method)
+  }
 
   const handleRegister = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+
     if (paymentMethod === 'danz' && !canPayWithDanz) {
-      Alert.alert('Insufficient Balance', 'You don\'t have enough DANZ tokens for this event.');
-      return;
+      Alert.alert('Insufficient Balance', "You don't have enough DANZ tokens for this event.")
+      return
     }
 
-    setIsProcessing(true);
-    
+    setIsProcessing(true)
+
     try {
       // Simulate payment processing
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
+      await new Promise(resolve => setTimeout(resolve, 2000))
+
       if (paymentMethod === 'card') {
         // In production, integrate with Stripe
-        console.log('Processing card payment...');
+        console.log('Processing card payment...')
         // await processStripePayment(event.price);
       } else {
         // Process DANZ token payment
-        console.log('Processing DANZ payment...');
+        console.log('Processing DANZ payment...')
         // await processDanzPayment(event.danzPrice);
       }
-      
-      setRegistrationComplete(true);
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      
+
+      setRegistrationComplete(true)
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+
       // Show success and navigate back after delay
       setTimeout(() => {
         Alert.alert(
@@ -90,16 +91,19 @@ export const EventRegistrationScreen: React.FC = () => {
               text: 'OK',
               onPress: () => navigation.goBack(),
             },
-          ]
-        );
-      }, 500);
+          ],
+        )
+      }, 500)
     } catch (error) {
-      Alert.alert('Registration Failed', 'There was an error processing your registration. Please try again.');
-      console.error('Registration error:', error);
+      Alert.alert(
+        'Registration Failed',
+        'There was an error processing your registration. Please try again.',
+      )
+      console.error('Registration error:', error)
     } finally {
-      setIsProcessing(false);
+      setIsProcessing(false)
     }
-  };
+  }
 
   const renderHeader = () => (
     <View style={styles.header}>
@@ -109,13 +113,11 @@ export const EventRegistrationScreen: React.FC = () => {
       <Text style={styles.headerTitle}>Event Registration</Text>
       <View style={styles.backButton} />
     </View>
-  );
+  )
 
   const renderEventDetails = () => (
     <BlurView intensity={20} tint="dark" style={styles.eventCard}>
-      {event.image && (
-        <Image source={{ uri: event.image }} style={styles.eventImage} />
-      )}
+      {event.image && <Image source={{ uri: event.image }} style={styles.eventImage} />}
       <View style={styles.eventInfo}>
         <Text style={styles.eventTitle}>{event.title}</Text>
         <View style={styles.eventDetail}>
@@ -124,7 +126,9 @@ export const EventRegistrationScreen: React.FC = () => {
         </View>
         <View style={styles.eventDetail}>
           <Ionicons name="calendar-outline" size={16} color="rgba(255,255,255,0.6)" />
-          <Text style={styles.eventDetailText}>{event.date} at {event.time}</Text>
+          <Text style={styles.eventDetailText}>
+            {event.date} at {event.time}
+          </Text>
         </View>
         <View style={styles.eventDetail}>
           <Ionicons name="location-outline" size={16} color="rgba(255,255,255,0.6)" />
@@ -138,31 +142,33 @@ export const EventRegistrationScreen: React.FC = () => {
         )}
       </View>
     </BlurView>
-  );
+  )
 
   const renderPaymentOptions = () => (
     <View style={styles.paymentSection}>
       <Text style={styles.sectionTitle}>Choose Payment Method</Text>
-      
+
       {/* Card Payment Option */}
       <TouchableOpacity
-        style={[
-          styles.paymentOption,
-          paymentMethod === 'card' && styles.paymentOptionActive
-        ]}
+        style={[styles.paymentOption, paymentMethod === 'card' && styles.paymentOptionActive]}
         onPress={() => handlePaymentMethodSelect('card')}
       >
         <View style={styles.paymentOptionLeft}>
-          <MaterialCommunityIcons 
-            name="credit-card-outline" 
-            size={24} 
-            color={paymentMethod === 'card' ? '#FF1493' : 'rgba(255,255,255,0.6)'} 
+          <MaterialCommunityIcons
+            name="credit-card-outline"
+            size={24}
+            color={paymentMethod === 'card' ? '#FF1493' : 'rgba(255,255,255,0.6)'}
           />
           <View style={styles.paymentInfo}>
-            <Text style={[
-              styles.paymentMethodName,
-              paymentMethod === 'card' && styles.paymentMethodNameActive
-            ]} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+            <Text
+              style={[
+                styles.paymentMethodName,
+                paymentMethod === 'card' && styles.paymentMethodNameActive,
+              ]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
               {isSmallScreen ? 'Card' : 'Credit/Debit Card'}
             </Text>
             <Text style={styles.paymentMethodDesc} numberOfLines={1}>
@@ -171,10 +177,9 @@ export const EventRegistrationScreen: React.FC = () => {
           </View>
         </View>
         <View style={styles.paymentPrice}>
-          <Text style={[
-            styles.priceAmount,
-            paymentMethod === 'card' && styles.priceAmountActive
-          ]}>${event.price}</Text>
+          <Text style={[styles.priceAmount, paymentMethod === 'card' && styles.priceAmountActive]}>
+            ${event.price}
+          </Text>
         </View>
       </TouchableOpacity>
 
@@ -184,42 +189,45 @@ export const EventRegistrationScreen: React.FC = () => {
           style={[
             styles.paymentOption,
             paymentMethod === 'danz' && styles.paymentOptionActive,
-            !canPayWithDanz && styles.paymentOptionDisabled
+            !canPayWithDanz && styles.paymentOptionDisabled,
           ]}
           onPress={() => canPayWithDanz && handlePaymentMethodSelect('danz')}
           disabled={!canPayWithDanz}
         >
           <View style={styles.paymentOptionLeft}>
-            <MaterialCommunityIcons 
-              name="cash-multiple" 
-              size={24} 
-              color={paymentMethod === 'danz' ? '#B967FF' : 'rgba(255,255,255,0.6)'} 
+            <MaterialCommunityIcons
+              name="cash-multiple"
+              size={24}
+              color={paymentMethod === 'danz' ? '#B967FF' : 'rgba(255,255,255,0.6)'}
             />
             <View style={styles.paymentInfo}>
-              <Text style={[
-                styles.paymentMethodName,
-                paymentMethod === 'danz' && styles.paymentMethodNameActive,
-                !canPayWithDanz && styles.textDisabled
-              ]} numberOfLines={1}>
+              <Text
+                style={[
+                  styles.paymentMethodName,
+                  paymentMethod === 'danz' && styles.paymentMethodNameActive,
+                  !canPayWithDanz && styles.textDisabled,
+                ]}
+                numberOfLines={1}
+              >
                 {isSmallScreen ? 'DANZ' : 'DANZ Tokens'}
               </Text>
-              <Text style={[
-                styles.paymentMethodDesc,
-                !canPayWithDanz && styles.textDisabled
-              ]}>
-                {canPayWithDanz 
+              <Text style={[styles.paymentMethodDesc, !canPayWithDanz && styles.textDisabled]}>
+                {canPayWithDanz
                   ? `Balance: ${userWalletBalance.toFixed(0)} DANZ`
-                  : `Insufficient balance (${userWalletBalance.toFixed(0)} DANZ)`
-                }
+                  : `Insufficient balance (${userWalletBalance.toFixed(0)} DANZ)`}
               </Text>
             </View>
           </View>
           <View style={styles.paymentPrice}>
-            <Text style={[
-              styles.priceAmount,
-              paymentMethod === 'danz' && styles.priceAmountActive,
-              !canPayWithDanz && styles.textDisabled
-            ]}>{event.danzPrice} DANZ</Text>
+            <Text
+              style={[
+                styles.priceAmount,
+                paymentMethod === 'danz' && styles.priceAmountActive,
+                !canPayWithDanz && styles.textDisabled,
+              ]}
+            >
+              {event.danzPrice} DANZ
+            </Text>
             {event.danzPrice < event.price * 100 && (
               <Text style={styles.discountBadge}>10% OFF</Text>
             )}
@@ -227,31 +235,24 @@ export const EventRegistrationScreen: React.FC = () => {
         </TouchableOpacity>
       )}
     </View>
-  );
+  )
 
   const renderRegistrationButton = () => (
     <View style={styles.bottomSection}>
       <View style={styles.totalRow}>
         <Text style={styles.totalLabel}>Total</Text>
         <Text style={styles.totalAmount}>
-          {paymentMethod === 'card' 
-            ? `$${event.price}`
-            : `${event.danzPrice} DANZ`
-          }
+          {paymentMethod === 'card' ? `$${event.price}` : `${event.danzPrice} DANZ`}
         </Text>
       </View>
-      
+
       <TouchableOpacity
         style={[styles.registerButton, isProcessing && styles.registerButtonDisabled]}
         onPress={handleRegister}
         disabled={isProcessing}
       >
         <LinearGradient
-          colors={
-            registrationComplete 
-              ? ['#4ADE80', '#22C55E']
-              : ['#FF6B6B', '#FF1493', '#B967FF']
-          }
+          colors={registrationComplete ? ['#4ADE80', '#22C55E'] : ['#FF6B6B', '#FF1493', '#B967FF']}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 1 }}
           style={styles.registerButtonGradient}
@@ -266,7 +267,12 @@ export const EventRegistrationScreen: React.FC = () => {
           ) : (
             <>
               <MaterialCommunityIcons name="ticket-confirmation" size={24} color="white" />
-              <Text style={styles.registerButtonText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
+              <Text
+                style={styles.registerButtonText}
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.8}
+              >
                 {isSmallScreen ? 'Register' : 'Complete Registration'}
               </Text>
             </>
@@ -278,30 +284,24 @@ export const EventRegistrationScreen: React.FC = () => {
         By registering, you agree to the event terms and conditions
       </Text>
     </View>
-  );
+  )
 
   return (
-    <LinearGradient
-      colors={['#1A0033', '#2D1B69', '#0A0033']}
-      style={styles.container}
-    >
+    <LinearGradient colors={['#1A0033', '#2D1B69', '#0A0033']} style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         {renderHeader()}
-        
-        <ScrollView 
-          style={styles.scrollView}
-          showsVerticalScrollIndicator={false}
-        >
+
+        <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
           {renderEventDetails()}
           {renderPaymentOptions()}
           <View style={styles.spacer} />
         </ScrollView>
-        
+
         {renderRegistrationButton()}
       </SafeAreaView>
     </LinearGradient>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -504,4 +504,4 @@ const styles = StyleSheet.create({
   spacer: {
     height: vs(100),
   },
-});
+})

@@ -1,14 +1,14 @@
-import { useAccessibility } from '../contexts/AccessibilityContext';
-import { useTheme } from '../contexts/ThemeContext';
-import { StyleSheet, ViewStyle, TextStyle } from 'react-native';
+import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
+import { useAccessibility } from '../contexts/AccessibilityContext'
+import { useTheme } from '../contexts/ThemeContext'
 
 /**
  * Custom hook that combines theme and accessibility contexts
  * to provide fully responsive styles for components
  */
 export const useResponsiveDesign = () => {
-  const { theme } = useTheme();
-  const { fontSizes, spacing, getScaledValue, boldText, getLineHeight } = useAccessibility();
+  const { theme } = useTheme()
+  const { fontSizes, spacing, getScaledValue, boldText, getLineHeight } = useAccessibility()
 
   // Create responsive text styles
   const textStyles = StyleSheet.create({
@@ -108,7 +108,7 @@ export const useResponsiveDesign = () => {
       fontWeight: boldText ? '500' : '400',
       color: theme.colors.textMuted,
     } as TextStyle,
-  });
+  })
 
   // Create responsive spacing styles
   const spacingStyles = {
@@ -130,7 +130,7 @@ export const useResponsiveDesign = () => {
     gapLG: spacing.lg,
     gapXL: spacing.xl,
     gapXXL: spacing.xxl,
-  };
+  }
 
   // Container styles with responsive padding
   const containerStyles = StyleSheet.create({
@@ -165,7 +165,7 @@ export const useResponsiveDesign = () => {
       justifyContent: 'space-between',
       alignItems: 'center',
     } as ViewStyle,
-  });
+  })
 
   // Button styles with responsive sizing
   const buttonStyles = StyleSheet.create({
@@ -197,7 +197,7 @@ export const useResponsiveDesign = () => {
       paddingVertical: spacing.md,
       borderRadius: getScaledValue(16),
     } as ViewStyle,
-  });
+  })
 
   return {
     theme,
@@ -210,5 +210,5 @@ export const useResponsiveDesign = () => {
     getScaledValue,
     boldText,
     getLineHeight,
-  };
-};
+  }
+}

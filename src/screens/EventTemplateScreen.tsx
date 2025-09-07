@@ -1,29 +1,32 @@
-import React, { useState } from 'react';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { useNavigation } from '@react-navigation/native'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  SafeAreaView,
   Dimensions,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useNavigation } from '@react-navigation/native';
-import { eventTemplates, EventTemplate, getTemplatesByCategory } from '../data/eventTemplates';
-import { designSystem } from '../styles/designSystem';
-import { vs, hs, ms, fs } from '../utils/responsive';
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { type EventTemplate, eventTemplates, getTemplatesByCategory } from '../data/eventTemplates'
+import { designSystem } from '../styles/designSystem'
+import { fs, hs, ms, vs } from '../utils/responsive'
 
-const { width: screenWidth } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window')
 
 export const EventTemplateScreen: React.FC = () => {
-  const navigation = useNavigation<any>();
-  const [selectedCategory, setSelectedCategory] = useState<'all' | 'popular' | 'community' | 'professional' | 'seasonal'>('all');
-  const [searchQuery, setSearchQuery] = useState('');
-  const [expandedTemplate, setExpandedTemplate] = useState<string | null>(null);
+  const navigation = useNavigation<any>()
+  const [selectedCategory, setSelectedCategory] = useState<
+    'all' | 'popular' | 'community' | 'professional' | 'seasonal'
+  >('all')
+  const [searchQuery, setSearchQuery] = useState('')
+  const [expandedTemplate, setExpandedTemplate] = useState<string | null>(null)
 
   const categories = [
     { id: 'all', label: 'All Templates', emoji: '✨' },
@@ -31,47 +34,44 @@ export const EventTemplateScreen: React.FC = () => {
     { id: 'community', label: 'Community', emoji: '🤝' },
     { id: 'professional', label: 'Pro', emoji: '🎓' },
     { id: 'seasonal', label: 'Seasonal', emoji: '🎊' },
-  ];
+  ]
 
   const getFilteredTemplates = () => {
-    let templates = selectedCategory === 'all' 
-      ? eventTemplates 
-      : getTemplatesByCategory(selectedCategory as any);
+    let templates =
+      selectedCategory === 'all' ? eventTemplates : getTemplatesByCategory(selectedCategory as any)
 
     if (searchQuery) {
-      templates = templates.filter(template =>
-        template.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        template.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        template.data.danceStyle.toLowerCase().includes(searchQuery.toLowerCase())
-      );
+      templates = templates.filter(
+        template =>
+          template.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          template.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+          template.data.danceStyle.toLowerCase().includes(searchQuery.toLowerCase()),
+      )
     }
 
-    return templates;
-  };
+    return templates
+  }
 
   const handleSelectTemplate = (template: EventTemplate) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     // Navigate to CreateEventScreen with template data
-    navigation.navigate('CreateEvent', { template: template.data, templateName: template.name });
-  };
+    navigation.navigate('CreateEvent', { template: template.data, templateName: template.name })
+  }
 
   const handleCreateFromScratch = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    navigation.navigate('CreateEvent', { template: null });
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    navigation.navigate('CreateEvent', { template: null })
+  }
 
   const renderHeader = () => (
     <View style={styles.header}>
-      <TouchableOpacity 
-        onPress={() => navigation.goBack()} 
-        style={styles.backButton}
-      >
+      <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
         <Ionicons name="arrow-back" size={ms(24)} color={designSystem.colors.text} />
       </TouchableOpacity>
       <Text style={styles.headerTitle}>Choose a Template</Text>
       <View style={styles.placeholder} />
     </View>
-  );
+  )
 
   const renderSearchBar = () => (
     <View style={styles.searchContainer}>
@@ -91,41 +91,43 @@ export const EventTemplateScreen: React.FC = () => {
         )}
       </View>
     </View>
-  );
+  )
 
   const renderCategories = () => (
-    <ScrollView 
-      horizontal 
+    <ScrollView
+      horizontal
       showsHorizontalScrollIndicator={false}
       style={styles.categoriesContainer}
       contentContainerStyle={styles.categoriesContent}
     >
-      {categories.map((category) => (
+      {categories.map(category => (
         <TouchableOpacity
           key={category.id}
           style={[
             styles.categoryChip,
-            selectedCategory === category.id && styles.categoryChipActive
+            selectedCategory === category.id && styles.categoryChipActive,
           ]}
           onPress={() => {
-            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-            setSelectedCategory(category.id as any);
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+            setSelectedCategory(category.id as any)
           }}
         >
           <Text style={styles.categoryEmoji}>{category.emoji}</Text>
-          <Text style={[
-            styles.categoryLabel,
-            selectedCategory === category.id && styles.categoryLabelActive
-          ]}>
+          <Text
+            style={[
+              styles.categoryLabel,
+              selectedCategory === category.id && styles.categoryLabelActive,
+            ]}
+          >
             {category.label}
           </Text>
         </TouchableOpacity>
       ))}
     </ScrollView>
-  );
+  )
 
   const renderCreateFromScratch = () => (
-    <TouchableOpacity 
+    <TouchableOpacity
       style={styles.createFromScratchCard}
       onPress={handleCreateFromScratch}
       activeOpacity={0.8}
@@ -146,18 +148,18 @@ export const EventTemplateScreen: React.FC = () => {
         <Ionicons name="chevron-forward" size={ms(20)} color={designSystem.colors.primary} />
       </LinearGradient>
     </TouchableOpacity>
-  );
+  )
 
   const renderTemplateCard = (template: EventTemplate) => {
-    const isExpanded = expandedTemplate === template.id;
-    
+    const isExpanded = expandedTemplate === template.id
+
     return (
       <TouchableOpacity
         key={template.id}
         style={styles.templateCard}
         onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-          setExpandedTemplate(isExpanded ? null : template.id);
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+          setExpandedTemplate(isExpanded ? null : template.id)
         }}
         activeOpacity={0.8}
       >
@@ -177,15 +179,27 @@ export const EventTemplateScreen: React.FC = () => {
             <Text style={styles.templateDescription}>{template.description}</Text>
             <View style={styles.templateMeta}>
               <View style={styles.metaItem}>
-                <MaterialCommunityIcons name="music-note" size={ms(14)} color={designSystem.colors.textSecondary} />
+                <MaterialCommunityIcons
+                  name="music-note"
+                  size={ms(14)}
+                  color={designSystem.colors.textSecondary}
+                />
                 <Text style={styles.metaText}>{template.data.danceStyle}</Text>
               </View>
               <View style={styles.metaItem}>
-                <MaterialCommunityIcons name="clock-outline" size={ms(14)} color={designSystem.colors.textSecondary} />
+                <MaterialCommunityIcons
+                  name="clock-outline"
+                  size={ms(14)}
+                  color={designSystem.colors.textSecondary}
+                />
                 <Text style={styles.metaText}>{template.data.duration} min</Text>
               </View>
               <View style={styles.metaItem}>
-                <MaterialCommunityIcons name="account-group" size={ms(14)} color={designSystem.colors.textSecondary} />
+                <MaterialCommunityIcons
+                  name="account-group"
+                  size={ms(14)}
+                  color={designSystem.colors.textSecondary}
+                />
                 <Text style={styles.metaText}>{template.data.capacity} people</Text>
               </View>
             </View>
@@ -195,27 +209,34 @@ export const EventTemplateScreen: React.FC = () => {
         {isExpanded && (
           <View style={styles.templateExpanded}>
             <View style={styles.divider} />
-            
+
             <View style={styles.expandedSection}>
               <Text style={styles.expandedLabel}>Pricing</Text>
               <Text style={styles.expandedValue}>
-                {template.data.currency === 'USD' ? '$' : '🪙'}{template.data.price}
-                {template.data.earlyBirdDiscount && ` (Early bird: ${template.data.currency === 'USD' ? '$' : '🪙'}${template.data.earlyBirdPrice})`}
+                {template.data.currency === 'USD' ? '$' : '🪙'}
+                {template.data.price}
+                {template.data.earlyBirdDiscount &&
+                  ` (Early bird: ${template.data.currency === 'USD' ? '$' : '🪙'}${template.data.earlyBirdPrice})`}
               </Text>
             </View>
 
             <View style={styles.expandedSection}>
               <Text style={styles.expandedLabel}>DANZ Rewards</Text>
-              <Text style={styles.expandedValue}>{template.data.danzRewardPercentage}% back to attendees</Text>
+              <Text style={styles.expandedValue}>
+                {template.data.danzRewardPercentage}% back to attendees
+              </Text>
             </View>
 
             <View style={styles.expandedSection}>
               <Text style={styles.expandedLabel}>Recurrence</Text>
               <Text style={styles.expandedValue}>
-                {template.data.recurrence === 'none' ? 'One-time event' : 
-                 template.data.recurrence === 'daily' ? 'Daily' :
-                 template.data.recurrence === 'weekly' ? 'Weekly' :
-                 'Monthly'}
+                {template.data.recurrence === 'none'
+                  ? 'One-time event'
+                  : template.data.recurrence === 'daily'
+                    ? 'Daily'
+                    : template.data.recurrence === 'weekly'
+                      ? 'Weekly'
+                      : 'Monthly'}
               </Text>
             </View>
 
@@ -234,45 +255,52 @@ export const EventTemplateScreen: React.FC = () => {
           </View>
         )}
       </TouchableOpacity>
-    );
-  };
+    )
+  }
 
-  const filteredTemplates = getFilteredTemplates();
+  const filteredTemplates = getFilteredTemplates()
 
   return (
     <SafeAreaView style={styles.container}>
       {renderHeader()}
       {renderSearchBar()}
       {renderCategories()}
-      
-      <ScrollView 
+
+      <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
         {renderCreateFromScratch()}
-        
+
         {filteredTemplates.length > 0 ? (
           <>
             <Text style={styles.sectionTitle}>
-              {selectedCategory === 'all' ? 'All Templates' : 
-               `${categories.find(c => c.id === selectedCategory)?.label} Templates`}
+              {selectedCategory === 'all'
+                ? 'All Templates'
+                : `${categories.find(c => c.id === selectedCategory)?.label} Templates`}
             </Text>
             {filteredTemplates.map(renderTemplateCard)}
           </>
         ) : (
           <View style={styles.emptyState}>
-            <MaterialCommunityIcons name="magnify" size={ms(48)} color={designSystem.colors.textSecondary} />
+            <MaterialCommunityIcons
+              name="magnify"
+              size={ms(48)}
+              color={designSystem.colors.textSecondary}
+            />
             <Text style={styles.emptyTitle}>No templates found</Text>
-            <Text style={styles.emptyDescription}>Try adjusting your search or category filter</Text>
+            <Text style={styles.emptyDescription}>
+              Try adjusting your search or category filter
+            </Text>
           </View>
         )}
-        
+
         <View style={{ height: vs(100) }} />
       </ScrollView>
     </SafeAreaView>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -514,4 +542,4 @@ const styles = StyleSheet.create({
     color: designSystem.colors.textSecondary,
     textAlign: 'center',
   },
-});
+})

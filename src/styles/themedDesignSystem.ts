@@ -3,10 +3,10 @@
  * This replaces the static designSystem with dynamic theme-aware colors
  */
 
-import { Theme } from '../contexts/ThemeContext';
-import { Dimensions, Platform } from 'react-native';
+import { Dimensions, Platform } from 'react-native'
+import type { Theme } from '../contexts/ThemeContext'
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
 
 export const createThemedDesignSystem = (theme: Theme) => ({
   colors: {
@@ -24,9 +24,9 @@ export const createThemedDesignSystem = (theme: Theme) => ({
     error: theme.colors.error,
     border: theme.colors.border,
   },
-  
+
   gradients: theme.gradients,
-  
+
   // Keep existing layout constants
   layout: {
     screenWidth,
@@ -55,7 +55,7 @@ export const createThemedDesignSystem = (theme: Theme) => ({
       full: 9999,
     },
   },
-  
+
   typography: {
     h1: {
       fontSize: 32,
@@ -93,51 +93,57 @@ export const createThemedDesignSystem = (theme: Theme) => ({
       color: theme.colors.textMuted,
     },
   },
-  
+
   shadows: {
-    small: theme.isDark ? {
-      shadowColor: theme.colors.shadow,
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.18,
-      shadowRadius: 1.00,
-      elevation: 1,
-    } : {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 1 },
-      shadowOpacity: 0.05,
-      shadowRadius: 1.00,
-      elevation: 1,
-    },
-    
-    medium: theme.isDark ? {
-      shadowColor: theme.colors.shadow,
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.23,
-      shadowRadius: 2.62,
-      elevation: 4,
-    } : {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 2 },
-      shadowOpacity: 0.08,
-      shadowRadius: 2.62,
-      elevation: 4,
-    },
-    
-    large: theme.isDark ? {
-      shadowColor: theme.colors.shadow,
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.30,
-      shadowRadius: 4.65,
-      elevation: 8,
-    } : {
-      shadowColor: '#000',
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.12,
-      shadowRadius: 4.65,
-      elevation: 8,
-    },
+    small: theme.isDark
+      ? {
+          shadowColor: theme.colors.shadow,
+          shadowOffset: { width: 0, height: 1 },
+          shadowOpacity: 0.18,
+          shadowRadius: 1.0,
+          elevation: 1,
+        }
+      : {
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 1 },
+          shadowOpacity: 0.05,
+          shadowRadius: 1.0,
+          elevation: 1,
+        },
+
+    medium: theme.isDark
+      ? {
+          shadowColor: theme.colors.shadow,
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.23,
+          shadowRadius: 2.62,
+          elevation: 4,
+        }
+      : {
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.08,
+          shadowRadius: 2.62,
+          elevation: 4,
+        },
+
+    large: theme.isDark
+      ? {
+          shadowColor: theme.colors.shadow,
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.3,
+          shadowRadius: 4.65,
+          elevation: 8,
+        }
+      : {
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 4 },
+          shadowOpacity: 0.12,
+          shadowRadius: 4.65,
+          elevation: 8,
+        },
   },
-  
+
   // Common themed component styles
   components: {
     card: {
@@ -147,7 +153,7 @@ export const createThemedDesignSystem = (theme: Theme) => ({
       borderWidth: 1,
       borderColor: theme.colors.border,
     },
-    
+
     button: {
       primary: {
         backgroundColor: theme.colors.primary,
@@ -180,7 +186,7 @@ export const createThemedDesignSystem = (theme: Theme) => ({
         },
       },
     },
-    
+
     input: {
       backgroundColor: theme.colors.card,
       borderRadius: 12,
@@ -191,14 +197,14 @@ export const createThemedDesignSystem = (theme: Theme) => ({
       borderColor: theme.colors.border,
       placeholderTextColor: theme.colors.textMuted,
     },
-    
+
     modal: {
       backgroundColor: theme.colors.surface,
       borderTopLeftRadius: 20,
       borderTopRightRadius: 20,
       padding: 24,
     },
-    
+
     header: {
       backgroundColor: theme.colors.background,
       paddingTop: Platform.select({
@@ -210,4 +216,4 @@ export const createThemedDesignSystem = (theme: Theme) => ({
       paddingHorizontal: 24,
     },
   },
-});
+})

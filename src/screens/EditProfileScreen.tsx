@@ -1,12 +1,11 @@
-import React from 'react'
-import { View, StyleSheet, SafeAreaView, TouchableOpacity, Text } from 'react-native'
-import { useNavigation } from '@react-navigation/native'
 import { Ionicons } from '@expo/vector-icons'
-import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
-import { useTheme } from '../contexts/ThemeContext'
-import { useApp } from '../contexts/AppContext'
+import { useNavigation } from '@react-navigation/native'
+import type React from 'react'
+import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { ProfileForm } from '../components/profile/ProfileForm'
-import { userAPI } from '../services/api'
+import { useApp } from '../contexts/AppContext'
+import { useTheme } from '../contexts/ThemeContext'
+import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
 
 export const EditProfileScreen: React.FC = () => {
   const navigation = useNavigation()
@@ -18,7 +17,7 @@ export const EditProfileScreen: React.FC = () => {
     try {
       // Update profile will now properly update the AppContext state
       await updateProfile(userData)
-      
+
       // Navigate back after successful update
       navigation.goBack()
     } catch (error) {
@@ -34,21 +33,14 @@ export const EditProfileScreen: React.FC = () => {
     >
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.header}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
+          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
             <Ionicons name="arrow-back" size={24} color={theme.colors.text} />
           </TouchableOpacity>
           <Text style={[styles.headerTitle, { color: theme.colors.text }]}>Edit Profile</Text>
           <View style={styles.placeholder} />
         </View>
 
-        <ProfileForm
-          initialData={user || {}}
-          onComplete={handleSave}
-          isOnboarding={false}
-        />
+        <ProfileForm initialData={user || {}} onComplete={handleSave} isOnboarding={false} />
       </SafeAreaView>
     </LinearGradient>
   )

@@ -1,40 +1,32 @@
-import React, { useState, useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Modal,
-  Animated,
-  Dimensions,
-  Platform,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useNavigation } from '@react-navigation/native';
-import { useTheme } from '../contexts/ThemeContext';
-import { useGlobalStyles } from '../hooks/useGlobalStyles';
+import { FontAwesome5, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { useNavigation } from '@react-navigation/native'
+import { BlurView } from 'expo-blur'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { Animated, Dimensions, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { useTheme } from '../contexts/ThemeContext'
+import { useGlobalStyles } from '../hooks/useGlobalStyles'
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
 
 interface DanzNowPopupProps {
-  visible: boolean;
-  onClose: () => void;
+  visible: boolean
+  onClose: () => void
 }
 
 export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) => {
-  const { theme } = useTheme();
-  const { styles: globalStyles } = useGlobalStyles();
-  const navigation = useNavigation();
-  
+  const { theme } = useTheme()
+  const { styles: globalStyles } = useGlobalStyles()
+  const navigation = useNavigation()
+
   // Animations
-  const scaleAnim = useRef(new Animated.Value(0)).current;
-  const rotateAnim = useRef(new Animated.Value(0)).current;
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
-  const [sparklePositions, setSparklePositions] = useState<Array<{ x: number; y: number }>>([]);
+  const scaleAnim = useRef(new Animated.Value(0)).current
+  const rotateAnim = useRef(new Animated.Value(0)).current
+  const pulseAnim = useRef(new Animated.Value(1)).current
+  const glowAnim = useRef(new Animated.Value(0)).current
+  const [sparklePositions, setSparklePositions] = useState<Array<{ x: number; y: number }>>([])
 
   useEffect(() => {
     if (visible) {
@@ -42,8 +34,8 @@ export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) 
       const positions = Array.from({ length: 12 }, () => ({
         x: Math.random() * screenWidth,
         y: Math.random() * screenHeight,
-      }));
-      setSparklePositions(positions);
+      }))
+      setSparklePositions(positions)
 
       // Entrance animation
       Animated.parallel([
@@ -58,7 +50,7 @@ export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) 
           duration: 800,
           useNativeDriver: true,
         }),
-      ]).start();
+      ]).start()
 
       // Continuous pulse animation
       Animated.loop(
@@ -73,8 +65,8 @@ export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) 
             duration: 1500,
             useNativeDriver: true,
           }),
-        ])
-      ).start();
+        ]),
+      ).start()
 
       // Glow animation
       Animated.loop(
@@ -89,49 +81,49 @@ export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) 
             duration: 2000,
             useNativeDriver: true,
           }),
-        ])
-      ).start();
+        ]),
+      ).start()
     } else {
       // Reset animations
-      scaleAnim.setValue(0);
-      rotateAnim.setValue(0);
-      pulseAnim.setValue(1);
-      glowAnim.setValue(0);
+      scaleAnim.setValue(0)
+      rotateAnim.setValue(0)
+      pulseAnim.setValue(1)
+      glowAnim.setValue(0)
     }
-  }, [visible]);
+  }, [visible, glowAnim, pulseAnim, rotateAnim, scaleAnim])
 
   const handleStartDancing = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    onClose();
-    navigation.navigate('DanceScreen' as never);
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)
+    onClose()
+    navigation.navigate('DanceScreen' as never)
+  }
 
   const handleFindDance = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    onClose();
-    navigation.navigate('Discover' as never);
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    onClose()
+    navigation.navigate('Discover' as never)
+  }
 
   const handleConnectDevice = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     // Mock device connection flow
-    onClose();
+    onClose()
     // In the future, this would open device pairing screen
     setTimeout(() => {
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    }, 500);
-  };
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    }, 500)
+  }
 
   const handleClose = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     Animated.timing(scaleAnim, {
       toValue: 0,
       duration: 200,
       useNativeDriver: true,
     }).start(() => {
-      onClose();
-    });
-  };
+      onClose()
+    })
+  }
 
   const renderSparkles = () => (
     <>
@@ -168,18 +160,13 @@ export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) 
         </Animated.View>
       ))}
     </>
-  );
+  )
 
   return (
-    <Modal
-      visible={visible}
-      transparent
-      animationType="none"
-      statusBarTranslucent
-    >
+    <Modal visible={visible} transparent animationType="none" statusBarTranslucent>
       <BlurView intensity={80} style={styles.container}>
         {renderSparkles()}
-        
+
         <Animated.View
           style={[
             styles.popupContainer,
@@ -197,12 +184,14 @@ export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) 
           ]}
         >
           <LinearGradient
-            colors={[theme.colors.primary + 'FF', theme.colors.secondary + 'FF']}
+            colors={[`${theme.colors.primary}FF`, `${theme.colors.secondary}FF`]}
             start={{ x: 0, y: 0 }}
             end={{ x: 1, y: 1 }}
             style={styles.gradientBorder}
           >
-            <View style={[styles.popupContent, { backgroundColor: theme.colors.background + 'F5' }]}>
+            <View
+              style={[styles.popupContent, { backgroundColor: `${theme.colors.background}F5` }]}
+            >
               {/* Header with animated title */}
               <View style={styles.header}>
                 <Animated.View
@@ -219,7 +208,7 @@ export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) 
                     <Text style={styles.titleText}>DANZ NOW!</Text>
                   </LinearGradient>
                 </Animated.View>
-                
+
                 <Text style={[styles.subtitle, { color: theme.colors.textSecondary }]}>
                   Your movement journey starts here
                 </Text>
@@ -241,7 +230,7 @@ export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) 
                       style={[
                         styles.cardIcon,
                         {
-                          backgroundColor: theme.colors.primary + '30',
+                          backgroundColor: `${theme.colors.primary}30`,
                           transform: [
                             {
                               scale: pulseAnim.interpolate({
@@ -253,7 +242,11 @@ export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) 
                         },
                       ]}
                     >
-                      <MaterialCommunityIcons name="music-note" size={32} color={theme.colors.primary} />
+                      <MaterialCommunityIcons
+                        name="music-note"
+                        size={32}
+                        color={theme.colors.primary}
+                      />
                     </Animated.View>
                     <View style={styles.cardContent}>
                       <Text style={[styles.cardTitle, { color: theme.colors.text }]}>
@@ -282,7 +275,9 @@ export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) 
                     colors={['rgba(1, 255, 247, 0.2)', 'rgba(185, 103, 255, 0.2)']}
                     style={styles.cardGradient}
                   >
-                    <View style={[styles.cardIcon, { backgroundColor: theme.colors.accent + '30' }]}>
+                    <View
+                      style={[styles.cardIcon, { backgroundColor: `${theme.colors.accent}30` }]}
+                    >
                       <Ionicons name="location" size={32} color={theme.colors.accent} />
                     </View>
                     <View style={styles.cardContent}>
@@ -312,7 +307,9 @@ export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) 
                     colors={['rgba(255, 184, 0, 0.2)', 'rgba(255, 110, 199, 0.2)']}
                     style={styles.cardGradient}
                   >
-                    <View style={[styles.cardIcon, { backgroundColor: theme.colors.secondary + '30' }]}>
+                    <View
+                      style={[styles.cardIcon, { backgroundColor: `${theme.colors.secondary}30` }]}
+                    >
                       <FontAwesome5 name="bluetooth-b" size={28} color={theme.colors.secondary} />
                     </View>
                     <View style={styles.cardContent}>
@@ -324,7 +321,9 @@ export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) 
                       </Text>
                       <View style={styles.cardReward}>
                         <View style={styles.deviceStatus}>
-                          <View style={[styles.statusDot, { backgroundColor: theme.colors.error }]} />
+                          <View
+                            style={[styles.statusDot, { backgroundColor: theme.colors.error }]}
+                          />
                           <Text style={[styles.statusText, { color: theme.colors.textSecondary }]}>
                             Not connected
                           </Text>
@@ -338,15 +337,12 @@ export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) 
 
               {/* Bottom Section */}
               <View style={styles.bottomSection}>
-                <TouchableOpacity
-                  style={styles.skipButton}
-                  onPress={handleClose}
-                >
+                <TouchableOpacity style={styles.skipButton} onPress={handleClose}>
                   <Text style={[styles.skipText, { color: theme.colors.textSecondary }]}>
                     Maybe later
                   </Text>
                 </TouchableOpacity>
-                
+
                 <View style={styles.motivationContainer}>
                   <Text style={[styles.motivationText, { color: theme.colors.primary }]}>
                     🔥 Your streak is waiting! 🔥
@@ -366,8 +362,8 @@ export const DanzNowPopup: React.FC<DanzNowPopupProps> = ({ visible, onClose }) 
         </Animated.View>
       </BlurView>
     </Modal>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -512,4 +508,4 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-});
+})

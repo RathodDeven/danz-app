@@ -74,7 +74,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
       // Only sync if Privy user exists but app state is not authenticated
       handlePrivyAuthentication()
     } else if (user && state.isAuthenticated) {
-
       if (navigation) {
         navigation.reset({
           index: 0,

@@ -1,100 +1,100 @@
-import axios, { AxiosInstance } from 'axios';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import axios, { type AxiosInstance } from 'axios'
 
 // Types and Interfaces
-export type PaymentStatus = 
-  | 'waiting' 
-  | 'confirming' 
-  | 'confirmed' 
-  | 'sending' 
-  | 'partially_paid' 
-  | 'finished' 
-  | 'failed' 
-  | 'refunded' 
-  | 'expired';
+export type PaymentStatus =
+  | 'waiting'
+  | 'confirming'
+  | 'confirmed'
+  | 'sending'
+  | 'partially_paid'
+  | 'finished'
+  | 'failed'
+  | 'refunded'
+  | 'expired'
 
-export type CryptoCurrency = 'btc' | 'eth' | 'usdc' | 'usdt' | 'bnb' | 'sol';
-export type SubscriptionTier = 'free' | 'mover' | 'groover' | 'legend';
+export type CryptoCurrency = 'btc' | 'eth' | 'usdc' | 'usdt' | 'bnb' | 'sol'
+export type SubscriptionTier = 'free' | 'mover' | 'groover' | 'legend'
 
 export interface PaymentData {
-  payment_id: string;
-  payment_status: PaymentStatus;
-  pay_address: string;
-  price_amount: number;
-  price_currency: string;
-  pay_amount: number;
-  pay_currency: string;
-  order_id: string;
-  order_description: string;
-  expiry_time?: number;
-  created_at?: string;
-  updated_at?: string;
-  payment_url?: string;
-  ipn_callback_url?: string;
-  invoice_id?: string;
-  actually_paid?: number;
-  outcome_amount?: number;
-  outcome_currency?: string;
+  payment_id: string
+  payment_status: PaymentStatus
+  pay_address: string
+  price_amount: number
+  price_currency: string
+  pay_amount: number
+  pay_currency: string
+  order_id: string
+  order_description: string
+  expiry_time?: number
+  created_at?: string
+  updated_at?: string
+  payment_url?: string
+  ipn_callback_url?: string
+  invoice_id?: string
+  actually_paid?: number
+  outcome_amount?: number
+  outcome_currency?: string
 }
 
 export interface EstimatedPrice {
-  currency_from: string;
-  amount_from: number;
-  currency_to: string;
-  estimated_amount: string;
+  currency_from: string
+  amount_from: number
+  currency_to: string
+  estimated_amount: string
 }
 
 export interface MinimumPaymentAmount {
-  currency_from: string;
-  currency_to: string;
-  min_amount: number;
+  currency_from: string
+  currency_to: string
+  min_amount: number
 }
 
 export interface AvailableCurrency {
-  currency: string;
-  is_available: boolean;
-  is_stable: boolean;
-  min_amount?: number;
-  network?: string;
+  currency: string
+  is_available: boolean
+  is_stable: boolean
+  min_amount?: number
+  network?: string
 }
 
 export interface CreatePaymentParams {
-  priceAmount: number;
-  priceCurrency: string;
-  payCurrency: CryptoCurrency | string;
-  orderId?: string;
-  orderDescription: string;
-  userId?: string;
-  userEmail?: string;
-  payerEmail?: string;
-  subscriptionTier?: SubscriptionTier;
-  facilitatorId?: string;
-  supportType?: 'tip' | 'monthly' | 'event';
+  priceAmount: number
+  priceCurrency: string
+  payCurrency: CryptoCurrency | string
+  orderId?: string
+  orderDescription: string
+  userId?: string
+  userEmail?: string
+  payerEmail?: string
+  subscriptionTier?: SubscriptionTier
+  facilitatorId?: string
+  supportType?: 'tip' | 'monthly' | 'event'
 }
 
 export interface PaymentWebhookData {
-  payment_id: string;
-  payment_status: PaymentStatus;
-  pay_address: string;
-  price_amount: number;
-  price_currency: string;
-  pay_amount: number;
-  actually_paid: number;
-  pay_currency: string;
-  order_id: string;
-  order_description: string;
-  purchase_id?: string;
-  outcome_amount?: number;
-  outcome_currency?: string;
+  payment_id: string
+  payment_status: PaymentStatus
+  pay_address: string
+  price_amount: number
+  price_currency: string
+  pay_amount: number
+  actually_paid: number
+  pay_currency: string
+  order_id: string
+  order_description: string
+  purchase_id?: string
+  outcome_amount?: number
+  outcome_currency?: string
 }
 
 // Configuration
-const NOWPAYMENTS_API_KEY = process.env.EXPO_PUBLIC_NOWPAYMENTS_API_KEY || '';
-const NOWPAYMENTS_API_URL = 'https://api.nowpayments.io/v1';
-const NOWPAYMENTS_SANDBOX_URL = 'https://api.sandbox.nowpayments.io/v1';
-const USE_SANDBOX = process.env.EXPO_PUBLIC_USE_SANDBOX === 'true';
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'https://api.danz.app';
-const IPN_SECRET = process.env.EXPO_PUBLIC_NOWPAYMENTS_IPN_SECRET || '';
+const NOWPAYMENTS_API_KEY = process.env.EXPO_PUBLIC_NOWPAYMENTS_API_KEY || ''
+const NOWPAYMENTS_API_URL = 'https://api.nowpayments.io/v1'
+const NOWPAYMENTS_SANDBOX_URL = 'https://api.sandbox.nowpayments.io/v1'
+const USE_SANDBOX = process.env.EXPO_PUBLIC_USE_SANDBOX === 'true'
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'https://api.danz.app'
+const IPN_SECRET = process.env.EXPO_PUBLIC_NOWPAYMENTS_IPN_SECRET || ''
 
 // Subscription tier pricing (in USD)
 const SUBSCRIPTION_PRICING = {
@@ -102,85 +102,85 @@ const SUBSCRIPTION_PRICING = {
   mover: 9.99,
   groover: 19.99,
   legend: 49.99,
-};
+}
 
 class NOWPaymentsService {
-  private api: AxiosInstance;
-  private pollInterval: NodeJS.Timeout | null = null;
+  private api: AxiosInstance
+  private pollInterval: NodeJS.Timeout | null = null
 
   constructor() {
-    const baseURL = USE_SANDBOX ? NOWPAYMENTS_SANDBOX_URL : NOWPAYMENTS_API_URL;
-    
+    const baseURL = USE_SANDBOX ? NOWPAYMENTS_SANDBOX_URL : NOWPAYMENTS_API_URL
+
     this.api = axios.create({
       baseURL,
       headers: {
         'x-api-key': NOWPAYMENTS_API_KEY,
         'Content-Type': 'application/json',
       },
-    });
+    })
 
     // Add request interceptor for logging
     this.api.interceptors.request.use(
-      (config) => {
-        console.log('NOWPayments Request:', config.method?.toUpperCase(), config.url);
-        return config;
+      config => {
+        console.log('NOWPayments Request:', config.method?.toUpperCase(), config.url)
+        return config
       },
-      (error) => {
-        console.error('NOWPayments Request Error:', error);
-        return Promise.reject(error);
-      }
-    );
+      error => {
+        console.error('NOWPayments Request Error:', error)
+        return Promise.reject(error)
+      },
+    )
 
     // Add response interceptor for error handling
     this.api.interceptors.response.use(
-      (response) => {
-        console.log('NOWPayments Response:', response.status, response.data);
-        return response;
+      response => {
+        console.log('NOWPayments Response:', response.status, response.data)
+        return response
       },
-      (error) => {
-        console.error('NOWPayments Response Error:', error.response?.data || error.message);
-        return Promise.reject(error);
-      }
-    );
+      error => {
+        console.error('NOWPayments Response Error:', error.response?.data || error.message)
+        return Promise.reject(error)
+      },
+    )
   }
 
   // Get API status
   async getAPIStatus(): Promise<{ message: string }> {
     try {
-      const response = await this.api.get('/status');
-      return response.data;
+      const response = await this.api.get('/status')
+      return response.data
     } catch (error) {
-      console.error('Get API status error:', error);
-      throw error;
+      console.error('Get API status error:', error)
+      throw error
     }
   }
 
   // Get available currencies
   async getAvailableCurrencies(): Promise<string[]> {
     try {
-      const response = await this.api.get('/currencies');
-      return response.data.currencies || [];
+      const response = await this.api.get('/currencies')
+      return response.data.currencies || []
     } catch (error) {
-      console.error('Get currencies error:', error);
-      throw error;
+      console.error('Get currencies error:', error)
+      throw error
     }
   }
 
   // Get full currency info with availability and minimum amounts
   async getFullCurrenciesInfo(): Promise<AvailableCurrency[]> {
     try {
-      const response = await this.api.get('/full-currencies');
-      return response.data.currencies || [];
+      const response = await this.api.get('/full-currencies')
+      return response.data.currencies || []
     } catch (error) {
-      console.error('Get full currencies info error:', error);
-      throw error;
+      console.error('Get full currencies info error:', error)
+      throw error
     }
   }
 
   // Get minimum payment amount
   async getMinimumPaymentAmount(
     currencyFrom: string,
-    currencyTo: string
+    currencyTo: string,
   ): Promise<MinimumPaymentAmount> {
     try {
       const response = await this.api.get('/min-amount', {
@@ -188,11 +188,11 @@ class NOWPaymentsService {
           currency_from: currencyFrom,
           currency_to: currencyTo,
         },
-      });
-      return response.data;
+      })
+      return response.data
     } catch (error) {
-      console.error('Get minimum amount error:', error);
-      throw error;
+      console.error('Get minimum amount error:', error)
+      throw error
     }
   }
 
@@ -200,7 +200,7 @@ class NOWPaymentsService {
   async getEstimatedPrice(
     amount: number,
     currencyFrom: string,
-    currencyTo: string
+    currencyTo: string,
   ): Promise<EstimatedPrice> {
     try {
       const response = await this.api.get('/estimate', {
@@ -209,11 +209,11 @@ class NOWPaymentsService {
           currency_from: currencyFrom,
           currency_to: currencyTo,
         },
-      });
-      return response.data;
+      })
+      return response.data
     } catch (error) {
-      console.error('Get estimated price error:', error);
-      throw error;
+      console.error('Get estimated price error:', error)
+      throw error
     }
   }
 
@@ -222,15 +222,15 @@ class NOWPaymentsService {
     tier: SubscriptionTier,
     payCurrency: CryptoCurrency | string,
     userId: string,
-    userEmail?: string
+    userEmail?: string,
   ): Promise<PaymentData> {
-    const priceAmount = SUBSCRIPTION_PRICING[tier];
+    const priceAmount = SUBSCRIPTION_PRICING[tier]
     if (priceAmount === 0) {
-      throw new Error('Cannot create payment for free tier');
+      throw new Error('Cannot create payment for free tier')
     }
 
-    const orderId = `sub_${tier}_${userId}_${Date.now()}`;
-    const orderDescription = `DANZ ${tier.charAt(0).toUpperCase() + tier.slice(1)} Subscription`;
+    const orderId = `sub_${tier}_${userId}_${Date.now()}`
+    const orderDescription = `DANZ ${tier.charAt(0).toUpperCase() + tier.slice(1)} Subscription`
 
     return this.createPayment({
       priceAmount,
@@ -241,7 +241,7 @@ class NOWPaymentsService {
       userId,
       userEmail,
       subscriptionTier: tier,
-    });
+    })
   }
 
   // Create payment for facilitator support
@@ -251,10 +251,10 @@ class NOWPaymentsService {
     facilitatorId: string,
     supportType: 'tip' | 'monthly' | 'event',
     userId: string,
-    userEmail?: string
+    userEmail?: string,
   ): Promise<PaymentData> {
-    const orderId = `support_${supportType}_${facilitatorId}_${Date.now()}`;
-    const orderDescription = `Facilitator Support - ${supportType}`;
+    const orderId = `support_${supportType}_${facilitatorId}_${Date.now()}`
+    const orderDescription = `Facilitator Support - ${supportType}`
 
     return this.createPayment({
       priceAmount: amount,
@@ -266,7 +266,7 @@ class NOWPaymentsService {
       userEmail,
       facilitatorId,
       supportType,
-    });
+    })
   }
 
   // Main create payment method
@@ -279,7 +279,7 @@ class NOWPaymentsService {
         facilitatorId: params.facilitatorId,
         supportType: params.supportType,
         timestamp: Date.now(),
-      };
+      }
 
       const response = await this.api.post('/payment', {
         price_amount: params.priceAmount,
@@ -293,31 +293,31 @@ class NOWPaymentsService {
         payer_email: params.payerEmail || params.userEmail,
         fixed_rate: true,
         is_fee_paid_by_user: false,
-      });
+      })
 
       const paymentData: PaymentData = {
         ...response.data,
         expiry_time: Date.now() + 1800000, // 30 minutes from now
-      };
+      }
 
       // Store payment data locally for tracking
-      await this.storePaymentLocally(paymentData, metadata);
+      await this.storePaymentLocally(paymentData, metadata)
 
-      return paymentData;
+      return paymentData
     } catch (error) {
-      console.error('Create payment error:', error);
-      throw error;
+      console.error('Create payment error:', error)
+      throw error
     }
   }
 
   // Get payment status
   async getPaymentStatus(paymentId: string): Promise<PaymentData> {
     try {
-      const response = await this.api.get(`/payment/${paymentId}`);
-      return response.data;
+      const response = await this.api.get(`/payment/${paymentId}`)
+      return response.data
     } catch (error) {
-      console.error('Get payment status error:', error);
-      throw error;
+      console.error('Get payment status error:', error)
+      throw error
     }
   }
 
@@ -326,7 +326,7 @@ class NOWPaymentsService {
     limit = 10,
     page = 0,
     sortBy = 'created_at',
-    orderBy: 'asc' | 'desc' = 'desc'
+    orderBy: 'asc' | 'desc' = 'desc',
   ): Promise<{ data: PaymentData[]; total: number }> {
     try {
       const response = await this.api.get('/payments', {
@@ -336,11 +336,11 @@ class NOWPaymentsService {
           sortBy,
           orderBy,
         },
-      });
-      return response.data;
+      })
+      return response.data
     } catch (error) {
-      console.error('Get payments list error:', error);
-      throw error;
+      console.error('Get payments list error:', error)
+      throw error
     }
   }
 
@@ -348,133 +348,127 @@ class NOWPaymentsService {
   startPaymentStatusPolling(
     paymentId: string,
     onStatusUpdate: (status: PaymentData) => void,
-    pollIntervalMs = 5000
+    pollIntervalMs = 5000,
   ): void {
-    this.stopPaymentStatusPolling(); // Clear any existing polling
+    this.stopPaymentStatusPolling() // Clear any existing polling
 
     const poll = async () => {
       try {
-        const status = await this.getPaymentStatus(paymentId);
-        onStatusUpdate(status);
+        const status = await this.getPaymentStatus(paymentId)
+        onStatusUpdate(status)
 
         // Stop polling if payment is in final state
         if (this.isPaymentFinalState(status.payment_status)) {
-          this.stopPaymentStatusPolling();
-          await this.handlePaymentCompletion(status);
+          this.stopPaymentStatusPolling()
+          await this.handlePaymentCompletion(status)
         }
       } catch (error) {
-        console.error('Polling error:', error);
+        console.error('Polling error:', error)
       }
-    };
+    }
 
     // Initial poll
-    poll();
+    poll()
 
     // Set up interval
-    this.pollInterval = setInterval(poll, pollIntervalMs);
+    this.pollInterval = setInterval(poll, pollIntervalMs)
   }
 
   // Stop polling for payment status
   stopPaymentStatusPolling(): void {
     if (this.pollInterval) {
-      clearInterval(this.pollInterval);
-      this.pollInterval = null;
+      clearInterval(this.pollInterval)
+      this.pollInterval = null
     }
   }
 
   // Check if payment is in final state
   private isPaymentFinalState(status: PaymentStatus): boolean {
-    return ['confirmed', 'finished', 'failed', 'refunded', 'expired'].includes(status);
+    return ['confirmed', 'finished', 'failed', 'refunded', 'expired'].includes(status)
   }
 
   // Handle payment completion
   private async handlePaymentCompletion(paymentData: PaymentData): Promise<void> {
     try {
       // Get stored metadata
-      const metadata = await this.getStoredPaymentMetadata(paymentData.payment_id);
-      
+      const metadata = await this.getStoredPaymentMetadata(paymentData.payment_id)
+
       if (!metadata) {
-        console.warn('No metadata found for payment:', paymentData.payment_id);
-        return;
+        console.warn('No metadata found for payment:', paymentData.payment_id)
+        return
       }
 
       // Update based on payment type
       if (metadata.subscriptionTier && paymentData.payment_status === 'finished') {
-        await this.updateUserSubscription(metadata.userId, metadata.subscriptionTier);
+        await this.updateUserSubscription(metadata.userId, metadata.subscriptionTier)
       } else if (metadata.facilitatorId && paymentData.payment_status === 'finished') {
         await this.recordFacilitatorSupport(
           metadata.userId,
           metadata.facilitatorId,
           metadata.supportType,
-          paymentData.price_amount
-        );
+          paymentData.price_amount,
+        )
       }
 
       // Clear stored payment data
-      await this.clearStoredPayment(paymentData.payment_id);
+      await this.clearStoredPayment(paymentData.payment_id)
     } catch (error) {
-      console.error('Handle payment completion error:', error);
+      console.error('Handle payment completion error:', error)
     }
   }
 
   // Store payment data locally
-  private async storePaymentLocally(
-    paymentData: PaymentData,
-    metadata: any
-  ): Promise<void> {
+  private async storePaymentLocally(paymentData: PaymentData, metadata: any): Promise<void> {
     try {
-      const key = `payment_${paymentData.payment_id}`;
+      const key = `payment_${paymentData.payment_id}`
       const data = {
         paymentData,
         metadata,
         createdAt: Date.now(),
-      };
-      await AsyncStorage.setItem(key, JSON.stringify(data));
+      }
+      await AsyncStorage.setItem(key, JSON.stringify(data))
     } catch (error) {
-      console.error('Store payment locally error:', error);
+      console.error('Store payment locally error:', error)
     }
   }
 
   // Get stored payment metadata
   private async getStoredPaymentMetadata(paymentId: string): Promise<any> {
     try {
-      const key = `payment_${paymentId}`;
-      const data = await AsyncStorage.getItem(key);
+      const key = `payment_${paymentId}`
+      const data = await AsyncStorage.getItem(key)
       if (data) {
-        const parsed = JSON.parse(data);
-        return parsed.metadata;
+        const parsed = JSON.parse(data)
+        return parsed.metadata
       }
-      return null;
+      return null
     } catch (error) {
-      console.error('Get stored payment metadata error:', error);
-      return null;
+      console.error('Get stored payment metadata error:', error)
+      return null
     }
   }
 
   // Clear stored payment
   private async clearStoredPayment(paymentId: string): Promise<void> {
     try {
-      const key = `payment_${paymentId}`;
-      await AsyncStorage.removeItem(key);
+      const key = `payment_${paymentId}`
+      await AsyncStorage.removeItem(key)
     } catch (error) {
-      console.error('Clear stored payment error:', error);
+      console.error('Clear stored payment error:', error)
     }
   }
 
   // Update user subscription in Supabase
-  private async updateUserSubscription(
-    userId: string,
-    tier: SubscriptionTier
-  ): Promise<void> {
+  private async updateUserSubscription(userId: string, tier: SubscriptionTier): Promise<void> {
     try {
       // TODO: Update user subscription via backend API
       console.log('Updating user subscription:', {
         userId,
         tier,
-      });
+      })
     } catch (error) {
-      console.error('Update user subscription error:', error);
-      throw error;
+      console.error('Update user subscription error:', error)
+      throw error
     }
   }
 
@@ -483,7 +477,7 @@ class NOWPaymentsService {
     userId: string,
     facilitatorId: string,
     supportType: string,
-    amount: number
+    amount: number,
   ): Promise<void> {
     try {
       // TODO: Record facilitator support via backend API
@@ -492,48 +486,45 @@ class NOWPaymentsService {
         facilitatorId,
         supportType,
         amount,
-      });
+      })
     } catch (error) {
-      console.error('Record facilitator support error:', error);
-      throw error;
+      console.error('Record facilitator support error:', error)
+      throw error
     }
   }
 
   // Verify IPN signature for webhook security
   // Note: In React Native, webhook signature verification should be done on the backend
   // This is kept for reference but actual verification happens server-side
-  verifyIPNSignature(payload: any, signature: string): boolean {
+  verifyIPNSignature(_payload: any, _signature: string): boolean {
     if (!IPN_SECRET) {
-      console.warn('IPN secret not configured');
-      return false;
+      console.warn('IPN secret not configured')
+      return false
     }
 
     // In React Native, we cannot verify HMAC-SHA512 signatures directly
     // This should be handled by your backend server
-    console.warn('Webhook signature verification should be done on the backend');
-    
+    console.warn('Webhook signature verification should be done on the backend')
+
     // For development/testing, you can temporarily return true
     // In production, always verify signatures on your backend
-    return true;
+    return true
   }
 
   // Process webhook from NOWPayments
-  async processWebhook(
-    payload: PaymentWebhookData,
-    signature?: string
-  ): Promise<void> {
+  async processWebhook(payload: PaymentWebhookData, signature?: string): Promise<void> {
     try {
       // Verify signature if provided
       if (signature && !this.verifyIPNSignature(payload, signature)) {
-        throw new Error('Invalid webhook signature');
+        throw new Error('Invalid webhook signature')
       }
 
       // Get stored metadata
-      const metadata = await this.getStoredPaymentMetadata(payload.payment_id);
-      
+      const metadata = await this.getStoredPaymentMetadata(payload.payment_id)
+
       if (!metadata) {
-        console.warn('No metadata found for webhook payment:', payload.payment_id);
-        return;
+        console.warn('No metadata found for webhook payment:', payload.payment_id)
+        return
       }
 
       // Process based on payment status
@@ -541,41 +532,41 @@ class NOWPaymentsService {
         const paymentData: PaymentData = {
           ...payload,
           expiry_time: undefined,
-        };
-        await this.handlePaymentCompletion(paymentData);
+        }
+        await this.handlePaymentCompletion(paymentData)
       }
     } catch (error) {
-      console.error('Process webhook error:', error);
-      throw error;
+      console.error('Process webhook error:', error)
+      throw error
     }
   }
 
   // Clean up expired payments
   async cleanupExpiredPayments(): Promise<void> {
     try {
-      const keys = await AsyncStorage.getAllKeys();
-      const paymentKeys = keys.filter(key => key.startsWith('payment_'));
-      
+      const keys = await AsyncStorage.getAllKeys()
+      const paymentKeys = keys.filter(key => key.startsWith('payment_'))
+
       for (const key of paymentKeys) {
-        const data = await AsyncStorage.getItem(key);
+        const data = await AsyncStorage.getItem(key)
         if (data) {
-          const parsed = JSON.parse(data);
-          const age = Date.now() - parsed.createdAt;
-          
+          const parsed = JSON.parse(data)
+          const age = Date.now() - parsed.createdAt
+
           // Remove payments older than 24 hours
           if (age > 86400000) {
-            await AsyncStorage.removeItem(key);
+            await AsyncStorage.removeItem(key)
           }
         }
       }
     } catch (error) {
-      console.error('Cleanup expired payments error:', error);
+      console.error('Cleanup expired payments error:', error)
     }
   }
 }
 
 // Export singleton instance
-export const nowPaymentsService = new NOWPaymentsService();
+export const nowPaymentsService = new NOWPaymentsService()
 
 // Export crypto currency configurations
 export const CRYPTO_CONFIGS = {
@@ -585,6 +576,6 @@ export const CRYPTO_CONFIGS = {
   usdt: { name: 'Tether', symbol: 'USDT', icon: '₮', color: '#26a17b', decimals: 6 },
   bnb: { name: 'BNB', symbol: 'BNB', icon: 'B', color: '#f3ba2f', decimals: 18 },
   sol: { name: 'Solana', symbol: 'SOL', icon: 'S', color: '#14f195', decimals: 9 },
-};
+}
 
-export default nowPaymentsService;
+export default nowPaymentsService

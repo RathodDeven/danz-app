@@ -1,8 +1,8 @@
-import React from 'react'
-import { View, Text, StyleSheet, TouchableOpacity, Linking } from 'react-native'
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons'
-import { useTheme } from '../../contexts/ThemeContext'
+import { FontAwesome5, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import type React from 'react'
+import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { User } from '../../contexts/AppContext'
+import { useTheme } from '../../contexts/ThemeContext'
 
 interface ProfileInfoProps {
   user: User | null
@@ -22,14 +22,14 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({ user }) => {
 
   const openSocial = (platform: string, handle?: string) => {
     if (!handle) return
-    
+
     const urls: { [key: string]: string } = {
       instagram: `https://instagram.com/${handle}`,
       tiktok: `https://tiktok.com/@${handle}`,
       youtube: `https://youtube.com/@${handle}`,
       twitter: `https://twitter.com/${handle}`,
     }
-    
+
     openLink(urls[platform])
   }
 
@@ -38,10 +38,12 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({ user }) => {
       icon: 'calendar-outline',
       iconType: 'ionicons',
       label: 'Member Since',
-      value: user.created_at ? new Date(user.created_at).toLocaleDateString('en-US', {
-        month: 'long',
-        year: 'numeric',
-      }) : null,
+      value: user.created_at
+        ? new Date(user.created_at).toLocaleDateString('en-US', {
+            month: 'long',
+            year: 'numeric',
+          })
+        : null,
       onPress: null,
     },
     {
@@ -128,7 +130,7 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({ user }) => {
             <TouchableOpacity
               key={index}
               style={styles.infoItem}
-              onPress={item.onPress}
+              onPress={item.onPress || undefined}
               disabled={!item.onPress}
             >
               <View style={styles.infoIcon}>

@@ -1,51 +1,54 @@
 // DANZ Design System - Beautiful, cohesive UI/UX with Responsive Scaling
-import { Dimensions } from 'react-native';
-import { 
-  responsiveFontSize, 
-  responsiveSpacing, 
-  componentSizes, 
+import { Dimensions } from 'react-native'
+import {
+  componentSizes,
   layoutMetrics,
+  responsiveFontSize,
+  responsiveSpacing,
   scale,
-  verticalScale 
-} from './responsive';
+} from './responsive'
 
-const { width, height } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window')
 
 export const designSystem = {
   // Enhanced Color Palette
   colors: {
     // Primary Colors
-    primary: '#FF6EC7',      // Neon Pink
+    primary: '#FF6EC7', // Neon Pink
     primaryDark: '#E854B1',
     primaryLight: '#FFB3E0',
-    
-    secondary: '#B967FF',    // Neon Purple
+
+    secondary: '#B967FF', // Neon Purple
     secondaryDark: '#9B42F5',
     secondaryLight: '#D4A5FF',
-    
+
     // Accent Colors
-    accent: '#01FFF7',       // Cyan
+    accent: '#01FFF7', // Cyan
     accentYellow: '#FFE66D', // Warm Yellow
-    accentGreen: '#00FF88',  // Neon Green
-    
+    accentGreen: '#00FF88', // Neon Green
+
     // Background Colors
     background: '#0A0A0F',
     backgroundSecondary: '#12121A',
     surface: '#1A1A25',
     surfaceLight: '#232330',
-    
+
     // Text Colors
     text: '#FFFFFF',
     textSecondary: '#B8B8C8',
     textTertiary: '#7A7A8E',
     textInverse: '#0A0A0F',
-    
+
     // Semantic Colors
     success: '#00FF88',
     warning: '#FFE66D',
     error: '#FF4757',
     info: '#01FFF7',
-    
+
+    // Additional Colors
+    white: '#FFFFFF',
+    dark: '#0A0A0F',
+
     // Gradient Colors
     gradients: {
       primary: ['#FF6EC7', '#B967FF'] as readonly [string, string],
@@ -55,12 +58,12 @@ export const designSystem = {
       cosmic: ['#B967FF', '#FF6EC7', '#01FFF7'] as readonly [string, string, string],
       dark: ['#1A1A25', '#0A0A0F'] as readonly [string, string],
     },
-    
+
     // Overlay
     overlay: 'rgba(0, 0, 0, 0.5)',
     overlayLight: 'rgba(255, 255, 255, 0.1)',
   },
-  
+
   // Typography - Responsive
   typography: {
     fontFamily: {
@@ -84,10 +87,10 @@ export const designSystem = {
       widest: 2,
     },
   },
-  
+
   // Spacing System - Responsive
   spacing: responsiveSpacing, // Now using responsive spacing
-  
+
   // Border Radius - Responsive
   borderRadius: {
     xs: scale(4),
@@ -98,7 +101,7 @@ export const designSystem = {
     xxl: scale(32),
     full: 999,
   },
-  
+
   // Shadows
   shadows: {
     sm: {
@@ -137,7 +140,7 @@ export const designSystem = {
       elevation: 0,
     },
   },
-  
+
   // Animation
   animation: {
     duration: {
@@ -155,7 +158,7 @@ export const designSystem = {
       bounce: [0.68, -0.55, 0.265, 1.55],
     },
   },
-  
+
   // Layout - Responsive
   layout: {
     screenWidth: width,
@@ -167,7 +170,7 @@ export const designSystem = {
     tabBarHeight: componentSizes.tabBarHeight,
     headerHeight: componentSizes.headerHeight,
   },
-  
+
   // Z-Index
   zIndex: {
     base: 0,
@@ -179,26 +182,25 @@ export const designSystem = {
     tooltip: 600,
     toast: 700,
   },
-  
+
   // Component Sizes - Responsive
   components: componentSizes,
-};
+}
 
 // Helper functions for consistent styling
 export const createGradient = (colors: string[], start = { x: 0, y: 0 }, end = { x: 1, y: 1 }) => ({
   colors,
   start,
   end,
-});
+})
 
-export const createShadow = (type: keyof typeof designSystem.shadows) => 
-  designSystem.shadows[type];
+export const createShadow = (type: keyof typeof designSystem.shadows) => designSystem.shadows[type]
 
 export const hexToRgba = (hex: string, alpha: number): string => {
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-};
+  const r = parseInt(hex.slice(1, 3), 16)
+  const g = parseInt(hex.slice(3, 5), 16)
+  const b = parseInt(hex.slice(5, 7), 16)
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`
+}
 
-export default designSystem;
+export default designSystem

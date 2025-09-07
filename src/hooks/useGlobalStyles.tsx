@@ -1,98 +1,97 @@
-import { useMemo } from 'react';
-import { StyleSheet, TextStyle, ViewStyle } from 'react-native';
-import { useTheme } from '../contexts/ThemeContext';
-import { useAccessibility } from '../contexts/AccessibilityContext';
+import { useMemo } from 'react'
+import { StyleSheet, type TextStyle, type ViewStyle } from 'react-native'
+import { useAccessibility } from '../contexts/AccessibilityContext'
+import { useTheme } from '../contexts/ThemeContext'
 
 /**
  * Create static style structure without colors
  * This is created once and never recreated during renders
  */
-const createStaticStyles = () => StyleSheet.create({
-  // Headers
-  h1: {
-    // fontSize, lineHeight, and fontWeight will be added dynamically
-  } as TextStyle,
-  h2: {} as TextStyle,
-  h3: {} as TextStyle,
-  h4: {} as TextStyle,
-  h5: {} as TextStyle,
-  h6: {} as TextStyle,
+const createStaticStyles = () =>
+  StyleSheet.create({
+    // Headers
+    h1: {
+      // fontSize, lineHeight, and fontWeight will be added dynamically
+    } as TextStyle,
+    h2: {} as TextStyle,
+    h3: {} as TextStyle,
+    h4: {} as TextStyle,
+    h5: {} as TextStyle,
+    h6: {} as TextStyle,
 
-  // Body text
-  text: {} as TextStyle,
-  textLarge: {} as TextStyle,
-  textSmall: {} as TextStyle,
-  textTiny: {} as TextStyle,
+    // Body text
+    text: {} as TextStyle,
+    textLarge: {} as TextStyle,
+    textSmall: {} as TextStyle,
+    textTiny: {} as TextStyle,
 
-  // Special text
-  title: {} as TextStyle,
-  subtitle: {} as TextStyle,
-  label: {} as TextStyle,
-  caption: {} as TextStyle,
-  micro: {} as TextStyle,
+    // Special text
+    title: {} as TextStyle,
+    subtitle: {} as TextStyle,
+    label: {} as TextStyle,
+    caption: {} as TextStyle,
+    micro: {} as TextStyle,
 
-  // Button text
-  buttonText: {} as TextStyle,
-  buttonTextSmall: {} as TextStyle,
+    // Button text
+    buttonText: {} as TextStyle,
+    buttonTextSmall: {} as TextStyle,
 
-  // Colored text variants
-  textPrimary: {} as TextStyle,
-  textSecondary: {} as TextStyle,
-  textAccent: {} as TextStyle,
-  textSuccess: {} as TextStyle,
-  textError: {} as TextStyle,
-  textWarning: {} as TextStyle,
+    // Colored text variants
+    textPrimary: {} as TextStyle,
+    textSecondary: {} as TextStyle,
+    textAccent: {} as TextStyle,
+    textSuccess: {} as TextStyle,
+    textError: {} as TextStyle,
+    textWarning: {} as TextStyle,
 
-  // Container styles with responsive spacing
-  container: {
-    flex: 1,
-  } as ViewStyle,
-  content: {} as ViewStyle,
-  section: {} as ViewStyle,
-  card: {
-    borderRadius: 12,
-  } as ViewStyle,
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  } as ViewStyle,
-  spaceBetween: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  } as ViewStyle,
+    // Container styles with responsive spacing
+    container: {
+      flex: 1,
+    } as ViewStyle,
+    content: {} as ViewStyle,
+    section: {} as ViewStyle,
+    card: {
+      borderRadius: 12,
+    } as ViewStyle,
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+    } as ViewStyle,
+    spaceBetween: {
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+    } as ViewStyle,
 
-  // Spacing helpers
-  marginXS: {} as ViewStyle,
-  marginSM: {} as ViewStyle,
-  marginMD: {} as ViewStyle,
-  marginLG: {} as ViewStyle,
-  marginXL: {} as ViewStyle,
-  paddingXS: {} as ViewStyle,
-  paddingSM: {} as ViewStyle,
-  paddingMD: {} as ViewStyle,
-  paddingLG: {} as ViewStyle,
-  paddingXL: {} as ViewStyle,
-});
+    // Spacing helpers
+    marginXS: {} as ViewStyle,
+    marginSM: {} as ViewStyle,
+    marginMD: {} as ViewStyle,
+    marginLG: {} as ViewStyle,
+    marginXL: {} as ViewStyle,
+    paddingXS: {} as ViewStyle,
+    paddingSM: {} as ViewStyle,
+    paddingMD: {} as ViewStyle,
+    paddingLG: {} as ViewStyle,
+    paddingXL: {} as ViewStyle,
+  })
 
 // Create static styles once
-const staticStyles = createStaticStyles();
+const staticStyles = createStaticStyles()
 
 /**
  * Global styles hook that automatically applies theme and accessibility settings
  * This should be used in all screens for consistent text sizing
  */
 export const useGlobalStyles = () => {
-  const { theme } = useTheme();
-  const { fontSizes, spacing, getLineHeight, boldText, highContrast } = useAccessibility();
+  const { theme } = useTheme()
+  const { fontSizes, spacing, getLineHeight, boldText, highContrast } = useAccessibility()
 
   // Memoize dynamic styles to prevent unnecessary re-renders
   const styles = useMemo(() => {
     // Apply high contrast adjustments if enabled
-    const textColor = highContrast ? theme.colors.text : theme.colors.text;
-    const textSecondaryColor = highContrast 
-      ? theme.colors.text + 'CC' 
-      : theme.colors.textSecondary;
+    const textColor = highContrast ? theme.colors.text : theme.colors.text
+    const textSecondaryColor = highContrast ? `${theme.colors.text}CC` : theme.colors.textSecondary
 
     // Create a new object with dynamic values applied to static styles
     return {
@@ -300,23 +299,23 @@ export const useGlobalStyles = () => {
       paddingMD: { ...staticStyles.paddingMD, padding: spacing.md } as ViewStyle,
       paddingLG: { ...staticStyles.paddingLG, padding: spacing.lg } as ViewStyle,
       paddingXL: { ...staticStyles.paddingXL, padding: spacing.xl } as ViewStyle,
-    };
-  }, [theme, fontSizes, spacing, getLineHeight, boldText, highContrast]);
+    }
+  }, [theme, fontSizes, spacing, getLineHeight, boldText, highContrast])
 
   return {
     styles,
     theme,
     fontSizes,
     spacing,
-  };
-};
+  }
+}
 
 // Export a helper to get specific text style with color override
 export const getTextStyle = (
   styles: ReturnType<typeof useGlobalStyles>['styles'],
   styleName: keyof ReturnType<typeof useGlobalStyles>['styles'],
-  color?: string
+  color?: string,
 ): TextStyle => {
-  const baseStyle = styles[styleName] as TextStyle;
-  return color ? { ...baseStyle, color } : baseStyle;
-};
+  const baseStyle = styles[styleName] as TextStyle
+  return color ? { ...baseStyle, color } : baseStyle
+}

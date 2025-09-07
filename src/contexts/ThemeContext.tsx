@@ -1,47 +1,56 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import AsyncStorage from '@react-native-async-storage/async-storage'
+import type React from 'react'
+import { createContext, type ReactNode, useContext, useEffect, useState } from 'react'
 
-export type ThemeName = 'neon' | 'midnight' | 'sunset' | 'forest' | 'ocean' | 'lavender' | 'cyberpunk' | 'monochrome';
+export type ThemeName =
+  | 'neon'
+  | 'midnight'
+  | 'sunset'
+  | 'forest'
+  | 'ocean'
+  | 'lavender'
+  | 'cyberpunk'
+  | 'monochrome'
 
 export interface ThemeColors {
   // Primary colors
-  primary: string;
-  secondary: string;
-  accent: string;
-  
+  primary: string
+  secondary: string
+  accent: string
+
   // Background colors
-  background: string;
-  surface: string;
-  card: string;
-  
+  background: string
+  surface: string
+  card: string
+
   // Text colors
-  text: string;
-  textSecondary: string;
-  textMuted: string;
-  
+  text: string
+  textSecondary: string
+  textMuted: string
+
   // Status colors
-  success: string;
-  warning: string;
-  error: string;
-  info: string;
-  
+  success: string
+  warning: string
+  error: string
+  info: string
+
   // Special colors
-  border: string;
-  overlay: string;
-  highlight: string;
-  shadow: string;
+  border: string
+  overlay: string
+  highlight: string
+  shadow: string
 }
 
 export interface Theme {
-  name: ThemeName;
-  displayName: string;
-  colors: ThemeColors;
-  isDark: boolean;
+  name: ThemeName
+  displayName: string
+  colors: ThemeColors
+  isDark: boolean
   gradients: {
-    primary: string[];
-    secondary: string[];
-    accent: string[];
-  };
+    primary: string[]
+    secondary: string[]
+    accent: string[]
+  }
 }
 
 // Theme definitions
@@ -278,71 +287,71 @@ const themes: Record<ThemeName, Theme> = {
       accent: ['#404040', '#000000'],
     },
   },
-};
-
-interface ThemeContextValue {
-  theme: Theme;
-  themeName: ThemeName;
-  setTheme: (name: ThemeName) => void;
-  availableThemes: typeof themes;
-  isThemePreviewActive: boolean;
-  previewTheme: Theme | null;
-  startThemePreview: () => void;
-  endThemePreview: () => void;
-  setPreviewTheme: (name: ThemeName) => void;
 }
 
-const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
+interface ThemeContextValue {
+  theme: Theme
+  themeName: ThemeName
+  setTheme: (name: ThemeName) => void
+  availableThemes: typeof themes
+  isThemePreviewActive: boolean
+  previewTheme: Theme | null
+  startThemePreview: () => void
+  endThemePreview: () => void
+  setPreviewTheme: (name: ThemeName) => void
+}
 
-const THEME_STORAGE_KEY = '@danz:theme';
+const ThemeContext = createContext<ThemeContextValue | undefined>(undefined)
+
+const THEME_STORAGE_KEY = '@danz:theme'
 
 export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [themeName, setThemeName] = useState<ThemeName>('neon');
-  const [isThemePreviewActive, setIsThemePreviewActive] = useState(false);
-  const [previewTheme, setPreviewThemeState] = useState<Theme | null>(null);
-
-  // Load saved theme on mount
-  useEffect(() => {
-    loadSavedTheme();
-  }, []);
+  const [themeName, setThemeName] = useState<ThemeName>('neon')
+  const [isThemePreviewActive, setIsThemePreviewActive] = useState(false)
+  const [previewTheme, setPreviewThemeState] = useState<Theme | null>(null)
 
   const loadSavedTheme = async () => {
     try {
-      const savedTheme = await AsyncStorage.getItem(THEME_STORAGE_KEY);
+      const savedTheme = await AsyncStorage.getItem(THEME_STORAGE_KEY)
       if (savedTheme && savedTheme in themes) {
-        setThemeName(savedTheme as ThemeName);
+        setThemeName(savedTheme as ThemeName)
       }
     } catch (error) {
-      console.error('Error loading theme:', error);
+      console.error('Error loading theme:', error)
     }
-  };
+  }
+
+  // Load saved theme on mount
+  useEffect(() => {
+    loadSavedTheme()
+  }, [loadSavedTheme])
 
   const setTheme = async (name: ThemeName) => {
     try {
-      setThemeName(name);
-      await AsyncStorage.setItem(THEME_STORAGE_KEY, name);
+      setThemeName(name)
+      await AsyncStorage.setItem(THEME_STORAGE_KEY, name)
     } catch (error) {
-      console.error('Error saving theme:', error);
+      console.error('Error saving theme:', error)
     }
-  };
+  }
 
   const startThemePreview = () => {
-    setIsThemePreviewActive(true);
-    setPreviewThemeState(themes[themeName]);
-  };
+    setIsThemePreviewActive(true)
+    setPreviewThemeState(themes[themeName])
+  }
 
   const endThemePreview = () => {
-    setIsThemePreviewActive(false);
-    setPreviewThemeState(null);
-  };
+    setIsThemePreviewActive(false)
+    setPreviewThemeState(null)
+  }
 
   const setPreviewTheme = (name: ThemeName) => {
     if (isThemePreviewActive) {
-      setPreviewThemeState(themes[name]);
+      setPreviewThemeState(themes[name])
     }
-  };
+  }
 
-  const currentTheme = isThemePreviewActive && previewTheme ? previewTheme : themes[themeName];
+  const currentTheme = isThemePreviewActive && previewTheme ? previewTheme : themes[themeName]
 
   const value: ThemeContextValue = {
     theme: currentTheme,
@@ -354,15 +363,15 @@ export const ThemeProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     startThemePreview,
     endThemePreview,
     setPreviewTheme,
-  };
+  }
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
-};
+  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>
+}
 
 export const useTheme = () => {
-  const context = useContext(ThemeContext);
+  const context = useContext(ThemeContext)
   if (!context) {
-    throw new Error('useTheme must be used within a ThemeProvider');
+    throw new Error('useTheme must be used within a ThemeProvider')
   }
-  return context;
-};
+  return context
+}

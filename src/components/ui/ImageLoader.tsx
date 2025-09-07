@@ -120,14 +120,7 @@ export const ImageLoader: React.FC<ImageLoaderProps> = ({
       )}
 
       {/* Actual Image - always rendered on top */}
-      {!error && (
-        <Image
-          {...imageProps}
-          source={imageSource}
-          style={style}
-          onError={handleError}
-        />
-      )}
+      {!error && <Image {...imageProps} source={imageSource} style={style} onError={handleError} />}
     </View>
   )
 }

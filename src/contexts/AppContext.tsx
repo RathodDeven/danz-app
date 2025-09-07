@@ -15,6 +15,7 @@ import { setPrivyAccessToken, userAPI } from '../services/api'
 export interface User {
   id: string
   privy_id: string
+  role?: 'user' | 'manager' | 'admin'
   email?: string
   wallet_address?: string
   username?: string
@@ -36,8 +37,12 @@ export interface User {
   created_at: string
   updated_at: string
   // App-specific fields (computed/additional)
+  name?: string // Display name or username
   level?: 'Beginner' | 'Mover' | 'Groover' | 'Flow Master' | 'Legend'
   xp?: number
+  danz_balance?: number
+  subscription_tier?: 'free' | 'mover' | 'groover' | 'legend'
+  subscription_id?: string
   achievements?: Achievement[]
   bonds?: DanceBond[]
 }
@@ -481,7 +486,6 @@ interface AppContextType {
 
 const AppContext = createContext<AppContextType | undefined>(undefined)
 
-
 // Provider Component
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(appReducer, initialState)
@@ -548,6 +552,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
         const appUser: User = {
           id: backendUser.privy_id,
           privy_id: backendUser.privy_id,
+          role: backendUser.role || 'user',
           email: backendUser.email,
           wallet_address: backendUser.wallet_address,
           username: backendUser.username,
@@ -744,7 +749,7 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
       // Login is handled by Privy in AuthScreen
       // This method is kept for compatibility
       // The actual authentication happens through Privy OAuth providers
-   } catch (error) {
+    } catch (error) {
       dispatch({ type: 'SET_ERROR', payload: 'Login failed' })
       throw error
     } finally {

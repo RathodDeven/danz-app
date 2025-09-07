@@ -1,41 +1,42 @@
-import React, { useState, useRef, useEffect } from 'react';
+import { Ionicons } from '@expo/vector-icons'
+import { useLoginWithEmail } from '@privy-io/expo'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  TextInput,
   ActivityIndicator,
   Alert,
+  Animated,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
-  Animated,
   SafeAreaView,
-  Keyboard,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
-import { useLoginWithEmail } from '@privy-io/expo';
-import { designSystem } from '../styles/designSystem';
-import { scale, verticalScale, moderateScale } from '../styles/responsive';
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { designSystem } from '../styles/designSystem'
+import { moderateScale, scale, verticalScale } from '../styles/responsive'
 
 interface EmailLoginScreenProps {
-  onSuccess: () => void;
-  onBack: () => void;
+  onSuccess: () => void
+  onBack: () => void
 }
 
 export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, onBack }) => {
-  const [email, setEmail] = useState('');
-  const [code, setCode] = useState('');
-  const [step, setStep] = useState<'email' | 'code'>('email');
-  const [isLoading, setIsLoading] = useState(false);
-  const [resendTimer, setResendTimer] = useState(0);
+  const [email, setEmail] = useState('')
+  const [code, setCode] = useState('')
+  const [step, setStep] = useState<'email' | 'code'>('email')
+  const [isLoading, setIsLoading] = useState(false)
+  const [resendTimer, setResendTimer] = useState(0)
 
-  const { sendCode, loginWithCode } = useLoginWithEmail();
+  const { sendCode, loginWithCode } = useLoginWithEmail()
 
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(50)).current;
-  const codeInputRefs = useRef<TextInput[]>([]);
+  const fadeAnim = useRef(new Animated.Value(0)).current
+  const slideAnim = useRef(new Animated.Value(50)).current
+  const codeInputRefs = useRef<TextInput[]>([])
 
   useEffect(() => {
     Animated.parallel([
@@ -50,34 +51,34 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
         friction: 8,
         useNativeDriver: true,
       }),
-    ]).start();
-  }, [fadeAnim, slideAnim]);
+    ]).start()
+  }, [fadeAnim, slideAnim])
 
   useEffect(() => {
     if (resendTimer > 0) {
-      const timer = setTimeout(() => setResendTimer(resendTimer - 1), 1000);
-      return () => clearTimeout(timer);
+      const timer = setTimeout(() => setResendTimer(resendTimer - 1), 1000)
+      return () => clearTimeout(timer)
     }
-  }, [resendTimer]);
+  }, [resendTimer])
 
   const handleSendCode = async () => {
-    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedEmail = email.trim().toLowerCase()
     if (!trimmedEmail || !trimmedEmail.includes('@')) {
-      Alert.alert('Invalid Email', 'Please enter a valid email address');
-      return;
+      Alert.alert('Invalid Email', 'Please enter a valid email address')
+      return
     }
 
     try {
-      setIsLoading(true);
-      console.log('Sending code to:', trimmedEmail);
-      
+      setIsLoading(true)
+      console.log('Sending code to:', trimmedEmail)
+
       await sendCode({ email: trimmedEmail })
-      
+
       // Update email to trimmed version
-      setEmail(trimmedEmail);
-      setStep('code');
-      setResendTimer(60);
-      
+      setEmail(trimmedEmail)
+      setStep('code')
+      setResendTimer(60)
+
       // Animate transition to code screen
       Animated.parallel([
         Animated.timing(fadeAnim, {
@@ -93,134 +94,144 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
         }).start(() => {
           // Focus first code input after animation
           setTimeout(() => {
-            codeInputRefs.current[0]?.focus();
-          }, 100);
-        });
-      });
+            codeInputRefs.current[0]?.focus()
+          }, 100)
+        })
+      })
     } catch (error) {
-      console.error('Failed to send code:', error);
-      const errorMessage = (error as any)?.message || 'Failed to send verification code. Please try again.';
-      Alert.alert('Error', errorMessage);
+      console.error('Failed to send code:', error)
+      const errorMessage =
+        (error as any)?.message || 'Failed to send verification code. Please try again.'
+      Alert.alert('Error', errorMessage)
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   const handleVerifyCode = async (codeToVerify?: string) => {
-    const trimmedCode = (codeToVerify || code).trim();
-    console.log('handleVerifyCode called with:', trimmedCode, 'length:', trimmedCode.length);
+    const trimmedCode = (codeToVerify || code).trim()
+    console.log('handleVerifyCode called with:', trimmedCode, 'length:', trimmedCode.length)
     if (!trimmedCode || trimmedCode.length !== 6) {
-      Alert.alert('Invalid Code', 'Please enter all 6 digits of the verification code');
-      setIsLoading(false);
-      return;
+      Alert.alert('Invalid Code', 'Please enter all 6 digits of the verification code')
+      setIsLoading(false)
+      return
     }
 
     try {
-      setIsLoading(true);
-      console.log('Verifying code:', trimmedCode, 'for email:', email);
-      
-      await loginWithCode({ 
+      setIsLoading(true)
+      console.log('Verifying code:', trimmedCode, 'for email:', email)
+
+      await loginWithCode({
         code: trimmedCode,
-        email: email.trim() 
+        email: email.trim(),
       })
-      
+
       // Wait for authentication to complete
       setTimeout(() => {
-        onSuccess();
-      }, 1000);
+        onSuccess()
+      }, 1000)
     } catch (error) {
-      console.error('Failed to verify code:', error);
-      const errorMessage = (error as any)?.message || 'Invalid verification code. Please try again.';
-      Alert.alert('Verification Failed', errorMessage);
-      
+      console.error('Failed to verify code:', error)
+      const errorMessage = (error as any)?.message || 'Invalid verification code. Please try again.'
+      Alert.alert('Verification Failed', errorMessage)
+
       // Clear the code for retry
-      setCode('');
+      setCode('')
       // Focus first input for retry
       setTimeout(() => {
-        codeInputRefs.current[0]?.focus();
-      }, 500);
+        codeInputRefs.current[0]?.focus()
+      }, 500)
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   const handleResendCode = async () => {
-    if (resendTimer > 0) return;
-    
+    if (resendTimer > 0) return
+
     try {
-      setIsLoading(true);
-      
+      setIsLoading(true)
+
       // Clear the existing code
-      setCode('');
-      
+      setCode('')
+
       // Send new code
       await sendCode({ email: email.trim() })
-      setResendTimer(60);
-      
-      Alert.alert('Success', 'A new verification code has been sent to your email');
-      
+      setResendTimer(60)
+
+      Alert.alert('Success', 'A new verification code has been sent to your email')
+
       // Focus the first input field
       setTimeout(() => {
-        codeInputRefs.current[0]?.focus();
-      }, 500);
+        codeInputRefs.current[0]?.focus()
+      }, 500)
     } catch (error) {
-      console.error('Failed to resend code:', error);
-      const errorMessage = (error as any)?.message || 'Failed to resend code. Please try again.';
-      Alert.alert('Error', errorMessage);
+      console.error('Failed to resend code:', error)
+      const errorMessage = (error as any)?.message || 'Failed to resend code. Please try again.'
+      Alert.alert('Error', errorMessage)
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   const handleCodeInput = (value: string, index: number) => {
     // Check if user pasted a full code
     if (value.length > 1) {
       // User pasted multiple digits, fill all inputs
-      const pastedCode = value.replace(/\D/g, '').slice(0, 6);
-      console.log('Pasted code:', pastedCode, 'length:', pastedCode.length);
-      setCode(pastedCode);
-      
+      const pastedCode = value.replace(/\D/g, '').slice(0, 6)
+      console.log('Pasted code:', pastedCode, 'length:', pastedCode.length)
+      setCode(pastedCode)
+
       // Auto-submit if full code is pasted
       if (pastedCode.length === 6) {
-        Keyboard.dismiss();
-        setIsLoading(true);
-        handleVerifyCode(pastedCode);
+        Keyboard.dismiss()
+        setIsLoading(true)
+        handleVerifyCode(pastedCode)
       } else if (pastedCode.length > 0) {
-        codeInputRefs.current[pastedCode.length - 1]?.focus();
+        codeInputRefs.current[pastedCode.length - 1]?.focus()
       }
-      return;
+      return
     }
-    
+
     // Single digit input - build the complete code from existing code array
-    const codeArray = code.padEnd(6, ' ').split('');
-    codeArray[index] = value;
-    const newCode = codeArray.join('').trim();
-    
-    console.log('Building code - existing:', code, 'index:', index, 'value:', value, 'newCode:', newCode);
-    setCode(newCode);
+    const codeArray = code.padEnd(6, ' ').split('')
+    codeArray[index] = value
+    const newCode = codeArray.join('').trim()
+
+    console.log(
+      'Building code - existing:',
+      code,
+      'index:',
+      index,
+      'value:',
+      value,
+      'newCode:',
+      newCode,
+    )
+    setCode(newCode)
 
     // Auto-focus next input or auto-submit when complete
     if (value) {
       if (index < 5) {
-        codeInputRefs.current[index + 1]?.focus();
+        codeInputRefs.current[index + 1]?.focus()
       } else if (index === 5 && newCode.length === 6) {
         // Last digit entered, auto-submit
-        console.log('Auto-submitting code:', newCode);
-        Keyboard.dismiss();
-        setIsLoading(true);
-        handleVerifyCode(newCode);
+        console.log('Auto-submitting code:', newCode)
+        Keyboard.dismiss()
+        setIsLoading(true)
+        handleVerifyCode(newCode)
       }
     }
-  };
+  }
 
   const renderEmailStep = () => (
-    <Animated.View 
+    <Animated.View
       style={[
         styles.stepContainer,
         {
           opacity: fadeAnim,
           transform: [{ translateY: slideAnim }],
-        }
+        },
       ]}
     >
       <View style={styles.iconContainer}>
@@ -233,9 +244,7 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
       </View>
 
       <Text style={styles.title}>Enter Your Email</Text>
-      <Text style={styles.subtitle}>
-        We'll send you a verification code to sign in
-      </Text>
+      <Text style={styles.subtitle}>We'll send you a verification code to sign in</Text>
 
       <View style={styles.inputContainer}>
         <TextInput
@@ -271,16 +280,16 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
         </LinearGradient>
       </TouchableOpacity>
     </Animated.View>
-  );
+  )
 
   const renderCodeStep = () => (
-    <Animated.View 
+    <Animated.View
       style={[
         styles.stepContainer,
         {
           opacity: fadeAnim,
           transform: [{ translateY: slideAnim }],
-        }
+        },
       ]}
     >
       <View style={styles.iconContainer}>
@@ -293,17 +302,15 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
       </View>
 
       <Text style={styles.title}>Verify Your Email</Text>
-      <Text style={styles.subtitle}>
-        Enter the 6-digit code sent to
-      </Text>
+      <Text style={styles.subtitle}>Enter the 6-digit code sent to</Text>
       <Text style={styles.emailDisplay}>{email}</Text>
 
       <View style={styles.codeInputContainer}>
-        {[0, 1, 2, 3, 4, 5].map((index) => (
+        {[0, 1, 2, 3, 4, 5].map(index => (
           <TextInput
             key={index}
-            ref={(ref) => {
-              if (ref) codeInputRefs.current[index] = ref;
+            ref={ref => {
+              if (ref) codeInputRefs.current[index] = ref
             }}
             style={[
               styles.codeInput,
@@ -313,15 +320,15 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
             maxLength={1}
             keyboardType="number-pad"
             value={code[index] || ''}
-            onChangeText={(value) => handleCodeInput(value, index)}
+            onChangeText={value => handleCodeInput(value, index)}
             onKeyPress={({ nativeEvent }) => {
               if (nativeEvent.key === 'Backspace' && !code[index] && index > 0) {
                 // Move to previous input and clear it
-                const prevIndex = index - 1;
-                const codeArray = code.padEnd(6, ' ').split('');
-                codeArray[prevIndex] = '';
-                setCode(codeArray.join('').trim());
-                codeInputRefs.current[prevIndex]?.focus();
+                const prevIndex = index - 1
+                const codeArray = code.padEnd(6, ' ').split('')
+                codeArray[prevIndex] = ''
+                setCode(codeArray.join('').trim())
+                codeInputRefs.current[prevIndex]?.focus()
               }
             }}
             editable={!isLoading}
@@ -333,7 +340,10 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
       </View>
 
       <TouchableOpacity
-        style={[styles.continueButton, (code.trim().length !== 6 || isLoading) && styles.disabledButton]}
+        style={[
+          styles.continueButton,
+          (code.trim().length !== 6 || isLoading) && styles.disabledButton,
+        ]}
         onPress={() => handleVerifyCode()}
         disabled={code.trim().length !== 6 || isLoading}
       >
@@ -358,25 +368,23 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
         disabled={resendTimer > 0 || isLoading}
       >
         <Text style={[styles.resendText, resendTimer > 0 && styles.resendTextDisabled]}>
-          {resendTimer > 0 
-            ? `Resend code in ${resendTimer}s` 
-            : 'Resend verification code'}
+          {resendTimer > 0 ? `Resend code in ${resendTimer}s` : 'Resend verification code'}
         </Text>
       </TouchableOpacity>
 
       <TouchableOpacity
         style={styles.changeEmailButton}
         onPress={() => {
-          setStep('email');
-          setCode('');
-          setResendTimer(0);
+          setStep('email')
+          setCode('')
+          setResendTimer(0)
         }}
         disabled={isLoading}
       >
         <Text style={styles.changeEmailText}>Change email address</Text>
       </TouchableOpacity>
     </Animated.View>
-  );
+  )
 
   return (
     <LinearGradient
@@ -388,11 +396,7 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
           style={styles.keyboardAvoid}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={onBack}
-            disabled={isLoading}
-          >
+          <TouchableOpacity style={styles.backButton} onPress={onBack} disabled={isLoading}>
             <Ionicons name="arrow-back" size={24} color={designSystem.colors.text} />
           </TouchableOpacity>
 
@@ -402,8 +406,8 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
         </KeyboardAvoidingView>
       </SafeAreaView>
     </LinearGradient>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -540,4 +544,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     textDecorationLine: 'underline',
   },
-});
+})

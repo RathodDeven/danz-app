@@ -4,29 +4,29 @@
  */
 
 export interface EventTemplate {
-  id: string;
-  name: string;
-  emoji: string;
-  description: string;
-  category: 'popular' | 'community' | 'professional' | 'seasonal';
-  isPremium?: boolean;
+  id: string
+  name: string
+  emoji: string
+  description: string
+  category: 'popular' | 'community' | 'professional' | 'seasonal'
+  isPremium?: boolean
   data: {
-    title: string;
-    category: 'class' | 'ecstatic' | 'workshop' | 'social' | 'competition';
-    description: string;
-    danceStyle: string;
-    duration: number; // in minutes
-    capacity: string;
-    price: string;
-    currency: 'USD' | 'DANZ';
-    danzRewardPercentage: number;
-    earlyBirdDiscount: boolean;
-    earlyBirdPrice: string;
-    requirements: string;
-    whatToBring: string;
-    defaultTime?: string; // suggested time
-    recurrence?: 'none' | 'daily' | 'weekly' | 'monthly';
-  };
+    title: string
+    category: 'class' | 'ecstatic' | 'workshop' | 'social' | 'competition'
+    description: string
+    danceStyle: string
+    duration: number // in minutes
+    capacity: string
+    price: string
+    currency: 'USD' | 'DANZ'
+    danzRewardPercentage: number
+    earlyBirdDiscount: boolean
+    earlyBirdPrice: string
+    requirements: string
+    whatToBring: string
+    defaultTime?: string // suggested time
+    recurrence?: 'none' | 'daily' | 'weekly' | 'monthly'
+  }
 }
 
 export const eventTemplates: EventTemplate[] = [
@@ -59,7 +59,8 @@ This is a substance-free, talk-free dance space. Come as you are, move how you f
       earlyBirdDiscount: true,
       earlyBirdPrice: '15',
       requirements: 'No dance experience needed. Just bring an open heart and willingness to move.',
-      whatToBring: 'Water bottle, comfortable clothes you can move in, optional yoga mat for opening/closing circle',
+      whatToBring:
+        'Water bottle, comfortable clothes you can move in, optional yoga mat for opening/closing circle',
       defaultTime: '19:00',
       recurrence: 'weekly',
     },
@@ -452,32 +453,32 @@ No experience necessary - just bring your partner and enjoy!`,
       recurrence: 'none',
     },
   },
-];
+]
 
 /**
  * Get templates by category
  */
 export const getTemplatesByCategory = (category: EventTemplate['category']): EventTemplate[] => {
-  return eventTemplates.filter(template => template.category === category);
-};
+  return eventTemplates.filter(template => template.category === category)
+}
 
 /**
  * Get a specific template by ID
  */
 export const getTemplateById = (id: string): EventTemplate | undefined => {
-  return eventTemplates.find(template => template.id === id);
-};
+  return eventTemplates.find(template => template.id === id)
+}
 
 /**
  * Get free templates (non-premium)
  */
 export const getFreeTemplates = (): EventTemplate[] => {
-  return eventTemplates.filter(template => !template.isPremium);
-};
+  return eventTemplates.filter(template => !template.isPremium)
+}
 
 /**
  * Get premium templates
  */
 export const getPremiumTemplates = (): EventTemplate[] => {
-  return eventTemplates.filter(template => template.isPremium);
-};
+  return eventTemplates.filter(template => template.isPremium)
+}

@@ -1,32 +1,34 @@
 // Beautiful Animated UI Components
-import React, { useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  TouchableOpacity,
-  StyleSheet,
-  Animated,
-  ViewStyle,
-  TextStyle,
-  Dimensions,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { designSystem } from '../../styles/designSystem';
 
-const { width } = Dimensions.get('window');
+import { BlurView } from 'expo-blur'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useEffect, useRef } from 'react'
+import {
+  Animated,
+  Dimensions,
+  StyleSheet,
+  Text,
+  type TextStyle,
+  TouchableOpacity,
+  View,
+  type ViewStyle,
+} from 'react-native'
+import { designSystem } from '../../styles/designSystem'
+
+const { width } = Dimensions.get('window')
 
 // Animated Gradient Button
 interface GradientButtonProps {
-  title: string;
-  onPress: () => void;
-  colors?: string[];
-  style?: ViewStyle;
-  textStyle?: TextStyle;
-  disabled?: boolean;
-  icon?: React.ReactNode;
-  variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
-  size?: 'sm' | 'md' | 'lg';
+  title: string
+  onPress: () => void
+  colors?: readonly [string, string, ...string[]]
+  style?: ViewStyle
+  textStyle?: TextStyle
+  disabled?: boolean
+  icon?: React.ReactNode
+  variant?: 'primary' | 'secondary' | 'outline' | 'ghost'
+  size?: 'sm' | 'md' | 'lg'
 }
 
 export const GradientButton: React.FC<GradientButtonProps> = ({
@@ -40,8 +42,8 @@ export const GradientButton: React.FC<GradientButtonProps> = ({
   variant = 'primary',
   size = 'md',
 }) => {
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(1)).current
+  const glowAnim = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
     // Subtle glow animation
@@ -57,16 +59,16 @@ export const GradientButton: React.FC<GradientButtonProps> = ({
           duration: 2000,
           useNativeDriver: true,
         }),
-      ])
-    ).start();
-  }, []);
+      ]),
+    ).start()
+  }, [glowAnim])
 
   const handlePressIn = () => {
     Animated.spring(scaleAnim, {
       toValue: 0.95,
       useNativeDriver: true,
-    }).start();
-  };
+    }).start()
+  }
 
   const handlePressOut = () => {
     Animated.spring(scaleAnim, {
@@ -74,20 +76,20 @@ export const GradientButton: React.FC<GradientButtonProps> = ({
       friction: 3,
       tension: 40,
       useNativeDriver: true,
-    }).start();
-  };
+    }).start()
+  }
 
   const sizeStyles = {
     sm: { paddingVertical: 10, paddingHorizontal: 20 },
     md: { paddingVertical: 14, paddingHorizontal: 28 },
     lg: { paddingVertical: 18, paddingHorizontal: 36 },
-  };
+  }
 
   const textSizes = {
     sm: designSystem.typography.fontSize.sm,
     md: designSystem.typography.fontSize.md,
     lg: designSystem.typography.fontSize.lg,
-  };
+  }
 
   if (variant === 'outline') {
     return (
@@ -120,7 +122,7 @@ export const GradientButton: React.FC<GradientButtonProps> = ({
           </View>
         </Animated.View>
       </TouchableOpacity>
-    );
+    )
   }
 
   return (
@@ -134,7 +136,7 @@ export const GradientButton: React.FC<GradientButtonProps> = ({
       <Animated.View
         style={[
           styles.buttonContainer,
-          { 
+          {
             transform: [{ scale: scaleAnim }],
             opacity: disabled ? 0.5 : 1,
           },
@@ -148,9 +150,7 @@ export const GradientButton: React.FC<GradientButtonProps> = ({
           style={[styles.gradient, sizeStyles[size]]}
         >
           {icon && <View style={styles.iconContainer}>{icon}</View>}
-          <Text style={[styles.buttonText, { fontSize: textSizes[size] }, textStyle]}>
-            {title}
-          </Text>
+          <Text style={[styles.buttonText, { fontSize: textSizes[size] }, textStyle]}>{title}</Text>
         </LinearGradient>
         <Animated.View
           style={[
@@ -165,15 +165,15 @@ export const GradientButton: React.FC<GradientButtonProps> = ({
         />
       </Animated.View>
     </TouchableOpacity>
-  );
-};
+  )
+}
 
 // Glassmorphic Card
 interface GlassCardProps {
-  children: React.ReactNode;
-  style?: ViewStyle;
-  intensity?: number;
-  gradient?: boolean;
+  children: React.ReactNode
+  style?: ViewStyle
+  intensity?: number
+  gradient?: boolean
 }
 
 export const GlassCard: React.FC<GlassCardProps> = ({
@@ -182,45 +182,39 @@ export const GlassCard: React.FC<GlassCardProps> = ({
   intensity = 20,
   gradient = false,
 }) => {
-  const fadeAnim = useRef(new Animated.Value(0)).current;
+  const fadeAnim = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
     Animated.timing(fadeAnim, {
       toValue: 1,
       duration: 600,
       useNativeDriver: true,
-    }).start();
-  }, []);
+    }).start()
+  }, [fadeAnim])
 
   return (
-    <Animated.View
-      style={[
-        styles.glassCard,
-        { opacity: fadeAnim },
-        style,
-      ]}
-    >
+    <Animated.View style={[styles.glassCard, { opacity: fadeAnim }, style]}>
       <BlurView intensity={intensity} style={StyleSheet.absoluteFillObject}>
         <View style={styles.glassBackground} />
       </BlurView>
       {gradient && (
         <LinearGradient
-          colors={['rgba(255, 110, 199, 0.1)', 'rgba(185, 103, 255, 0.1)']}
+          colors={['rgba(255, 110, 199, 0.1)', 'rgba(185, 103, 255, 0.1)'] as const}
           style={StyleSheet.absoluteFillObject}
         />
       )}
       <View style={styles.glassContent}>{children}</View>
     </Animated.View>
-  );
-};
+  )
+}
 
 // Animated Progress Ring (simplified without SVG for now)
 interface ProgressRingProps {
-  progress: number;
-  size?: number;
-  strokeWidth?: number;
-  color?: string;
-  children?: React.ReactNode;
+  progress: number
+  size?: number
+  strokeWidth?: number
+  color?: string
+  children?: React.ReactNode
 }
 
 export const ProgressRing: React.FC<ProgressRingProps> = ({
@@ -230,15 +224,15 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
   color = designSystem.colors.primary,
   children,
 }) => {
-  const animatedValue = useRef(new Animated.Value(0)).current;
+  const animatedValue = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
     Animated.timing(animatedValue, {
       toValue: progress,
       duration: 1500,
       useNativeDriver: true,
-    }).start();
-  }, [progress]);
+    }).start()
+  }, [progress, animatedValue])
 
   return (
     <View style={[styles.progressContainer, { width: size, height: size }]}>
@@ -277,21 +271,17 @@ export const ProgressRing: React.FC<ProgressRingProps> = ({
           ]}
         />
       </View>
-      {children && (
-        <View style={styles.progressContent}>
-          {children}
-        </View>
-      )}
+      {children && <View style={styles.progressContent}>{children}</View>}
     </View>
-  );
-};
+  )
+}
 
 // Floating Action Button
 interface FloatingActionButtonProps {
-  onPress: () => void;
-  icon: React.ReactNode;
-  colors?: string[];
-  style?: ViewStyle;
+  onPress: () => void
+  icon: React.ReactNode
+  colors?: readonly [string, string, ...string[]]
+  style?: ViewStyle
 }
 
 export const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({
@@ -300,8 +290,8 @@ export const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({
   colors = designSystem.colors.gradients.primary,
   style,
 }) => {
-  const scaleAnim = useRef(new Animated.Value(1)).current;
-  const rotateAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim = useRef(new Animated.Value(1)).current
+  const rotateAnim = useRef(new Animated.Value(0)).current
 
   const handlePress = () => {
     Animated.parallel([
@@ -323,10 +313,10 @@ export const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({
         useNativeDriver: true,
       }),
     ]).start(() => {
-      rotateAnim.setValue(0);
-      onPress();
-    });
-  };
+      rotateAnim.setValue(0)
+      onPress()
+    })
+  }
 
   return (
     <TouchableOpacity onPress={handlePress} activeOpacity={0.8}>
@@ -358,8 +348,8 @@ export const FloatingActionButton: React.FC<FloatingActionButtonProps> = ({
         <View style={styles.fabShadow} />
       </Animated.View>
     </TouchableOpacity>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   // Button Styles
@@ -406,7 +396,7 @@ const styles = StyleSheet.create({
     backgroundColor: designSystem.colors.primary,
     ...designSystem.shadows.glow,
   },
-  
+
   // Glass Card Styles
   glassCard: {
     borderRadius: designSystem.borderRadius.xl,
@@ -421,7 +411,7 @@ const styles = StyleSheet.create({
   glassContent: {
     padding: designSystem.spacing.lg,
   },
-  
+
   // Progress Ring Styles
   progressContainer: {
     alignItems: 'center',
@@ -439,7 +429,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  
+
   // FAB Styles
   fabContainer: {
     width: 56,
@@ -465,4 +455,4 @@ const styles = StyleSheet.create({
     opacity: 0.3,
     ...designSystem.shadows.glow,
   },
-});
+})

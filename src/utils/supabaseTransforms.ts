@@ -14,37 +14,34 @@ export interface TransformOptions {
 /**
  * Apply Supabase image transformations to a storage URL
  */
-export const getTransformedUrl = (
-  originalUrl: string,
-  options: TransformOptions
-): string => {
+export const getTransformedUrl = (originalUrl: string, options: TransformOptions): string => {
   if (!originalUrl) return ''
-  
+
   // Check if URL is from Supabase Storage
   if (!originalUrl.includes('/storage/v1/object/public/')) {
     return originalUrl
   }
-  
+
   // Check if already transformed
   if (originalUrl.includes('/render/image/')) {
     return originalUrl
   }
-  
+
   // Build transformation URL
   const baseUrl = originalUrl.replace(
     '/storage/v1/object/public/',
-    '/storage/v1/render/image/public/'
+    '/storage/v1/render/image/public/',
   )
-  
+
   // Build query parameters
   const params = new URLSearchParams()
-  
+
   if (options.width) params.append('width', options.width.toString())
   if (options.height) params.append('height', options.height.toString())
   if (options.resize) params.append('resize', options.resize)
   if (options.quality) params.append('quality', options.quality.toString())
   if (options.format) params.append('format', options.format)
-  
+
   const queryString = params.toString()
   return queryString ? `${baseUrl}?${queryString}` : baseUrl
 }
@@ -89,7 +86,8 @@ export const transformPresets = {
  * Get avatar URL with appropriate transformations
  */
 export const getAvatarUrl = (url: string, size: 'thumbnail' | 'full' = 'thumbnail'): string => {
-  const preset = size === 'thumbnail' ? transformPresets.avatarThumbnail : transformPresets.avatarFull
+  const preset =
+    size === 'thumbnail' ? transformPresets.avatarThumbnail : transformPresets.avatarFull
   return getTransformedUrl(url, preset)
 }
 

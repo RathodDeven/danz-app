@@ -511,7 +511,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             <View
               style={[
                 styles.coverPhotoPlaceholderFullWidth,
-                { backgroundColor: theme.colors.surface , paddingBottom: 40},
+                { backgroundColor: theme.colors.surface, paddingBottom: 40 },
               ]}
             >
               <Ionicons name="image-outline" size={50} color={theme.colors.textSecondary} />

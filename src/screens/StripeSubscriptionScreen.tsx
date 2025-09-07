@@ -1,79 +1,73 @@
-import React, { useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  Alert,
-  ActivityIndicator,
-  Platform,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useStripePayments } from '../services/stripePayments';
-import { subscriptionTiers } from '../config/stripe';
-import { useApp } from '../contexts/AppContext';
-import { designSystem } from '../styles/designSystem';
-import { scale, verticalScale, moderateScale } from '../styles/responsive';
-import { GradientButton } from '../components/ui/AnimatedComponents';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useState } from 'react'
+import { Alert, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { GradientButton } from '../components/ui/AnimatedComponents'
+import { subscriptionTiers } from '../config/stripe'
+import { useApp } from '../contexts/AppContext'
+import { useStripePayments } from '../services/stripePayments'
+import { designSystem } from '../styles/designSystem'
+import { moderateScale, scale, verticalScale } from '../styles/responsive'
 
 interface StripeSubscriptionScreenProps {
-  navigation: any;
+  navigation: any
 }
 
-export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> = ({ navigation }) => {
-  const { state, updateUserSubscription } = useApp();
-  const [selectedTier, setSelectedTier] = useState<keyof typeof subscriptionTiers>('mover');
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [showPaymentOptions, setShowPaymentOptions] = useState(false);
-  
+export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> = ({
+  navigation,
+}) => {
+  const { state, updateUserSubscription } = useApp()
+  const [selectedTier, setSelectedTier] = useState<keyof typeof subscriptionTiers>('mover')
+  const [isProcessing, setIsProcessing] = useState(false)
+  const [showPaymentOptions, setShowPaymentOptions] = useState(false)
+
   const {
     processNativePayment,
     subscribe,
     cancelSubscription,
     isApplePaySupported,
     isGooglePaySupported,
-  } = useStripePayments();
+  } = useStripePayments()
 
-  const currentTier = state.user?.subscription_tier || 'free';
+  const currentTier = state.user?.subscription_tier || 'free'
 
   const handleSubscribe = async () => {
     if (!state.user?.id) {
-      Alert.alert('Error', 'Please log in to subscribe');
-      return;
+      Alert.alert('Error', 'Please log in to subscribe')
+      return
     }
 
     if (selectedTier === 'free') {
-      Alert.alert('Info', 'Free tier doesn\'t require payment');
-      return;
+      Alert.alert('Info', "Free tier doesn't require payment")
+      return
     }
 
-    setShowPaymentOptions(true);
-  };
+    setShowPaymentOptions(true)
+  }
 
   const processSubscription = async (paymentMethod: 'native' | 'card') => {
     try {
-      setIsProcessing(true);
-      
-      const tier = subscriptionTiers[selectedTier];
-      
+      setIsProcessing(true)
+
+      const tier = subscriptionTiers[selectedTier]
+
       if (paymentMethod === 'native') {
         // Process payment first
-        const paymentResult = await processNativePayment(tier.price, 'usd');
-        
+        const paymentResult = await processNativePayment(tier.price, 'usd')
+
         if (!paymentResult.success) {
-          throw new Error('Payment failed');
+          throw new Error('Payment failed')
         }
       }
-      
+
       // Create subscription
-      const result = await subscribe(state.user!.id, selectedTier);
-      
+      const result = await subscribe(state.user!.id, selectedTier)
+
       if (result) {
         // Update local state
-        await updateUserSubscription(selectedTier);
-        
+        await updateUserSubscription(selectedTier)
+
         Alert.alert(
           'Success! 🎉',
           `You're now a ${tier.name} member! Enjoy your enhanced DANZ experience.`,
@@ -82,26 +76,26 @@ export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> =
               text: 'Awesome!',
               onPress: () => navigation.goBack(),
             },
-          ]
-        );
+          ],
+        )
       }
     } catch (error: any) {
-      console.error('Subscription error:', error);
+      console.error('Subscription error:', error)
       Alert.alert(
         'Subscription Failed',
         error.message || 'Something went wrong. Please try again.',
-        [{ text: 'OK' }]
-      );
+        [{ text: 'OK' }],
+      )
     } finally {
-      setIsProcessing(false);
-      setShowPaymentOptions(false);
+      setIsProcessing(false)
+      setShowPaymentOptions(false)
     }
-  };
+  }
 
   const handleCancelSubscription = async () => {
     Alert.alert(
       'Cancel Subscription',
-      'Are you sure you want to cancel your subscription? You\'ll lose access to premium features at the end of your billing period.',
+      "Are you sure you want to cancel your subscription? You'll lose access to premium features at the end of your billing period.",
       [
         { text: 'Keep Subscription', style: 'cancel' },
         {
@@ -109,34 +103,34 @@ export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> =
           style: 'destructive',
           onPress: async () => {
             try {
-              setIsProcessing(true);
-              
+              setIsProcessing(true)
+
               if (state.user?.subscription_id) {
-                await cancelSubscription(state.user.subscription_id);
-                await updateUserSubscription('free');
-                
+                await cancelSubscription(state.user.subscription_id)
+                await updateUserSubscription('free')
+
                 Alert.alert(
                   'Subscription Cancelled',
-                  'Your subscription has been cancelled. You\'ll retain access until the end of your billing period.',
-                  [{ text: 'OK', onPress: () => navigation.goBack() }]
-                );
+                  "Your subscription has been cancelled. You'll retain access until the end of your billing period.",
+                  [{ text: 'OK', onPress: () => navigation.goBack() }],
+                )
               }
-            } catch (error) {
-              Alert.alert('Error', 'Failed to cancel subscription. Please try again.');
+            } catch (_error) {
+              Alert.alert('Error', 'Failed to cancel subscription. Please try again.')
             } finally {
-              setIsProcessing(false);
+              setIsProcessing(false)
             }
           },
         },
-      ]
-    );
-  };
+      ],
+    )
+  }
 
   const renderTierCard = (tierKey: keyof typeof subscriptionTiers) => {
-    const tier = subscriptionTiers[tierKey];
-    const isCurrentTier = currentTier === tierKey;
-    const isSelected = selectedTier === tierKey;
-    
+    const tier = subscriptionTiers[tierKey]
+    const isCurrentTier = currentTier === tierKey
+    const isSelected = selectedTier === tierKey
+
     return (
       <TouchableOpacity
         key={tierKey}
@@ -153,44 +147,38 @@ export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> =
             <Text style={styles.currentBadgeText}>CURRENT</Text>
           </View>
         )}
-        
+
         <View style={styles.tierHeader}>
           <Text style={styles.tierName}>{tier.name}</Text>
-          <Text style={styles.tierPrice}>
-            {tier.price === 0 ? 'Free' : `$${tier.price}/mo`}
-          </Text>
+          <Text style={styles.tierPrice}>{tier.price === 0 ? 'Free' : `$${tier.price}/mo`}</Text>
         </View>
-        
+
         <View style={styles.tierFeatures}>
           {tier.features.map((feature, index) => (
             <View key={index} style={styles.featureRow}>
-              <Ionicons
-                name="checkmark-circle"
-                size={16}
-                color={designSystem.colors.success}
-              />
+              <Ionicons name="checkmark-circle" size={16} color={designSystem.colors.success} />
               <Text style={styles.featureText}>{feature}</Text>
             </View>
           ))}
         </View>
-        
+
         {isSelected && !isCurrentTier && (
           <View style={styles.selectedIndicator}>
             <Ionicons name="checkmark" size={20} color="#FFFFFF" />
           </View>
         )}
       </TouchableOpacity>
-    );
-  };
+    )
+  }
 
   const renderPaymentOptions = () => {
-    if (!showPaymentOptions) return null;
-    
+    if (!showPaymentOptions) return null
+
     return (
       <View style={styles.paymentModal}>
         <View style={styles.paymentModalContent}>
           <Text style={styles.paymentTitle}>Choose Payment Method</Text>
-          
+
           {Platform.OS === 'ios' && isApplePaySupported && (
             <TouchableOpacity
               style={styles.paymentOption}
@@ -201,7 +189,7 @@ export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> =
               <Text style={styles.paymentOptionText}>Apple Pay</Text>
             </TouchableOpacity>
           )}
-          
+
           {Platform.OS === 'android' && isGooglePaySupported && (
             <TouchableOpacity
               style={styles.paymentOption}
@@ -212,7 +200,7 @@ export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> =
               <Text style={styles.paymentOptionText}>Google Pay</Text>
             </TouchableOpacity>
           )}
-          
+
           <TouchableOpacity
             style={styles.paymentOption}
             onPress={() => processSubscription('card')}
@@ -221,7 +209,7 @@ export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> =
             <Ionicons name="card" size={24} color={designSystem.colors.primary} />
             <Text style={styles.paymentOptionText}>Credit/Debit Card</Text>
           </TouchableOpacity>
-          
+
           <TouchableOpacity
             style={styles.cancelButton}
             onPress={() => setShowPaymentOptions(false)}
@@ -231,8 +219,8 @@ export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> =
           </TouchableOpacity>
         </View>
       </View>
-    );
-  };
+    )
+  }
 
   return (
     <View style={styles.container}>
@@ -240,19 +228,16 @@ export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> =
         colors={[designSystem.colors.background, designSystem.colors.surface]}
         style={StyleSheet.absoluteFill}
       />
-      
+
       {/* Header */}
       <View style={styles.header}>
-        <TouchableOpacity
-          style={styles.backButton}
-          onPress={() => navigation.goBack()}
-        >
+        <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={designSystem.colors.text} />
         </TouchableOpacity>
         <Text style={styles.headerTitle}>Choose Your Plan</Text>
         <View style={{ width: 40 }} />
       </View>
-      
+
       <ScrollView
         style={styles.content}
         contentContainerStyle={styles.contentContainer}
@@ -261,18 +246,16 @@ export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> =
         {/* Intro */}
         <View style={styles.intro}>
           <Text style={styles.introTitle}>Unlock Your Full Potential</Text>
-          <Text style={styles.introSubtitle}>
-            Choose the plan that fits your dance journey
-          </Text>
+          <Text style={styles.introSubtitle}>Choose the plan that fits your dance journey</Text>
         </View>
-        
+
         {/* Tier Cards */}
         <View style={styles.tiersContainer}>
-          {Object.keys(subscriptionTiers).map((tierKey) =>
-            renderTierCard(tierKey as keyof typeof subscriptionTiers)
+          {Object.keys(subscriptionTiers).map(tierKey =>
+            renderTierCard(tierKey as keyof typeof subscriptionTiers),
           )}
         </View>
-        
+
         {/* Benefits */}
         <View style={styles.benefitsSection}>
           <Text style={styles.benefitsTitle}>All Plans Include</Text>
@@ -292,7 +275,7 @@ export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> =
           </View>
         </View>
       </ScrollView>
-      
+
       {/* Action Button */}
       <View style={styles.footer}>
         {currentTier !== 'free' && currentTier !== selectedTier ? (
@@ -304,31 +287,28 @@ export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> =
             <Text style={styles.cancelSubscriptionText}>Cancel Current Subscription</Text>
           </TouchableOpacity>
         ) : null}
-        
+
         {selectedTier !== currentTier && (
           <GradientButton
+            title={
+              isProcessing
+                ? 'Processing...'
+                : selectedTier === 'free'
+                  ? 'Switch to Free'
+                  : `Subscribe to ${subscriptionTiers[selectedTier].name}`
+            }
             onPress={handleSubscribe}
             disabled={isProcessing}
             style={styles.subscribeButton}
-          >
-            {isProcessing ? (
-              <ActivityIndicator size="small" color="#FFFFFF" />
-            ) : (
-              <Text style={styles.subscribeButtonText}>
-                {selectedTier === 'free' 
-                  ? 'Switch to Free' 
-                  : `Subscribe to ${subscriptionTiers[selectedTier].name}`}
-              </Text>
-            )}
-          </GradientButton>
+          />
         )}
       </View>
-      
+
       {/* Payment Options Modal */}
       {renderPaymentOptions()}
     </View>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -544,4 +524,4 @@ const styles = StyleSheet.create({
     color: designSystem.colors.textSecondary,
     fontSize: moderateScale(14),
   },
-});
+})

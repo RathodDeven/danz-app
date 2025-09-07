@@ -1,9 +1,9 @@
 export const theme = {
   colors: {
-    primary: '#ff6ec7',      // Neon pink
-    secondary: '#b967ff',    // Neon purple
-    background: '#0A0A0F',   // Very dark background
-    surface: '#1a1a2e',      // Card background
+    primary: '#ff6ec7', // Neon pink
+    secondary: '#b967ff', // Neon purple
+    background: '#0A0A0F', // Very dark background
+    surface: '#1a1a2e', // Card background
     modalBackground: '#050507', // Very dark black for modals
     tabBarBackground: '#050507', // Same very dark black for tab bar
     text: '#ffffff',
@@ -71,6 +71,6 @@ export const theme = {
       elevation: 10,
     },
   },
-};
+}
 
-export type Theme = typeof theme;
+export type Theme = typeof theme

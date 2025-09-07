@@ -1,4 +1,4 @@
-import * as Crypto from 'expo-crypto';
+import * as Crypto from 'expo-crypto'
 
 /**
  * Crypto utilities for React Native using expo-crypto
@@ -8,39 +8,33 @@ import * as Crypto from 'expo-crypto';
 
 // Generate a random UUID
 export const generateUUID = async (): Promise<string> => {
-  return Crypto.randomUUID();
-};
+  return Crypto.randomUUID()
+}
 
 // Generate random bytes
 export const generateRandomBytes = async (byteCount: number): Promise<string> => {
-  const randomBytes = await Crypto.getRandomBytesAsync(byteCount);
-  return Buffer.from(randomBytes).toString('hex');
-};
+  const randomBytes = await Crypto.getRandomBytesAsync(byteCount)
+  return Buffer.from(randomBytes).toString('hex')
+}
 
 // Create SHA256 hash (supported by expo-crypto)
 export const createSHA256Hash = async (data: string): Promise<string> => {
-  const hash = await Crypto.digestStringAsync(
-    Crypto.CryptoDigestAlgorithm.SHA256,
-    data
-  );
-  return hash;
-};
+  const hash = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, data)
+  return hash
+}
 
 // Create SHA512 hash (supported by expo-crypto)
 export const createSHA512Hash = async (data: string): Promise<string> => {
-  const hash = await Crypto.digestStringAsync(
-    Crypto.CryptoDigestAlgorithm.SHA512,
-    data
-  );
-  return hash;
-};
+  const hash = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA512, data)
+  return hash
+}
 
 // Generate a secure random string for order IDs
 export const generateSecureOrderId = async (prefix: string = 'order'): Promise<string> => {
-  const timestamp = Date.now();
-  const randomPart = await generateRandomBytes(8);
-  return `${prefix}_${timestamp}_${randomPart}`;
-};
+  const timestamp = Date.now()
+  const randomPart = await generateRandomBytes(8)
+  return `${prefix}_${timestamp}_${randomPart}`
+}
 
 // Note: HMAC operations are not supported in expo-crypto
 // For HMAC-SHA512 (required by NOWPayments), you need to:
@@ -54,4 +48,4 @@ must be done on your backend server, not in the React Native app.
 
 The backend webhook server (backend/webhook-server.js) handles this correctly.
 The React Native app should only display payment status, not verify signatures.
-`;
+`

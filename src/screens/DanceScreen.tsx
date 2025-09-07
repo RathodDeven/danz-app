@@ -1,63 +1,62 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { useNavigation } from '@react-navigation/native'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  Animated,
   Dimensions,
   SafeAreaView,
   StatusBar,
-  Animated,
-  Platform,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons, Feather } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import Svg, { Circle, Defs, LinearGradient as SvgGradient, Stop } from 'react-native-svg';
-import { useApp } from '../contexts/AppContext';
-import { useTheme } from '../contexts/ThemeContext';
-import { useNavigation } from '@react-navigation/native';
-import { hs, vs, fs, ms } from '../utils/responsive';
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import Svg, { Circle, Defs, Stop, LinearGradient as SvgGradient } from 'react-native-svg'
+import { useApp } from '../contexts/AppContext'
+import { useTheme } from '../contexts/ThemeContext'
+import { ms } from '../utils/responsive'
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
 
 // Ring dimensions for dance timer
-const RING_SIZE = screenWidth * 0.75;
-const STROKE_WIDTH = 20;
-const RADIUS = (RING_SIZE - STROKE_WIDTH) / 2;
-const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
+const RING_SIZE = screenWidth * 0.75
+const STROKE_WIDTH = 20
+const RADIUS = (RING_SIZE - STROKE_WIDTH) / 2
+const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 export const DanceScreen: React.FC = () => {
-  const { state, stopDancing, updateDanceSession } = useApp();
-  const { theme } = useTheme();
-  const navigation = useNavigation();
-  const insets = useSafeAreaInsets();
-  
-  const [seconds, setSeconds] = useState(0);
-  const [bpm, setBpm] = useState(0);
-  const [isActive, setIsActive] = useState(true);
-  const [xpEarned, setXpEarned] = useState(0);
-  
+  const { state, stopDancing, updateDanceSession } = useApp()
+  const { theme } = useTheme()
+  const navigation = useNavigation()
+  const insets = useSafeAreaInsets()
+
+  const [seconds, setSeconds] = useState(0)
+  const [bpm, setBpm] = useState(0)
+  const [isActive, setIsActive] = useState(true)
+  const [xpEarned, setXpEarned] = useState(0)
+
   // Animation values
-  const pulseAnim = useRef(new Animated.Value(1)).current;
-  const glowAnim = useRef(new Animated.Value(0)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const beatAnim = useRef(new Animated.Value(1)).current;
-  
+  const pulseAnim = useRef(new Animated.Value(1)).current
+  const glowAnim = useRef(new Animated.Value(0)).current
+  const fadeAnim = useRef(new Animated.Value(0)).current
+  const beatAnim = useRef(new Animated.Value(1)).current
+
   // Calculate progress (3 minute sessions)
-  const sessionGoal = 180; // 3 minutes in seconds
-  const progress = Math.min((seconds / sessionGoal) * 100, 100);
-  const strokeDashoffset = CIRCUMFERENCE * (1 - progress / 100);
-  
+  const sessionGoal = 180 // 3 minutes in seconds
+  const progress = Math.min((seconds / sessionGoal) * 100, 100)
+  const strokeDashoffset = CIRCUMFERENCE * (1 - progress / 100)
+
   useEffect(() => {
     // Fade in
     Animated.timing(fadeAnim, {
       toValue: 1,
       duration: 800,
       useNativeDriver: true,
-    }).start();
+    }).start()
 
     // Pulse animation
     Animated.loop(
@@ -72,8 +71,8 @@ export const DanceScreen: React.FC = () => {
           duration: 1500,
           useNativeDriver: true,
         }),
-      ])
-    ).start();
+      ]),
+    ).start()
 
     // Glow animation
     Animated.loop(
@@ -88,22 +87,22 @@ export const DanceScreen: React.FC = () => {
           duration: 2000,
           useNativeDriver: true,
         }),
-      ])
-    ).start();
-  }, []);
+      ]),
+    ).start()
+  }, [fadeAnim, glowAnim, pulseAnim])
 
   // Timer effect
   useEffect(() => {
-    let interval: NodeJS.Timeout | null = null;
-    
+    let interval: NodeJS.Timeout | null = null
+
     if (isActive) {
       interval = setInterval(() => {
-        setSeconds(s => s + 1);
-        
+        setSeconds(s => s + 1)
+
         // Simulate BPM changes
         if (Math.random() > 0.7) {
-          setBpm(Math.floor(Math.random() * 40) + 100);
-          
+          setBpm(Math.floor(Math.random() * 40) + 100)
+
           // Beat animation
           Animated.sequence([
             Animated.timing(beatAnim, {
@@ -116,35 +115,35 @@ export const DanceScreen: React.FC = () => {
               duration: 100,
               useNativeDriver: true,
             }),
-          ]).start();
+          ]).start()
         }
-        
+
         // Calculate XP earned (2 XP per second)
-        setXpEarned(prev => prev + 2);
-      }, 1000);
+        setXpEarned(prev => prev + 2)
+      }, 1000)
     } else if (!isActive && seconds !== 0) {
-      if (interval) clearInterval(interval);
+      if (interval) clearInterval(interval)
     }
-    
+
     return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [isActive, seconds]);
+      if (interval) clearInterval(interval)
+    }
+  }, [isActive, seconds, beatAnim])
 
   const formatTime = (totalSeconds: number) => {
-    const mins = Math.floor(totalSeconds / 60);
-    const secs = totalSeconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
+    const mins = Math.floor(totalSeconds / 60)
+    const secs = totalSeconds % 60
+    return `${mins}:${secs.toString().padStart(2, '0')}`
+  }
 
   const handlePauseResume = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setIsActive(!isActive);
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    setIsActive(!isActive)
+  }
 
   const handleStop = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+
     // Update session data
     updateDanceSession({
       duration: seconds,
@@ -152,52 +151,46 @@ export const DanceScreen: React.FC = () => {
       movementScore: Math.floor(Math.random() * 30) + 70,
       caloriesBurned: Math.floor(seconds * 0.15),
       xpEarned: Math.floor(xpEarned),
-    });
-    
-    stopDancing();
-    navigation.goBack();
-  };
+    })
+
+    stopDancing()
+    navigation.goBack()
+  }
 
   const handleMinimize = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    navigation.goBack();
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    navigation.goBack()
+  }
 
   const renderHeader = () => (
     <View style={styles.header}>
-      <TouchableOpacity 
-        style={styles.closeButton} 
-        onPress={handleStop}
-      >
+      <TouchableOpacity style={styles.closeButton} onPress={handleStop}>
         <Ionicons name="close" size={ms(24)} color="white" />
       </TouchableOpacity>
-      
+
       <View style={styles.liveIndicator}>
         <View style={styles.liveDot} />
         <Text style={styles.liveText}>🔥 DANCING</Text>
       </View>
-      
-      <TouchableOpacity 
-        style={styles.minimizeButton} 
-        onPress={handleMinimize}
-      >
+
+      <TouchableOpacity style={styles.minimizeButton} onPress={handleMinimize}>
         <Feather name="minimize-2" size={ms(22)} color="white" />
       </TouchableOpacity>
     </View>
-  );
+  )
 
   const renderDeviceStatus = () => (
     <View style={styles.deviceStatusContainer}>
       <View style={styles.deviceStatus}>
         <View style={styles.deviceIconContainer}>
           <MaterialCommunityIcons name="watch" size={20} color="#05FFA1" />
-          <Animated.View 
+          <Animated.View
             style={[
               styles.connectionPulse,
               {
                 opacity: glowAnim,
                 transform: [{ scale: pulseAnim }],
-              }
+              },
             ]}
           />
         </View>
@@ -210,7 +203,7 @@ export const DanceScreen: React.FC = () => {
         </View>
       </View>
     </View>
-  );
+  )
 
   const renderProgressRing = () => (
     <View style={styles.progressContainer}>
@@ -267,12 +260,7 @@ export const DanceScreen: React.FC = () => {
 
       {/* Center content */}
       <View style={styles.ringCenter}>
-        <Animated.Text 
-          style={[
-            styles.timerText,
-            { transform: [{ scale: beatAnim }] }
-          ]}
-        >
+        <Animated.Text style={[styles.timerText, { transform: [{ scale: beatAnim }] }]}>
           {formatTime(seconds)}
         </Animated.Text>
         <Text style={styles.bpmText}>{bpm || '--'} BPM</Text>
@@ -282,35 +270,29 @@ export const DanceScreen: React.FC = () => {
         </View>
       </View>
     </View>
-  );
+  )
 
   const renderStats = () => (
     <View style={styles.statsGrid}>
       <View style={styles.statCard}>
         <MaterialCommunityIcons name="fire" size={24} color="#FF6B6B" />
-        <Text style={styles.statValue}>
-          {Math.floor(seconds * 0.15)}
-        </Text>
+        <Text style={styles.statValue}>{Math.floor(seconds * 0.15)}</Text>
         <Text style={styles.statLabel}>Calories</Text>
       </View>
-      
+
       <View style={styles.statCard}>
         <MaterialCommunityIcons name="lightning-bolt" size={24} color="#FFD700" />
-        <Text style={styles.statValue}>
-          {Math.floor(Math.random() * 30) + 70}
-        </Text>
+        <Text style={styles.statValue}>{Math.floor(Math.random() * 30) + 70}</Text>
         <Text style={styles.statLabel}>Score</Text>
       </View>
-      
+
       <View style={styles.statCard}>
         <MaterialCommunityIcons name="music-note" size={24} color="#B967FF" />
-        <Text style={styles.statValue}>
-          {Math.floor(seconds / 30)}
-        </Text>
+        <Text style={styles.statValue}>{Math.floor(seconds / 30)}</Text>
         <Text style={styles.statLabel}>Songs</Text>
       </View>
     </View>
-  );
+  )
 
   const renderControls = () => (
     <View style={styles.controls}>
@@ -323,14 +305,10 @@ export const DanceScreen: React.FC = () => {
           colors={isActive ? ['#FF6B6B', '#FF1493'] : ['#4ADE80', '#22C55E']}
           style={styles.controlGradient}
         >
-          <Ionicons 
-            name={isActive ? 'pause' : 'play'} 
-            size={32} 
-            color="white" 
-          />
+          <Ionicons name={isActive ? 'pause' : 'play'} size={32} color="white" />
         </LinearGradient>
       </TouchableOpacity>
-      
+
       <TouchableOpacity
         style={[styles.controlButton, styles.stopButton]}
         onPress={handleStop}
@@ -341,20 +319,17 @@ export const DanceScreen: React.FC = () => {
         </View>
       </TouchableOpacity>
     </View>
-  );
+  )
 
   return (
-    <LinearGradient
-      colors={['#1A0033', '#2D1B69', '#0A0033']}
-      style={styles.container}
-    >
+    <LinearGradient colors={['#1A0033', '#2D1B69', '#0A0033']} style={styles.container}>
       <SafeAreaView style={[styles.safeArea, { paddingTop: insets.top }]}>
         <StatusBar barStyle="light-content" backgroundColor="#1A0033" />
-        
+
         <Animated.View style={{ opacity: fadeAnim, flex: 1 }}>
           {renderHeader()}
           {renderDeviceStatus()}
-          
+
           <View style={styles.content}>
             {renderProgressRing()}
             {renderStats()}
@@ -363,8 +338,8 @@ export const DanceScreen: React.FC = () => {
         </Animated.View>
       </SafeAreaView>
     </LinearGradient>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -601,4 +576,4 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,107,107,0.3)',
     borderRadius: 40,
   },
-});
+})

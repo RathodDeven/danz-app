@@ -1,39 +1,39 @@
-import React, { useState } from 'react';
+import { FontAwesome5, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { useNavigation } from '@react-navigation/native'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
   Alert,
   SafeAreaView,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useApp } from '../contexts/AppContext';
-import { useTheme } from '../contexts/ThemeContext';
-import { designSystem } from '../styles/designSystem';
-import { useNavigation } from '@react-navigation/native';
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { useApp } from '../contexts/AppContext'
+import { useTheme } from '../contexts/ThemeContext'
+import { designSystem } from '../styles/designSystem'
 
-type SubscriptionTier = 'free' | 'mover' | 'groover' | 'legend';
-type PaymentMethod = 'card' | 'crypto';
+type SubscriptionTier = 'free' | 'mover' | 'groover' | 'legend'
+type PaymentMethod = 'card' | 'crypto'
 
 export const SubscriptionScreen: React.FC = () => {
-  const { state, updateUser } = useApp();
-  const { theme } = useTheme();
-  const navigation = useNavigation();
+  const { state, updateUser } = useApp()
+  const { theme } = useTheme()
+  const navigation = useNavigation()
   const [selectedTier, setSelectedTier] = useState<SubscriptionTier>(
-    state.user?.subscription_tier || 'free'
-  );
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('crypto');
-  const [expandedFAQ, setExpandedFAQ] = useState<number | null>(null);
-  
+    state.user?.subscription_tier || 'free',
+  )
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('crypto')
+  const [expandedFAQ, setExpandedFAQ] = useState<number | null>(null)
+
   const handleClose = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    navigation.goBack();
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    navigation.goBack()
+  }
 
   const tiers = [
     {
@@ -49,11 +49,7 @@ export const SubscriptionScreen: React.FC = () => {
         'Basic achievements',
         'Community feed access',
       ],
-      limitations: [
-        'Limited event access',
-        'Basic rewards only',
-        'No priority booking',
-      ],
+      limitations: ['Limited event access', 'Basic rewards only', 'No priority booking'],
     },
     {
       id: 'mover' as SubscriptionTier,
@@ -112,73 +108,77 @@ export const SubscriptionScreen: React.FC = () => {
       ],
       limitations: [],
     },
-  ];
+  ]
 
   const faqs = [
     {
       question: 'Can I change my subscription anytime?',
-      answer: 'Yes! You can upgrade or downgrade your subscription at any time. Changes take effect at the next billing cycle.',
+      answer:
+        'Yes! You can upgrade or downgrade your subscription at any time. Changes take effect at the next billing cycle.',
     },
     {
       question: 'What payment methods do you accept?',
-      answer: 'We accept major credit cards and cryptocurrency payments (BTC, ETH, USDC, and more through NOWPayments).',
+      answer:
+        'We accept major credit cards and cryptocurrency payments (BTC, ETH, USDC, and more through NOWPayments).',
     },
     {
       question: 'Do unused benefits roll over?',
-      answer: 'Event passes and monthly DANZ earning limits reset each month. Earned DANZ tokens remain in your wallet forever.',
+      answer:
+        'Event passes and monthly DANZ earning limits reset each month. Earned DANZ tokens remain in your wallet forever.',
     },
     {
       question: 'Is there a student discount?',
-      answer: 'Yes! Students get 20% off Mover and Groover tiers with valid .edu email verification.',
+      answer:
+        'Yes! Students get 20% off Mover and Groover tiers with valid .edu email verification.',
     },
-  ];
+  ]
 
   const handleSelectTier = (tier: SubscriptionTier) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setSelectedTier(tier);
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    setSelectedTier(tier)
+  }
 
   const handleSubscribe = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+
     if (selectedTier === 'free') {
-      Alert.alert('Already Free', "You're already on the free tier!");
-      return;
+      Alert.alert('Already Free', "You're already on the free tier!")
+      return
     }
 
     // Check if user is already on this tier
     if (state.user?.subscription_tier === selectedTier) {
-      Alert.alert('Current Plan', `You're already on the ${selectedTier} plan!`);
-      return;
+      Alert.alert('Current Plan', `You're already on the ${selectedTier} plan!`)
+      return
     }
 
     // Navigate to payment flow
     Alert.alert(
-      'Subscribe to ' + tiers.find(t => t.id === selectedTier)?.name,
+      `Subscribe to ${tiers.find(t => t.id === selectedTier)?.name}`,
       `Proceed with ${paymentMethod === 'crypto' ? 'cryptocurrency' : 'card'} payment?`,
       [
         { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Continue', 
+        {
+          text: 'Continue',
           onPress: () => {
             if (paymentMethod === 'crypto') {
               // Navigate to crypto payment screen
               navigation.navigate('CryptoPayment' as never, {
-                subscriptionTier: selectedTier
-              } as never);
+                subscriptionTier: selectedTier,
+              })
             } else {
               // TODO: Implement card payment flow
-              Alert.alert('Coming Soon', 'Card payments will be available soon!');
+              Alert.alert('Coming Soon', 'Card payments will be available soon!')
             }
-          }
+          },
         },
-      ]
-    );
-  };
+      ],
+    )
+  }
 
-  const renderTier = (tier: typeof tiers[0]) => {
-    const isSelected = selectedTier === tier.id;
-    const isCurrent = state.user?.subscription_tier === tier.id;
+  const renderTier = (tier: (typeof tiers)[0]) => {
+    const isSelected = selectedTier === tier.id
+    const isCurrent = state.user?.subscription_tier === tier.id
 
     return (
       <TouchableOpacity
@@ -213,22 +213,14 @@ export const SubscriptionScreen: React.FC = () => {
         <View style={styles.tierBenefits}>
           {tier.benefits.map((benefit, index) => (
             <View key={index} style={styles.benefitRow}>
-              <Ionicons 
-                name="checkmark-circle" 
-                size={16} 
-                color={tier.color} 
-              />
+              <Ionicons name="checkmark-circle" size={16} color={tier.color} />
               <Text style={styles.benefitText}>{benefit}</Text>
             </View>
           ))}
-          
+
           {tier.limitations.map((limitation, index) => (
             <View key={`limit-${index}`} style={styles.benefitRow}>
-              <Ionicons 
-                name="close-circle" 
-                size={16} 
-                color={designSystem.colors.textSecondary} 
-              />
+              <Ionicons name="close-circle" size={16} color={designSystem.colors.textSecondary} />
               <Text style={styles.limitationText}>{limitation}</Text>
             </View>
           ))}
@@ -236,18 +228,18 @@ export const SubscriptionScreen: React.FC = () => {
 
         {isSelected && (
           <LinearGradient
-            colors={[tier.color + '20', tier.color + '10']}
+            colors={[`${tier.color}20`, `${tier.color}10`]}
             style={styles.selectedGlow}
           />
         )}
       </TouchableOpacity>
-    );
-  };
+    )
+  }
 
   const renderPaymentMethods = () => (
     <View style={styles.paymentSection}>
       <Text style={styles.sectionTitle}>Payment Method</Text>
-      
+
       <View style={styles.paymentMethods}>
         <TouchableOpacity
           style={[
@@ -274,12 +266,12 @@ export const SubscriptionScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
     </View>
-  );
+  )
 
   const renderFAQ = () => (
     <View style={styles.faqSection}>
       <Text style={styles.sectionTitle}>Frequently Asked Questions</Text>
-      
+
       {faqs.map((faq, index) => (
         <TouchableOpacity
           key={index}
@@ -288,20 +280,18 @@ export const SubscriptionScreen: React.FC = () => {
         >
           <View style={styles.faqHeader}>
             <Text style={styles.faqQuestion}>{faq.question}</Text>
-            <Ionicons 
-              name={expandedFAQ === index ? 'chevron-up' : 'chevron-down'} 
-              size={20} 
-              color={designSystem.colors.textSecondary} 
+            <Ionicons
+              name={expandedFAQ === index ? 'chevron-up' : 'chevron-down'}
+              size={20}
+              color={designSystem.colors.textSecondary}
             />
           </View>
-          
-          {expandedFAQ === index && (
-            <Text style={styles.faqAnswer}>{faq.answer}</Text>
-          )}
+
+          {expandedFAQ === index && <Text style={styles.faqAnswer}>{faq.answer}</Text>}
         </TouchableOpacity>
       ))}
     </View>
-  );
+  )
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
@@ -309,15 +299,12 @@ export const SubscriptionScreen: React.FC = () => {
         <View style={styles.dragIndicator} />
         <View style={styles.headerRow}>
           <Text style={[styles.modalTitle, { color: theme.colors.text }]}>Subscription Plans</Text>
-          <TouchableOpacity 
-            style={styles.closeButton}
-            onPress={handleClose}
-          >
+          <TouchableOpacity style={styles.closeButton} onPress={handleClose}>
             <Ionicons name="close" size={24} color={theme.colors.text} />
           </TouchableOpacity>
         </View>
       </View>
-      
+
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <Text style={[styles.headerSubtitle, { color: theme.colors.textSecondary }]}>
@@ -325,37 +312,37 @@ export const SubscriptionScreen: React.FC = () => {
           </Text>
         </View>
 
-      <View style={styles.tiersContainer}>
-        {tiers.map(renderTier)}
-      </View>
+        <View style={styles.tiersContainer}>{tiers.map(renderTier)}</View>
 
-      {renderPaymentMethods()}
+        {renderPaymentMethods()}
 
-      <TouchableOpacity
-        style={[
-          styles.subscribeButton,
-          selectedTier === 'free' && styles.subscribeButtonDisabled,
-        ]}
-        onPress={handleSubscribe}
-        disabled={selectedTier === 'free'}
-      >
-        <LinearGradient
-          colors={[designSystem.colors.primary, designSystem.colors.secondary]}
-          style={styles.subscribeButtonGradient}
+        <TouchableOpacity
+          style={[
+            styles.subscribeButton,
+            selectedTier === 'free' && styles.subscribeButtonDisabled,
+          ]}
+          onPress={handleSubscribe}
+          disabled={selectedTier === 'free'}
         >
-          <Text style={styles.subscribeButtonText}>
-            {selectedTier === 'free' ? 'Already on Free Tier' : `Subscribe to ${tiers.find(t => t.id === selectedTier)?.name}`}
-          </Text>
-        </LinearGradient>
-      </TouchableOpacity>
+          <LinearGradient
+            colors={[designSystem.colors.primary, designSystem.colors.secondary]}
+            style={styles.subscribeButtonGradient}
+          >
+            <Text style={styles.subscribeButtonText}>
+              {selectedTier === 'free'
+                ? 'Already on Free Tier'
+                : `Subscribe to ${tiers.find(t => t.id === selectedTier)?.name}`}
+            </Text>
+          </LinearGradient>
+        </TouchableOpacity>
 
-      {renderFAQ()}
+        {renderFAQ()}
 
-      <View style={styles.bottomSpacer} />
+        <View style={styles.bottomSpacer} />
       </ScrollView>
     </SafeAreaView>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -588,4 +575,4 @@ const styles = StyleSheet.create({
   bottomSpacer: {
     height: 100,
   },
-});
+})

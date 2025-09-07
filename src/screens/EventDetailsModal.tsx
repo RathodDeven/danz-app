@@ -1,76 +1,81 @@
-import React, { useState } from 'react';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { BlurView } from 'expo-blur'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
   Alert,
   Dimensions,
+  ScrollView,
   Share,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
   useWindowDimensions,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useApp } from '../contexts/AppContext';
-import { designSystem } from '../styles/designSystem';
+  View,
+} from 'react-native'
+import { useApp } from '../contexts/AppContext'
+import { designSystem } from '../styles/designSystem'
 
-const { width: screenWidth } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window')
 
 interface EventDetailsModalProps {
-  navigation: any;
-  route: any;
+  navigation: any
+  route: any
 }
 
 export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation, route }) => {
-  const { state, registerForEvent } = useApp();
-  const { width } = useWindowDimensions();
-  const isSmallScreen = width < 350;
-  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'card' | 'danz' | 'voucher'>('card');
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const { state, registerForEvent } = useApp()
+  const { width } = useWindowDimensions()
+  const isSmallScreen = width < 350
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<'card' | 'danz' | 'voucher'>(
+    'card',
+  )
+  const [showPaymentModal, setShowPaymentModal] = useState(false)
 
   // Get event from route params or use selected event from state
-  const event = route.params?.event || state.selectedEvent || {
-    id: '1',
-    title: 'Sunset Salsa Session',
-    facilitator: {
+  const event = route.params?.event ||
+    state.selectedEvent || {
       id: '1',
-      name: 'Luna Grace',
-      avatar: '💃',
-      rating: 4.9,
-    } as any,
-    date: 'Friday, Dec 30',
-    time: '7:00 PM - 9:00 PM',
-    location: 'Venice Beach Studio, 123 Ocean Ave, Venice, CA',
-    description: 'Join us for an enchanting evening of salsa by the beach! Perfect for beginners and experienced dancers alike. We\'ll start with basic steps and build up to partner dancing as the sun sets over the Pacific.',
-    price: 25,
-    currency: 'USD',
-    reward: 50,
-    bonusReward: 20,
-    participants: 24,
-    maxParticipants: 50,
-    isRegistered: false,
-    image: null,
-    tags: ['Salsa', 'Beginner Friendly', 'Outdoor'],
-    requirements: 'No experience necessary! Just bring comfortable shoes and water.',
-    whatToBring: 'Water bottle, comfortable clothes, dance shoes (optional)',
-  };
+      title: 'Sunset Salsa Session',
+      facilitator: {
+        id: '1',
+        name: 'Luna Grace',
+        avatar: '💃',
+        rating: 4.9,
+      } as any,
+      date: 'Friday, Dec 30',
+      time: '7:00 PM - 9:00 PM',
+      location: 'Venice Beach Studio, 123 Ocean Ave, Venice, CA',
+      description:
+        "Join us for an enchanting evening of salsa by the beach! Perfect for beginners and experienced dancers alike. We'll start with basic steps and build up to partner dancing as the sun sets over the Pacific.",
+      price: 25,
+      currency: 'USD',
+      reward: 50,
+      bonusReward: 20,
+      participants: 24,
+      maxParticipants: 50,
+      isRegistered: false,
+      image: null,
+      tags: ['Salsa', 'Beginner Friendly', 'Outdoor'],
+      requirements: 'No experience necessary! Just bring comfortable shoes and water.',
+      whatToBring: 'Water bottle, comfortable clothes, dance shoes (optional)',
+    }
 
   const handleClose = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    navigation.goBack();
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    navigation.goBack()
+  }
 
   const handleJoin = () => {
     if (event.isRegistered) {
-      Alert.alert('Already Registered', 'You\'re already registered for this event!');
-      return;
+      Alert.alert('Already Registered', "You're already registered for this event!")
+      return
     }
 
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+
     // Navigate to registration screen with event data
     navigation.navigate('EventRegistration', {
       event: {
@@ -85,59 +90,59 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
         image: event.image,
         description: event.description,
         spotsLeft: event.maxParticipants - event.participants,
-      }
-    });
-  };
+      },
+    })
+  }
 
   const handlePayment = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    registerForEvent(event.id);
-    setShowPaymentModal(false);
-    
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+    registerForEvent(event.id)
+    setShowPaymentModal(false)
+
     Alert.alert(
       'Registration Complete! 🎉',
       `You're all set for ${event.title}. We'll send you a reminder before the event starts.`,
       [
         { text: 'View Ticket', onPress: () => console.log('View ticket') },
         { text: 'Add to Calendar', onPress: () => console.log('Add to calendar') },
-      ]
-    );
-    
+      ],
+    )
+
     // Navigate back after a short delay
-    setTimeout(() => navigation.goBack(), 1000);
-  };
+    setTimeout(() => navigation.goBack(), 1000)
+  }
 
   const handleShare = async () => {
     try {
       await Share.share({
         message: `Check out this dance event: ${event.title} on ${event.date} at ${event.time}. Join me!`,
         title: event.title,
-      });
+      })
     } catch (error) {
-      console.error('Error sharing:', error);
+      console.error('Error sharing:', error)
     }
-  };
+  }
 
   const handleSave = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert('Saved!', 'Event saved to your wishlist');
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    Alert.alert('Saved!', 'Event saved to your wishlist')
+  }
 
   const handleInviteFriends = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
     Alert.alert('Invite Friends', 'Get +20 bonus $DANZ for each friend you bring!', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Send Invites', onPress: () => console.log('Send invites') },
-    ]);
-  };
+    ])
+  }
 
   const handleGetDirections = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
     Alert.alert('Directions', 'Open in Maps app?', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Open Maps', onPress: () => console.log('Open maps') },
-    ]);
-  };
+    ])
+  }
 
   const renderHeader = () => (
     <View style={styles.header}>
@@ -153,7 +158,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
         </TouchableOpacity>
       </View>
     </View>
-  );
+  )
 
   const renderEventImage = () => (
     <View style={styles.eventImageContainer}>
@@ -170,12 +175,12 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
         </View>
       )}
     </View>
-  );
+  )
 
   const renderEventInfo = () => (
     <View style={styles.eventInfo}>
       <Text style={styles.eventTitle}>{event.title}</Text>
-      
+
       <View style={styles.eventMeta}>
         <View style={styles.metaItem}>
           <Ionicons name="calendar" size={16} color={designSystem.colors.primary} />
@@ -195,7 +200,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
         <Text style={styles.directionsText}>Get Directions</Text>
       </TouchableOpacity>
     </View>
-  );
+  )
 
   const renderRewards = () => (
     <View style={styles.rewardsContainer}>
@@ -205,11 +210,13 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
       >
         <BlurView intensity={20} style={styles.rewardsContent}>
           <Text style={styles.rewardsTitle}>🪙 Earn ${event.reward} DANZ for attending</Text>
-          <Text style={styles.bonusText}>🎯 Bonus: +${event.bonusReward} for bringing a friend</Text>
+          <Text style={styles.bonusText}>
+            🎯 Bonus: +${event.bonusReward} for bringing a friend
+          </Text>
         </BlurView>
       </LinearGradient>
     </View>
-  );
+  )
 
   const renderAttendees = () => (
     <View style={styles.attendeesContainer}>
@@ -219,7 +226,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
           <Text style={styles.inviteText}>+ Invite Friends</Text>
         </TouchableOpacity>
       </View>
-      
+
       <View style={styles.attendeesGrid}>
         {Array.from({ length: isSmallScreen ? 8 : 12 }, (_, i) => (
           <View key={i} style={styles.attendeeAvatar}>
@@ -229,24 +236,26 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
           </View>
         ))}
         <View style={styles.moreAttendees}>
-          <Text style={styles.moreAttendeesText}>+{event.participants - (isSmallScreen ? 8 : 12)}</Text>
+          <Text style={styles.moreAttendeesText}>
+            +{event.participants - (isSmallScreen ? 8 : 12)}
+          </Text>
         </View>
       </View>
-      
+
       <Text style={styles.attendeesCount}>
         {event.participants} dancers going • {event.maxParticipants - event.participants} spots left
       </Text>
     </View>
-  );
+  )
 
   const renderDescription = () => (
     <View style={styles.descriptionContainer}>
       <Text style={styles.sectionTitle}>About This Event</Text>
       <Text style={styles.descriptionText}>{event.description}</Text>
-      
+
       {event.tags && (
         <View style={styles.tagsContainer}>
-          {event.tags.map((tag) => (
+          {event.tags.map((tag: string) => (
             <View key={tag} style={styles.tag}>
               <Text style={styles.tagText}>{tag}</Text>
             </View>
@@ -254,7 +263,7 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
         </View>
       )}
     </View>
-  );
+  )
 
   const renderRequirements = () => (
     <View style={styles.requirementsContainer}>
@@ -262,21 +271,21 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
         <Text style={styles.requirementTitle}>💡 What to Expect</Text>
         <Text style={styles.requirementText}>{event.requirements}</Text>
       </View>
-      
+
       <View style={styles.requirementItem}>
         <Text style={styles.requirementTitle}>🎒 What to Bring</Text>
         <Text style={styles.requirementText}>{event.whatToBring}</Text>
       </View>
     </View>
-  );
+  )
 
-  const renderPaymentModal = () => (
+  const renderPaymentModal = () =>
     showPaymentModal && (
       <View style={styles.modalOverlay}>
         <BlurView intensity={40} style={styles.modalBlur}>
           <View style={styles.paymentModal}>
             <Text style={styles.paymentTitle}>Complete Registration</Text>
-            
+
             <View style={styles.paymentSummary}>
               <Text style={styles.paymentEventTitle}>{event.title}</Text>
               <Text style={styles.paymentPrice}>
@@ -286,25 +295,40 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
 
             <View style={styles.paymentMethods}>
               <Text style={styles.paymentMethodsTitle}>Payment Method</Text>
-              
+
               <TouchableOpacity
-                style={[styles.paymentMethod, selectedPaymentMethod === 'card' && styles.selectedPaymentMethod]}
+                style={[
+                  styles.paymentMethod,
+                  selectedPaymentMethod === 'card' && styles.selectedPaymentMethod,
+                ]}
                 onPress={() => setSelectedPaymentMethod('card')}
               >
                 <Ionicons name="card" size={24} color={designSystem.colors.text} />
-                <Text style={styles.paymentMethodText} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
-                {isSmallScreen ? 'Card/Apple Pay' : 'Credit Card / Apple Pay'}
-              </Text>
+                <Text
+                  style={styles.paymentMethodText}
+                  numberOfLines={1}
+                  adjustsFontSizeToFit
+                  minimumFontScale={0.8}
+                >
+                  {isSmallScreen ? 'Card/Apple Pay' : 'Credit Card / Apple Pay'}
+                </Text>
                 {selectedPaymentMethod === 'card' && (
                   <Ionicons name="checkmark-circle" size={20} color={designSystem.colors.primary} />
                 )}
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.paymentMethod, selectedPaymentMethod === 'danz' && styles.selectedPaymentMethod]}
+                style={[
+                  styles.paymentMethod,
+                  selectedPaymentMethod === 'danz' && styles.selectedPaymentMethod,
+                ]}
                 onPress={() => setSelectedPaymentMethod('danz')}
               >
-                <MaterialCommunityIcons name="currency-usd" size={24} color={designSystem.colors.primary} />
+                <MaterialCommunityIcons
+                  name="currency-usd"
+                  size={24}
+                  color={designSystem.colors.primary}
+                />
                 <View style={styles.paymentMethodContent}>
                   <Text style={styles.paymentMethodText} numberOfLines={1}>
                     {isSmallScreen ? 'DANZ' : '$DANZ Tokens'}
@@ -319,7 +343,10 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
               </TouchableOpacity>
 
               <TouchableOpacity
-                style={[styles.paymentMethod, selectedPaymentMethod === 'voucher' && styles.selectedPaymentMethod]}
+                style={[
+                  styles.paymentMethod,
+                  selectedPaymentMethod === 'voucher' && styles.selectedPaymentMethod,
+                ]}
                 onPress={() => setSelectedPaymentMethod('voucher')}
               >
                 <Ionicons name="ticket" size={24} color={designSystem.colors.accent} />
@@ -337,15 +364,13 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
               >
                 <Text style={styles.cancelPaymentText}>Cancel</Text>
               </TouchableOpacity>
-              
+
               <TouchableOpacity style={styles.confirmPaymentButton} onPress={handlePayment}>
                 <LinearGradient
                   colors={[designSystem.colors.primary, designSystem.colors.secondary]}
                   style={styles.confirmPaymentGradient}
                 >
-                  <Text style={styles.confirmPaymentText}>
-                    Pay ${event.price}
-                  </Text>
+                  <Text style={styles.confirmPaymentText}>Pay ${event.price}</Text>
                 </LinearGradient>
               </TouchableOpacity>
             </View>
@@ -353,7 +378,6 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
         </BlurView>
       </View>
     )
-  );
 
   const renderJoinButton = () => (
     <View style={styles.joinButtonContainer}>
@@ -366,15 +390,16 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
             <Text style={styles.priceText}>${event.price}</Text>
             <Text style={styles.earnText}>Earn {event.reward} $DANZ</Text>
           </View>
-          
+
           <TouchableOpacity
             style={[styles.joinButton, event.isRegistered && styles.registeredButton]}
             onPress={handleJoin}
           >
             <LinearGradient
-              colors={event.isRegistered 
-                ? [designSystem.colors.success, designSystem.colors.success]
-                : [designSystem.colors.primary, designSystem.colors.secondary]
+              colors={
+                event.isRegistered
+                  ? [designSystem.colors.success, designSystem.colors.success]
+                  : [designSystem.colors.primary, designSystem.colors.secondary]
               }
               style={styles.joinButtonInner}
             >
@@ -386,12 +411,12 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
         </BlurView>
       </LinearGradient>
     </View>
-  );
+  )
 
   return (
     <View style={styles.container}>
       {renderHeader()}
-      
+
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {renderEventImage()}
         {renderEventInfo()}
@@ -401,12 +426,12 @@ export const EventDetailsModal: React.FC<EventDetailsModalProps> = ({ navigation
         {renderRequirements()}
         <View style={styles.bottomSpacer} />
       </ScrollView>
-      
+
       {renderJoinButton()}
       {renderPaymentModal()}
     </View>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -809,4 +834,4 @@ const styles = StyleSheet.create({
   bottomSpacer: {
     height: 20,
   },
-});
+})

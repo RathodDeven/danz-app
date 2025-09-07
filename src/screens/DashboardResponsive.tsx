@@ -1,36 +1,37 @@
 // Responsive Dashboard Screen - Optimized for all iPhone models
-import React, { useState, useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  Dimensions,
-  Animated,
-  RefreshControl,
-  StatusBar,
-  Platform,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
-import { designSystem } from '../styles/designSystem';
-import { GlassCard, GradientButton, FloatingActionButton } from '../components/ui/AnimatedComponents';
-import { DeviceInfoBadge } from '../components/DeviceInfo';
-import { scale, verticalScale, moderateScale, layoutMetrics } from '../styles/responsive';
 
-const { width, height } = Dimensions.get('window');
+import { FontAwesome5, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { BlurView } from 'expo-blur'
+import { LinearGradient } from 'expo-linear-gradient'
+import React, { useEffect, useRef, useState } from 'react'
+import {
+  Animated,
+  Dimensions,
+  Platform,
+  RefreshControl,
+  ScrollView,
+  StatusBar,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { DeviceInfoBadge } from '../components/DeviceInfo'
+import { FloatingActionButton, GlassCard } from '../components/ui/AnimatedComponents'
+import { designSystem } from '../styles/designSystem'
+import { layoutMetrics, moderateScale, scale, verticalScale } from '../styles/responsive'
+
+const { width, height } = Dimensions.get('window')
 
 export const DashboardResponsive = () => {
-  const [refreshing, setRefreshing] = useState(false);
-  const [danzBalance, setDanzBalance] = useState(1247.89);
-  const [todayEarnings, setTodayEarnings] = useState(23.5);
-  const [weeklyProgress, setWeeklyProgress] = useState(65);
-  const [activeMinutes, setActiveMinutes] = useState(47);
-  
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const [refreshing, setRefreshing] = useState(false)
+  const [danzBalance, setDanzBalance] = useState(1247.89)
+  const [todayEarnings, setTodayEarnings] = useState(23.5)
+  const [weeklyProgress, _setWeeklyProgress] = useState(65)
+  const [activeMinutes, _setActiveMinutes] = useState(47)
+
+  const scrollY = useRef(new Animated.Value(0)).current
+  const pulseAnim = useRef(new Animated.Value(1)).current
 
   useEffect(() => {
     // Pulse animation for live indicator
@@ -46,41 +47,41 @@ export const DashboardResponsive = () => {
           duration: 1000,
           useNativeDriver: true,
         }),
-      ])
-    ).start();
-  }, []);
+      ]),
+    ).start()
+  }, [pulseAnim])
 
   const onRefresh = React.useCallback(() => {
-    setRefreshing(true);
+    setRefreshing(true)
     setTimeout(() => {
-      setRefreshing(false);
-      setDanzBalance(prev => prev + Math.random() * 10);
-      setTodayEarnings(prev => prev + Math.random() * 5);
-    }, 2000);
-  }, []);
+      setRefreshing(false)
+      setDanzBalance(prev => prev + Math.random() * 10)
+      setTodayEarnings(prev => prev + Math.random() * 5)
+    }, 2000)
+  }, [])
 
   const headerTranslateY = scrollY.interpolate({
     inputRange: [0, 100],
     outputRange: [0, -50],
     extrapolate: 'clamp',
-  });
+  })
 
   // Responsive icon sizes
   const getIconSize = (base: number) => {
-    return layoutMetrics.isProMax ? base - 2 : layoutMetrics.isCompact ? base - 1 : base;
-  };
+    return layoutMetrics.isProMax ? base - 2 : layoutMetrics.isCompact ? base - 1 : base
+  }
 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="light-content" />
       {__DEV__ && <DeviceInfoBadge />}
-      
+
       {/* Animated Background */}
       <LinearGradient
         colors={designSystem.colors.gradients.dark}
         style={StyleSheet.absoluteFillObject}
       />
-      
+
       {/* Animated Header */}
       <Animated.View
         style={[
@@ -107,7 +108,11 @@ export const DashboardResponsive = () => {
               </View>
             </View>
             <TouchableOpacity style={styles.notificationButton}>
-              <Ionicons name="notifications-outline" size={getIconSize(24)} color={designSystem.colors.text} />
+              <Ionicons
+                name="notifications-outline"
+                size={getIconSize(24)}
+                color={designSystem.colors.text}
+              />
               <View style={styles.notificationBadge}>
                 <Text style={styles.badgeText}>3</Text>
               </View>
@@ -119,10 +124,9 @@ export const DashboardResponsive = () => {
       <Animated.ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: true }
-        )}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+          useNativeDriver: true,
+        })}
         scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
@@ -136,31 +140,34 @@ export const DashboardResponsive = () => {
         <GlassCard style={styles.balanceCard} gradient>
           <View style={styles.balanceHeader}>
             <Text style={styles.balanceLabel}>Total Balance</Text>
-            <Animated.View
-              style={[
-                styles.liveIndicator,
-                { transform: [{ scale: pulseAnim }] },
-              ]}
-            >
+            <Animated.View style={[styles.liveIndicator, { transform: [{ scale: pulseAnim }] }]}>
               <View style={styles.liveDot} />
               <Text style={styles.liveText}>LIVE</Text>
             </Animated.View>
           </View>
-          
+
           <View style={styles.balanceAmount}>
             <Text style={styles.currencySymbol}>$DANZ</Text>
             <Text style={styles.balanceValue}>{danzBalance.toFixed(2)}</Text>
           </View>
-          
+
           <View style={styles.balanceStats}>
             <View style={styles.statItem}>
-              <Ionicons name="trending-up" size={getIconSize(16)} color={designSystem.colors.success} />
+              <Ionicons
+                name="trending-up"
+                size={getIconSize(16)}
+                color={designSystem.colors.success}
+              />
               <Text style={styles.statValue}>+{todayEarnings.toFixed(2)}</Text>
               <Text style={styles.statLabel}>Today</Text>
             </View>
             <View style={styles.statDivider} />
             <View style={styles.statItem}>
-              <MaterialCommunityIcons name="fire" size={getIconSize(16)} color={designSystem.colors.accentYellow} />
+              <MaterialCommunityIcons
+                name="fire"
+                size={getIconSize(16)}
+                color={designSystem.colors.accentYellow}
+              />
               <Text style={styles.statValue}>7</Text>
               <Text style={styles.statLabel}>Day Streak</Text>
             </View>
@@ -174,17 +181,25 @@ export const DashboardResponsive = () => {
               colors={designSystem.colors.gradients.primary}
               style={styles.actionGradient}
             >
-              <MaterialCommunityIcons name="run-fast" size={getIconSize(28)} color={designSystem.colors.text} />
+              <MaterialCommunityIcons
+                name="run-fast"
+                size={getIconSize(28)}
+                color={designSystem.colors.text}
+              />
               <Text style={styles.actionText}>Start Dancing</Text>
             </LinearGradient>
           </TouchableOpacity>
-          
+
           <TouchableOpacity style={styles.actionButton}>
             <LinearGradient
               colors={designSystem.colors.gradients.secondary}
               style={styles.actionGradient}
             >
-              <MaterialCommunityIcons name="calendar-star" size={getIconSize(28)} color={designSystem.colors.text} />
+              <MaterialCommunityIcons
+                name="calendar-star"
+                size={getIconSize(28)}
+                color={designSystem.colors.text}
+              />
               <Text style={styles.actionText}>Join Event</Text>
             </LinearGradient>
           </TouchableOpacity>
@@ -198,24 +213,32 @@ export const DashboardResponsive = () => {
               <Text style={styles.seeAll}>See All</Text>
             </TouchableOpacity>
           </View>
-          
+
           <View style={styles.activityGrid}>
             <View style={styles.activityItem}>
               <View style={styles.activityIcon}>
-                <FontAwesome5 name="walking" size={getIconSize(20)} color={designSystem.colors.primary} />
+                <FontAwesome5
+                  name="walking"
+                  size={getIconSize(20)}
+                  color={designSystem.colors.primary}
+                />
               </View>
               <Text style={styles.activityValue}>{activeMinutes}</Text>
               <Text style={styles.activityLabel}>Active Minutes</Text>
             </View>
-            
+
             <View style={styles.activityItem}>
               <View style={styles.activityIcon}>
-                <MaterialCommunityIcons name="music-note" size={getIconSize(20)} color={designSystem.colors.secondary} />
+                <MaterialCommunityIcons
+                  name="music-note"
+                  size={getIconSize(20)}
+                  color={designSystem.colors.secondary}
+                />
               </View>
               <Text style={styles.activityValue}>12</Text>
               <Text style={styles.activityLabel}>Songs Danced</Text>
             </View>
-            
+
             <View style={styles.activityItem}>
               <View style={styles.activityIcon}>
                 <Ionicons name="people" size={getIconSize(20)} color={designSystem.colors.accent} />
@@ -224,7 +247,7 @@ export const DashboardResponsive = () => {
               <Text style={styles.activityLabel}>Flow Syncs</Text>
             </View>
           </View>
-          
+
           {/* Progress Bar */}
           <View style={styles.progressContainer}>
             <View style={styles.progressHeader}>
@@ -250,32 +273,54 @@ export const DashboardResponsive = () => {
               <Text style={styles.seeAll}>View All</Text>
             </TouchableOpacity>
           </View>
-          
+
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.challengesScroll}
           >
             {[
-              { title: 'Salsa Saturday', reward: 50, participants: 234, color: designSystem.colors.gradients.fire },
-              { title: 'TikTok Dance', reward: 100, participants: 1200, color: designSystem.colors.gradients.secondary },
-              { title: 'Yoga Flow', reward: 30, participants: 89, color: designSystem.colors.gradients.success },
+              {
+                title: 'Salsa Saturday',
+                reward: 50,
+                participants: 234,
+                color: designSystem.colors.gradients.fire,
+              },
+              {
+                title: 'TikTok Dance',
+                reward: 100,
+                participants: 1200,
+                color: designSystem.colors.gradients.secondary,
+              },
+              {
+                title: 'Yoga Flow',
+                reward: 30,
+                participants: 89,
+                color: designSystem.colors.gradients.success,
+              },
             ].map((challenge, index) => (
               <TouchableOpacity key={index} style={styles.challengeCard}>
-                <LinearGradient
-                  colors={challenge.color}
-                  style={styles.challengeGradient}
-                >
+                <LinearGradient colors={challenge.color} style={styles.challengeGradient}>
                   <Text style={styles.challengeTitle}>{challenge.title}</Text>
                   <View style={styles.challengeInfo}>
                     <View style={styles.challengeStat}>
-                      <MaterialCommunityIcons name="trophy" size={getIconSize(14)} color={designSystem.colors.text} />
+                      <MaterialCommunityIcons
+                        name="trophy"
+                        size={getIconSize(14)}
+                        color={designSystem.colors.text}
+                      />
                       <Text style={styles.challengeValue}>{challenge.reward} $DANZ</Text>
                     </View>
                     <View style={styles.challengeStat}>
-                      <Ionicons name="people" size={getIconSize(14)} color={designSystem.colors.text} />
+                      <Ionicons
+                        name="people"
+                        size={getIconSize(14)}
+                        color={designSystem.colors.text}
+                      />
                       <Text style={styles.challengeValue}>
-                        {challenge.participants >= 1000 ? `${(challenge.participants / 1000).toFixed(1)}K` : challenge.participants}
+                        {challenge.participants >= 1000
+                          ? `${(challenge.participants / 1000).toFixed(1)}K`
+                          : challenge.participants}
                       </Text>
                     </View>
                   </View>
@@ -293,12 +338,12 @@ export const DashboardResponsive = () => {
               <Text style={styles.seeAll}>Full Leaderboard</Text>
             </TouchableOpacity>
           </View>
-          
+
           {[
             { rank: 1, name: 'Sarah M.', score: 892, avatar: '🔥' },
             { rank: 2, name: 'Mike D.', score: 847, avatar: '⚡' },
             { rank: 3, name: 'Luna K.', score: 795, avatar: '💫' },
-          ].map((user) => (
+          ].map(user => (
             <View key={user.rank} style={styles.leaderboardItem}>
               <View style={styles.leaderboardLeft}>
                 <Text style={styles.leaderboardRank}>#{user.rank}</Text>
@@ -313,13 +358,19 @@ export const DashboardResponsive = () => {
 
       {/* Floating Action Button */}
       <FloatingActionButton
-        icon={<MaterialCommunityIcons name="run-fast" size={getIconSize(28)} color={designSystem.colors.text} />}
+        icon={
+          <MaterialCommunityIcons
+            name="run-fast"
+            size={getIconSize(28)}
+            color={designSystem.colors.text}
+          />
+        }
         onPress={() => console.log('Start dancing!')}
         style={styles.fab}
       />
     </View>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -398,7 +449,7 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? verticalScale(110) : verticalScale(90),
     paddingBottom: verticalScale(100),
   },
-  
+
   // Balance Card
   balanceCard: {
     marginHorizontal: designSystem.layout.contentPadding,
@@ -442,8 +493,8 @@ const styles = StyleSheet.create({
     marginRight: designSystem.spacing.sm,
   },
   balanceValue: {
-    fontSize: layoutMetrics.isProMax 
-      ? moderateScale(32, 0.3)  // Much smaller on Pro Max
+    fontSize: layoutMetrics.isProMax
+      ? moderateScale(32, 0.3) // Much smaller on Pro Max
       : designSystem.typography.fontSize.xxxl,
     color: designSystem.colors.text,
     fontWeight: 'bold',
@@ -474,7 +525,7 @@ const styles = StyleSheet.create({
     fontSize: designSystem.typography.fontSize.xs,
     color: designSystem.colors.textSecondary,
   },
-  
+
   // Quick Actions
   quickActions: {
     flexDirection: 'row',
@@ -499,7 +550,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
     marginTop: designSystem.spacing.xs,
   },
-  
+
   // Activity Card
   activityCard: {
     marginHorizontal: designSystem.layout.contentPadding,
@@ -548,7 +599,7 @@ const styles = StyleSheet.create({
     color: designSystem.colors.textSecondary,
     marginTop: scale(2),
   },
-  
+
   // Progress
   progressContainer: {
     marginTop: designSystem.spacing.md,
@@ -577,7 +628,7 @@ const styles = StyleSheet.create({
     height: '100%',
     borderRadius: scale(4),
   },
-  
+
   // Challenges
   section: {
     marginBottom: designSystem.spacing.lg,
@@ -614,7 +665,7 @@ const styles = StyleSheet.create({
     color: designSystem.colors.text,
     marginLeft: designSystem.spacing.xs,
   },
-  
+
   // Leaderboard
   leaderboardCard: {
     marginHorizontal: designSystem.layout.contentPadding,
@@ -650,11 +701,11 @@ const styles = StyleSheet.create({
     color: designSystem.colors.textSecondary,
     fontWeight: '600',
   },
-  
+
   // FAB
   fab: {
     position: 'absolute',
     bottom: verticalScale(30),
     right: scale(20),
   },
-});
+})

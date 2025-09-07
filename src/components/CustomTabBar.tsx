@@ -1,79 +1,61 @@
-import React from 'react';
-import {
-  View,
-  TouchableOpacity,
-  StyleSheet,
-  Image,
-  Dimensions,
-  Platform,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useTheme } from '../contexts/ThemeContext';
-import { hs, vs, fs, ms, rd } from '../utils/responsive';
-import { theme as themeConfig } from '../styles/theme';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { Dimensions, Image, Platform, StyleSheet, TouchableOpacity, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useTheme } from '../contexts/ThemeContext'
+import { theme as themeConfig } from '../styles/theme'
+import { hs, ms, vs } from '../utils/responsive'
 
-const { width: screenWidth } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window')
 
 interface CustomTabBarProps {
-  state: any;
-  descriptors: any;
-  navigation: any;
-  onDanzPress: () => void;
+  state: any
+  navigation: any
+  onDanzPress: () => void
 }
 
-export const CustomTabBar: React.FC<CustomTabBarProps> = ({
-  state,
-  descriptors,
-  navigation,
-  onDanzPress,
-}) => {
-  const { theme } = useTheme();
-  const insets = useSafeAreaInsets();
+export const CustomTabBar: React.FC<CustomTabBarProps> = ({ state, navigation, onDanzPress }) => {
+  const { theme } = useTheme()
+  const insets = useSafeAreaInsets()
 
   const getIconName = (routeName: string, focused: boolean) => {
     switch (routeName) {
       case 'Home':
-        return focused ? 'home' : 'home-outline';
-      case 'Discover':
-        return focused ? 'compass' : 'compass-outline';
+        return focused ? 'home' : 'home-outline'
+      case 'Events':
+        return focused ? 'calendar' : 'calendar-outline'
       case 'Feed':
-        return focused ? 'account-group' : 'account-group-outline';
+        return focused ? 'account-group' : 'account-group-outline'
       case 'Profile':
-        return focused ? 'person' : 'person-outline';
+        return focused ? 'person' : 'person-outline'
       case 'Create':
-        return focused ? 'add-circle' : 'add-circle-outline';
+        return focused ? 'add-circle' : 'add-circle-outline'
       default:
-        return 'help-circle-outline';
+        return 'help-circle-outline'
     }
-  };
+  }
 
   // Calculate proper spacing for icons around the center DANZ button
   const renderTabIcon = (route: any, index: number) => {
-    const { options } = descriptors[route.key];
-    const isFocused = state.index === index;
-    const iconName = getIconName(route.name, isFocused);
-    const color = isFocused ? theme.colors.primary : 'rgba(255, 255, 255, 0.8)';
+    const isFocused = state.index === index
+    const iconName = getIconName(route.name, isFocused)
+    const color = isFocused ? theme.colors.primary : 'rgba(255, 255, 255, 0.8)'
 
     const onPress = () => {
       const event = navigation.emit({
         type: 'tabPress',
         target: route.key,
         canPreventDefault: true,
-      });
+      })
 
       if (!isFocused && !event.defaultPrevented) {
-        navigation.navigate(route.name);
+        navigation.navigate(route.name)
       }
-    };
+    }
 
     return (
-      <TouchableOpacity
-        key={index}
-        onPress={onPress}
-        style={styles.tab}
-      >
+      <TouchableOpacity key={index} onPress={onPress} style={styles.tab}>
         {route.name === 'Feed' ? (
           <MaterialCommunityIcons name={iconName as any} size={ms(24)} color={color} />
         ) : route.name === 'Create' ? (
@@ -82,8 +64,8 @@ export const CustomTabBar: React.FC<CustomTabBarProps> = ({
           <Ionicons name={iconName as any} size={ms(24)} color={color} />
         )}
       </TouchableOpacity>
-    );
-  };
+    )
+  }
 
   return (
     <View style={styles.container}>
@@ -91,9 +73,9 @@ export const CustomTabBar: React.FC<CustomTabBarProps> = ({
         <View style={styles.tabBar}>
           {/* Left side tabs */}
           <View style={styles.leftTabs}>
-            {state.routes.slice(0, 2).map((route: any, index: number) => 
-              renderTabIcon(route, index)
-            )}
+            {state.routes
+              .slice(0, 2)
+              .map((route: any, index: number) => renderTabIcon(route, index))}
           </View>
 
           {/* Center space for DANZ button */}
@@ -101,9 +83,9 @@ export const CustomTabBar: React.FC<CustomTabBarProps> = ({
 
           {/* Right side tabs */}
           <View style={styles.rightTabs}>
-            {state.routes.slice(2).map((route: any, index: number) => 
-              renderTabIcon(route, index + 2)
-            )}
+            {state.routes
+              .slice(2)
+              .map((route: any, index: number) => renderTabIcon(route, index + 2))}
           </View>
         </View>
       </View>
@@ -128,7 +110,7 @@ export const CustomTabBar: React.FC<CustomTabBarProps> = ({
             />
           </View>
         </LinearGradient>
-        
+
         {/* Glow effect */}
         <LinearGradient
           colors={['rgba(255, 20, 147, 0.3)', 'rgba(185, 103, 255, 0.3)', 'transparent']}
@@ -138,8 +120,8 @@ export const CustomTabBar: React.FC<CustomTabBarProps> = ({
         />
       </TouchableOpacity>
     </View>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -223,4 +205,4 @@ const styles = StyleSheet.create({
     borderRadius: ms(40),
     zIndex: -1,
   },
-});
+})

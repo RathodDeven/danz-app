@@ -1,33 +1,24 @@
-import React, { useEffect, useRef } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Animated,
-  TouchableOpacity,
-  Dimensions,
-  Modal,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { vs, hs, ms, fs } from '../utils/responsive';
-import { designSystem } from '../styles/designSystem';
-import { theme as themeConfig } from '../styles/theme';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useEffect, useRef } from 'react'
+import { Animated, Dimensions, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { designSystem } from '../styles/designSystem'
+import { fs, hs, ms, vs } from '../utils/responsive'
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
 
 interface StreakRewardModalProps {
-  visible: boolean;
-  onClose: () => void;
+  visible: boolean
+  onClose: () => void
   streakData: {
-    currentStreak: number;
-    bestStreak: number;
-    reward: number;
-    isNewRecord: boolean;
-    milestone?: number; // 7, 14, 30, 60, 100, 365
-  };
+    currentStreak: number
+    bestStreak: number
+    reward: number
+    isNewRecord: boolean
+    milestone?: number // 7, 14, 30, 60, 100, 365
+  }
 }
 
 export const StreakRewardModal: React.FC<StreakRewardModalProps> = ({
@@ -35,16 +26,33 @@ export const StreakRewardModal: React.FC<StreakRewardModalProps> = ({
   onClose,
   streakData,
 }) => {
-  const slideAnim = useRef(new Animated.Value(screenHeight)).current;
-  const fadeAnim = useRef(new Animated.Value(0)).current;
-  const scaleAnim = useRef(new Animated.Value(0.8)).current;
-  const rotateAnim = useRef(new Animated.Value(0)).current;
+  const slideAnim = useRef(new Animated.Value(screenHeight)).current
+  const fadeAnim = useRef(new Animated.Value(0)).current
+  const scaleAnim = useRef(new Animated.Value(0.8)).current
+  const rotateAnim = useRef(new Animated.Value(0)).current
+
+  const handleClose = () => {
+    Animated.parallel([
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 200,
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideAnim, {
+        toValue: screenHeight,
+        duration: 300,
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      onClose()
+    })
+  }
 
   useEffect(() => {
     if (visible) {
       // Trigger haptic on show
-      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+
       // Animate in
       Animated.parallel([
         Animated.timing(fadeAnim, {
@@ -64,7 +72,7 @@ export const StreakRewardModal: React.FC<StreakRewardModalProps> = ({
           friction: 8,
           useNativeDriver: true,
         }),
-      ]).start();
+      ]).start()
 
       // Animate the streak icon
       Animated.loop(
@@ -79,103 +87,76 @@ export const StreakRewardModal: React.FC<StreakRewardModalProps> = ({
             duration: 2000,
             useNativeDriver: true,
           }),
-        ])
-      ).start();
+        ]),
+      ).start()
 
       // Auto-dismiss after 5 seconds
       const timer = setTimeout(() => {
-        handleClose();
-      }, 5000);
+        handleClose()
+      }, 5000)
 
-      return () => clearTimeout(timer);
+      return () => clearTimeout(timer)
     }
-  }, [visible]);
-
-  const handleClose = () => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 200,
-        useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: screenHeight,
-        duration: 300,
-        useNativeDriver: true,
-      }),
-    ]).start(() => {
-      onClose();
-    });
-  };
+  }, [visible, fadeAnim, handleClose, rotateAnim, scaleAnim, slideAnim])
 
   const getStreakMessage = () => {
-    const { currentStreak, milestone } = streakData;
-    
+    const { currentStreak, milestone } = streakData
+
     if (milestone) {
       switch (milestone) {
         case 7:
-          return { title: "Week Warrior! 🎯", subtitle: "7 days of pure dedication!" };
+          return { title: 'Week Warrior! 🎯', subtitle: '7 days of pure dedication!' }
         case 14:
-          return { title: "Fortnight Fighter! 💪", subtitle: "Two weeks strong!" };
+          return { title: 'Fortnight Fighter! 💪', subtitle: 'Two weeks strong!' }
         case 30:
-          return { title: "Monthly Master! 🏆", subtitle: "30 days of consistency!" };
+          return { title: 'Monthly Master! 🏆', subtitle: '30 days of consistency!' }
         case 60:
-          return { title: "Double Month Marvel! 🌟", subtitle: "60 days of excellence!" };
+          return { title: 'Double Month Marvel! 🌟', subtitle: '60 days of excellence!' }
         case 100:
-          return { title: "Century Champion! 👑", subtitle: "100 days legendary!" };
+          return { title: 'Century Champion! 👑', subtitle: '100 days legendary!' }
         case 365:
-          return { title: "YEAR OF DANCE! 🎊", subtitle: "365 days of pure magic!" };
+          return { title: 'YEAR OF DANCE! 🎊', subtitle: '365 days of pure magic!' }
         default:
-          return { title: `${currentStreak} Day Streak! 🔥`, subtitle: "Keep the momentum going!" };
+          return { title: `${currentStreak} Day Streak! 🔥`, subtitle: 'Keep the momentum going!' }
       }
     }
-    
+
     if (currentStreak === 1) {
-      return { title: "Welcome Back! 🎉", subtitle: "Your journey continues!" };
+      return { title: 'Welcome Back! 🎉', subtitle: 'Your journey continues!' }
     } else if (currentStreak <= 3) {
-      return { title: "Building Momentum! ⚡", subtitle: `${currentStreak} days and counting!` };
+      return { title: 'Building Momentum! ⚡', subtitle: `${currentStreak} days and counting!` }
     } else {
-      return { title: `${currentStreak} Day Streak! 🔥`, subtitle: "You're on fire!" };
+      return { title: `${currentStreak} Day Streak! 🔥`, subtitle: "You're on fire!" }
     }
-  };
+  }
 
   const getRewardTier = () => {
-    const { currentStreak } = streakData;
-    if (currentStreak >= 365) return { color: '#FFD700', label: 'LEGENDARY' };
-    if (currentStreak >= 100) return { color: '#E91E63', label: 'EPIC' };
-    if (currentStreak >= 60) return { color: '#9C27B0', label: 'RARE' };
-    if (currentStreak >= 30) return { color: '#3F51B5', label: 'SUPER' };
-    if (currentStreak >= 14) return { color: '#00BCD4', label: 'GREAT' };
-    if (currentStreak >= 7) return { color: '#4CAF50', label: 'GOOD' };
-    return { color: '#FF6B6B', label: 'ACTIVE' };
-  };
+    const { currentStreak } = streakData
+    if (currentStreak >= 365) return { color: '#FFD700', label: 'LEGENDARY' }
+    if (currentStreak >= 100) return { color: '#E91E63', label: 'EPIC' }
+    if (currentStreak >= 60) return { color: '#9C27B0', label: 'RARE' }
+    if (currentStreak >= 30) return { color: '#3F51B5', label: 'SUPER' }
+    if (currentStreak >= 14) return { color: '#00BCD4', label: 'GREAT' }
+    if (currentStreak >= 7) return { color: '#4CAF50', label: 'GOOD' }
+    return { color: '#FF6B6B', label: 'ACTIVE' }
+  }
 
-  const message = getStreakMessage();
-  const tier = getRewardTier();
+  const message = getStreakMessage()
+  const tier = getRewardTier()
   const spin = rotateAnim.interpolate({
     inputRange: [0, 1],
     outputRange: ['0deg', '360deg'],
-  });
+  })
 
-  if (!visible) return null;
+  if (!visible) return null
 
   return (
-    <Modal
-      transparent
-      visible={visible}
-      animationType="none"
-      statusBarTranslucent
-    >
+    <Modal transparent visible={visible} animationType="none" statusBarTranslucent>
       <View style={styles.container}>
         {/* Backdrop with blur */}
-        <Animated.View 
-          style={[
-            styles.backdrop,
-            { opacity: fadeAnim }
-          ]}
-        >
-          <TouchableOpacity 
-            style={StyleSheet.absoluteFill} 
+        <Animated.View style={[styles.backdrop, { opacity: fadeAnim }]}>
+          <TouchableOpacity
+            style={StyleSheet.absoluteFill}
             onPress={handleClose}
             activeOpacity={1}
           />
@@ -186,10 +167,7 @@ export const StreakRewardModal: React.FC<StreakRewardModalProps> = ({
           style={[
             styles.modalContainer,
             {
-              transform: [
-                { translateY: slideAnim },
-                { scale: scaleAnim },
-              ],
+              transform: [{ translateY: slideAnim }, { scale: scaleAnim }],
             },
           ]}
         >
@@ -198,20 +176,12 @@ export const StreakRewardModal: React.FC<StreakRewardModalProps> = ({
             style={styles.gradientBackground}
           >
             {/* Close button */}
-            <TouchableOpacity
-              style={styles.closeButton}
-              onPress={handleClose}
-            >
+            <TouchableOpacity style={styles.closeButton} onPress={handleClose}>
               <Ionicons name="close" size={ms(24)} color="rgba(255,255,255,0.5)" />
             </TouchableOpacity>
 
             {/* Streak Icon */}
-            <Animated.View
-              style={[
-                styles.iconContainer,
-                { transform: [{ rotate: spin }] }
-              ]}
-            >
+            <Animated.View style={[styles.iconContainer, { transform: [{ rotate: spin }] }]}>
               <LinearGradient
                 colors={[tier.color, designSystem.colors.secondary]}
                 style={styles.iconGradient}
@@ -257,10 +227,7 @@ export const StreakRewardModal: React.FC<StreakRewardModalProps> = ({
             {/* New Record Badge */}
             {streakData.isNewRecord && (
               <View style={styles.newRecordBadge}>
-                <LinearGradient
-                  colors={['#FFD700', '#FFA000']}
-                  style={styles.newRecordGradient}
-                >
+                <LinearGradient colors={['#FFD700', '#FFA000']} style={styles.newRecordGradient}>
                   <MaterialCommunityIcons name="trophy" size={ms(16)} color="white" />
                   <Text style={styles.newRecordText}>NEW RECORD!</Text>
                 </LinearGradient>
@@ -274,24 +241,21 @@ export const StreakRewardModal: React.FC<StreakRewardModalProps> = ({
                   Next milestone: {getNextMilestone(streakData.currentStreak)} days
                 </Text>
                 <View style={styles.progressBar}>
-                  <View 
+                  <View
                     style={[
-                      styles.progressFill, 
-                      { 
+                      styles.progressFill,
+                      {
                         width: `${getProgressToNextMilestone(streakData.currentStreak)}%`,
                         backgroundColor: tier.color,
-                      }
-                    ]} 
+                      },
+                    ]}
                   />
                 </View>
               </View>
             )}
 
             {/* Continue Button */}
-            <TouchableOpacity
-              style={styles.continueButton}
-              onPress={handleClose}
-            >
+            <TouchableOpacity style={styles.continueButton} onPress={handleClose}>
               <LinearGradient
                 colors={[designSystem.colors.primary, designSystem.colors.secondary]}
                 style={styles.continueGradient}
@@ -303,22 +267,22 @@ export const StreakRewardModal: React.FC<StreakRewardModalProps> = ({
         </Animated.View>
       </View>
     </Modal>
-  );
-};
+  )
+}
 
 const getNextMilestone = (currentStreak: number): number => {
-  const milestones = [7, 14, 30, 60, 100, 365];
-  return milestones.find(m => m > currentStreak) || 365;
-};
+  const milestones = [7, 14, 30, 60, 100, 365]
+  return milestones.find(m => m > currentStreak) || 365
+}
 
 const getProgressToNextMilestone = (currentStreak: number): number => {
-  const milestones = [7, 14, 30, 60, 100, 365];
-  const nextMilestone = milestones.find(m => m > currentStreak) || 365;
-  const prevMilestone = [...milestones].reverse().find(m => m <= currentStreak) || 0;
-  
-  const progress = ((currentStreak - prevMilestone) / (nextMilestone - prevMilestone)) * 100;
-  return Math.min(progress, 100);
-};
+  const milestones = [7, 14, 30, 60, 100, 365]
+  const nextMilestone = milestones.find(m => m > currentStreak) || 365
+  const prevMilestone = [...milestones].reverse().find(m => m <= currentStreak) || 0
+
+  const progress = ((currentStreak - prevMilestone) / (nextMilestone - prevMilestone)) * 100
+  return Math.min(progress, 100)
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -506,4 +470,4 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: 'white',
   },
-});
+})

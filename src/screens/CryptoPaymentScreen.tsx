@@ -1,114 +1,115 @@
-import React, { useState, useEffect } from 'react';
+import { Ionicons } from '@expo/vector-icons'
+import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native'
+import * as Haptics from 'expo-haptics'
+import type React from 'react'
+import { useEffect, useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
-  Alert,
   ActivityIndicator,
+  Alert,
   Clipboard,
   SafeAreaView,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useApp } from '../contexts/AppContext';
-import { designSystem } from '../styles/designSystem';
-import QRCode from 'react-native-qrcode-svg';
-import { 
-  nowPaymentsService, 
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import QRCode from 'react-native-qrcode-svg'
+import { useApp } from '../contexts/AppContext'
+import { useTheme } from '../contexts/ThemeContext'
+import {
   CRYPTO_CONFIGS,
+  type CryptoCurrency,
+  nowPaymentsService,
   type PaymentData,
   type PaymentStatus,
-  type CryptoCurrency,
-  type SubscriptionTier
-} from '../services/nowPaymentsService';
-import { useRoute, useNavigation, RouteProp } from '@react-navigation/native';
-import { useTheme } from '../contexts/ThemeContext';
+  type SubscriptionTier,
+} from '../services/nowPaymentsService'
+import { designSystem } from '../styles/designSystem'
 
 type RouteParams = {
   CryptoPayment: {
-    subscriptionTier?: SubscriptionTier;
-    facilitatorId?: string;
-    supportType?: 'tip' | 'monthly' | 'event';
-    amount?: number;
-  };
-};
+    subscriptionTier?: SubscriptionTier
+    facilitatorId?: string
+    supportType?: 'tip' | 'monthly' | 'event'
+    amount?: number
+  }
+}
 
 export const CryptoPaymentScreen: React.FC = () => {
-  const { state } = useApp();
-  const { theme } = useTheme();
-  const route = useRoute<RouteProp<RouteParams, 'CryptoPayment'>>();
-  const navigation = useNavigation();
-  const [selectedCrypto, setSelectedCrypto] = useState<CryptoCurrency>('btc');
-  const [paymentData, setPaymentData] = useState<PaymentData | null>(null);
-  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('waiting');
-  const [isLoading, setIsLoading] = useState(false);
-  const [timeRemaining, setTimeRemaining] = useState(1800); // 30 minutes in seconds
-  const [estimatedAmount, setEstimatedAmount] = useState<number | null>(null);
+  const { state } = useApp()
+  const { theme } = useTheme()
+  const route = useRoute<RouteProp<RouteParams, 'CryptoPayment'>>()
+  const navigation = useNavigation()
+  const [selectedCrypto, setSelectedCrypto] = useState<CryptoCurrency>('btc')
+  const [paymentData, setPaymentData] = useState<PaymentData | null>(null)
+  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('waiting')
+  const [isLoading, setIsLoading] = useState(false)
+  const [timeRemaining, setTimeRemaining] = useState(1800) // 30 minutes in seconds
+  const [_estimatedAmount, setEstimatedAmount] = useState<number | null>(null)
 
   // Get payment parameters from navigation
-  const { subscriptionTier, facilitatorId, supportType, amount } = route.params || {};
+  const { subscriptionTier, facilitatorId, supportType, amount } = route.params || {}
 
   const cryptoOptions = Object.entries(CRYPTO_CONFIGS).map(([id, config]) => ({
     id: id as CryptoCurrency,
     ...config,
-  }));
+  }))
 
   const handleClose = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    navigation.goBack();
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    navigation.goBack()
+  }
 
   // Create payment on mount
   useEffect(() => {
     if (!paymentData) {
-      createPayment();
+      createPayment()
     }
-  }, []);
+  }, [createPayment, paymentData])
 
   // Timer countdown
   useEffect(() => {
     if (timeRemaining > 0 && paymentStatus === 'waiting') {
       const timer = setTimeout(() => {
-        setTimeRemaining(timeRemaining - 1);
-      }, 1000);
-      return () => clearTimeout(timer);
+        setTimeRemaining(timeRemaining - 1)
+      }, 1000)
+      return () => clearTimeout(timer)
     } else if (timeRemaining === 0) {
-      setPaymentStatus('expired');
+      setPaymentStatus('expired')
     }
-  }, [timeRemaining, paymentStatus]);
+  }, [timeRemaining, paymentStatus])
 
   // Poll payment status
   useEffect(() => {
     if (paymentData && (paymentStatus === 'waiting' || paymentStatus === 'confirming')) {
       nowPaymentsService.startPaymentStatusPolling(
         paymentData.payment_id,
-        (updatedPayment) => {
-          setPaymentStatus(updatedPayment.payment_status);
-          
+        updatedPayment => {
+          setPaymentStatus(updatedPayment.payment_status)
+
           // Handle successful payment
-          if (updatedPayment.payment_status === 'finished' || 
-              updatedPayment.payment_status === 'confirmed') {
-            handlePaymentSuccess();
+          if (
+            updatedPayment.payment_status === 'finished' ||
+            updatedPayment.payment_status === 'confirmed'
+          ) {
+            handlePaymentSuccess()
           }
         },
-        5000 // Poll every 5 seconds
-      );
-      
+        5000, // Poll every 5 seconds
+      )
+
       return () => {
-        nowPaymentsService.stopPaymentStatusPolling();
-      };
+        nowPaymentsService.stopPaymentStatusPolling()
+      }
     }
-  }, [paymentData, paymentStatus]);
+  }, [paymentData, paymentStatus, handlePaymentSuccess])
 
   const createPayment = async () => {
-    setIsLoading(true);
+    setIsLoading(true)
     try {
-      let payment: PaymentData;
-      
+      let payment: PaymentData
+
       // Create payment based on type
       if (subscriptionTier && subscriptionTier !== 'free') {
         // Subscription payment
@@ -116,8 +117,8 @@ export const CryptoPaymentScreen: React.FC = () => {
           subscriptionTier,
           selectedCrypto,
           state.user?.id || '',
-          state.user?.email
-        );
+          state.user?.email,
+        )
       } else if (facilitatorId && amount) {
         // Facilitator support payment
         payment = await nowPaymentsService.createFacilitatorPayment(
@@ -126,116 +127,115 @@ export const CryptoPaymentScreen: React.FC = () => {
           facilitatorId,
           supportType || 'tip',
           state.user?.id || '',
-          state.user?.email
-        );
+          state.user?.email,
+        )
       } else {
-        throw new Error('Invalid payment parameters');
+        throw new Error('Invalid payment parameters')
       }
-      
-      setPaymentData(payment);
-      setPaymentStatus(payment.payment_status);
-      
+
+      setPaymentData(payment)
+      setPaymentStatus(payment.payment_status)
+
       // Calculate expiry time if not provided
       if (!payment.expiry_time) {
-        setTimeRemaining(1800); // Default 30 minutes
+        setTimeRemaining(1800) // Default 30 minutes
       } else {
-        const remaining = Math.floor((payment.expiry_time - Date.now()) / 1000);
-        setTimeRemaining(Math.max(0, remaining));
+        const remaining = Math.floor((payment.expiry_time - Date.now()) / 1000)
+        setTimeRemaining(Math.max(0, remaining))
       }
     } catch (error: any) {
-      console.error('Payment creation error:', error);
+      console.error('Payment creation error:', error)
       Alert.alert(
         'Payment Error',
         error.response?.data?.message || 'Failed to create payment. Please try again.',
         [
           { text: 'Cancel', onPress: () => navigation.goBack() },
-          { text: 'Retry', onPress: () => createPayment() }
-        ]
-      );
+          { text: 'Retry', onPress: () => createPayment() },
+        ],
+      )
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   // Get estimated crypto amount when currency changes
   useEffect(() => {
     const getEstimate = async () => {
-      if (!amount && !subscriptionTier) return;
-      
+      if (!amount && !subscriptionTier) return
+
       try {
-        const priceAmount = amount || (subscriptionTier ? 
-          { mover: 9.99, groover: 19.99, legend: 49.99 }[subscriptionTier] : 0);
-        
+        const priceAmount =
+          amount ||
+          (subscriptionTier && subscriptionTier !== 'free'
+            ? { mover: 9.99, groover: 19.99, legend: 49.99 }[subscriptionTier]
+            : 0)
+
         if (priceAmount) {
           const estimate = await nowPaymentsService.getEstimatedPrice(
             priceAmount,
             'usd',
-            selectedCrypto
-          );
-          setEstimatedAmount(parseFloat(estimate.estimated_amount));
+            selectedCrypto,
+          )
+          setEstimatedAmount(parseFloat(estimate.estimated_amount))
         }
       } catch (error) {
-        console.error('Error getting estimate:', error);
+        console.error('Error getting estimate:', error)
       }
-    };
-    
-    getEstimate();
-  }, [selectedCrypto, amount, subscriptionTier]);
+    }
+
+    getEstimate()
+  }, [selectedCrypto, amount, subscriptionTier])
 
   const handlePaymentSuccess = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    
-    const successMessage = subscriptionTier ? 
-      `Your ${subscriptionTier} subscription has been activated!` :
-      'Your payment has been processed successfully!';
-    
-    Alert.alert(
-      '🎉 Payment Successful!',
-      successMessage,
-      [
-        { 
-          text: 'OK', 
-          onPress: () => {
-            // Navigate back based on payment type
-            if (subscriptionTier) {
-              navigation.navigate('Profile' as never);
-            } else {
-              navigation.goBack();
-            }
+    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+
+    const successMessage = subscriptionTier
+      ? `Your ${subscriptionTier} subscription has been activated!`
+      : 'Your payment has been processed successfully!'
+
+    Alert.alert('🎉 Payment Successful!', successMessage, [
+      {
+        text: 'OK',
+        onPress: () => {
+          // Navigate back based on payment type
+          if (subscriptionTier) {
+            navigation.navigate('Profile' as never)
+          } else {
+            navigation.goBack()
           }
-        }
-      ]
-    );
-  };
+        },
+      },
+    ])
+  }
 
   const copyToClipboard = (text: string) => {
-    Clipboard.setString(text);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    Alert.alert('Copied!', 'Address copied to clipboard');
-  };
+    Clipboard.setString(text)
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    Alert.alert('Copied!', 'Address copied to clipboard')
+  }
 
   const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
+    const mins = Math.floor(seconds / 60)
+    const secs = seconds % 60
+    return `${mins}:${secs.toString().padStart(2, '0')}`
+  }
 
   const renderCryptoSelector = () => (
     <View style={styles.cryptoSelector}>
       <Text style={styles.sectionTitle}>Select Cryptocurrency</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View style={styles.cryptoOptions}>
-          {cryptoOptions.map((crypto) => (
+          {cryptoOptions.map(crypto => (
             <TouchableOpacity
               key={crypto.id}
               style={[
                 styles.cryptoOption,
                 selectedCrypto === crypto.id && styles.cryptoOptionSelected,
-                { borderColor: selectedCrypto === crypto.id ? crypto.color : 'transparent' }
+                { borderColor: selectedCrypto === crypto.id ? crypto.color : 'transparent' },
               ]}
               onPress={() => {
-                setSelectedCrypto(crypto.id);
-                createPayment(); // Recreate payment with new currency
+                setSelectedCrypto(crypto.id)
+                createPayment() // Recreate payment with new currency
               }}
             >
               <Text style={[styles.cryptoIcon, { color: crypto.color }]}>{crypto.icon}</Text>
@@ -245,12 +245,12 @@ export const CryptoPaymentScreen: React.FC = () => {
         </View>
       </ScrollView>
     </View>
-  );
+  )
 
   const renderPaymentDetails = () => {
-    if (!paymentData) return null;
+    if (!paymentData) return null
 
-    const selectedCryptoData = cryptoOptions.find(c => c.id === selectedCrypto);
+    const selectedCryptoData = cryptoOptions.find(c => c.id === selectedCrypto)
 
     return (
       <View style={styles.paymentDetails}>
@@ -259,7 +259,7 @@ export const CryptoPaymentScreen: React.FC = () => {
             <Text style={styles.statusLabel}>Payment Status</Text>
             <Text style={styles.timer}>{formatTime(timeRemaining)}</Text>
           </View>
-          
+
           <View style={styles.statusIndicator}>
             {paymentStatus === 'waiting' && (
               <>
@@ -306,13 +306,11 @@ export const CryptoPaymentScreen: React.FC = () => {
             <Text style={[styles.payAmount, { color: selectedCryptoData?.color }]}>
               {paymentData.pay_amount} {selectedCryptoData?.symbol}
             </Text>
-            <Text style={styles.priceAmount}>
-              (${paymentData.price_amount} USD)
-            </Text>
+            <Text style={styles.priceAmount}>(${paymentData.price_amount} USD)</Text>
           </View>
 
           <Text style={styles.addressLabel}>To this address:</Text>
-          <TouchableOpacity 
+          <TouchableOpacity
             style={styles.addressCard}
             onPress={() => copyToClipboard(paymentData.pay_address)}
           >
@@ -330,47 +328,37 @@ export const CryptoPaymentScreen: React.FC = () => {
             <Text style={styles.warningText}>
               • Send exactly {paymentData.pay_amount} {selectedCryptoData?.symbol}
             </Text>
-            <Text style={styles.warningText}>
-              • Payment expires in {formatTime(timeRemaining)}
-            </Text>
-            <Text style={styles.warningText}>
-              • Network fees are not included
-            </Text>
+            <Text style={styles.warningText}>• Payment expires in {formatTime(timeRemaining)}</Text>
+            <Text style={styles.warningText}>• Network fees are not included</Text>
           </View>
         </View>
       </View>
-    );
-  };
+    )
+  }
 
   const renderInstructions = () => (
     <View style={styles.instructions}>
       <Text style={styles.instructionsTitle}>How to Complete Payment</Text>
-      
+
       <View style={styles.step}>
         <View style={styles.stepNumber}>
           <Text style={styles.stepNumberText}>1</Text>
         </View>
-        <Text style={styles.stepText}>
-          Open your crypto wallet app
-        </Text>
+        <Text style={styles.stepText}>Open your crypto wallet app</Text>
       </View>
 
       <View style={styles.step}>
         <View style={styles.stepNumber}>
           <Text style={styles.stepNumberText}>2</Text>
         </View>
-        <Text style={styles.stepText}>
-          Scan the QR code or copy the wallet address
-        </Text>
+        <Text style={styles.stepText}>Scan the QR code or copy the wallet address</Text>
       </View>
 
       <View style={styles.step}>
         <View style={styles.stepNumber}>
           <Text style={styles.stepNumberText}>3</Text>
         </View>
-        <Text style={styles.stepText}>
-          Send the exact amount shown
-        </Text>
+        <Text style={styles.stepText}>Send the exact amount shown</Text>
       </View>
 
       <View style={styles.step}>
@@ -382,15 +370,17 @@ export const CryptoPaymentScreen: React.FC = () => {
         </Text>
       </View>
     </View>
-  );
+  )
 
   if (isLoading) {
     return (
       <View style={[styles.loadingContainer, { backgroundColor: theme.colors.background }]}>
         <ActivityIndicator size="large" color={theme.colors.primary} />
-        <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>Creating payment...</Text>
+        <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>
+          Creating payment...
+        </Text>
       </View>
-    );
+    )
   }
 
   return (
@@ -399,32 +389,26 @@ export const CryptoPaymentScreen: React.FC = () => {
         <View style={styles.dragIndicator} />
         <View style={styles.headerRow}>
           <Text style={[styles.modalTitle, { color: theme.colors.text }]}>Crypto Payment</Text>
-          <TouchableOpacity 
-            style={styles.closeButton}
-            onPress={handleClose}
-          >
+          <TouchableOpacity style={styles.closeButton} onPress={handleClose}>
             <Ionicons name="close" size={24} color={theme.colors.text} />
           </TouchableOpacity>
         </View>
       </View>
-      
+
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {renderCryptoSelector()}
         {renderPaymentDetails()}
         {renderInstructions()}
 
-        <TouchableOpacity 
-          style={styles.cancelButton}
-          onPress={handleClose}
-        >
+        <TouchableOpacity style={styles.cancelButton} onPress={handleClose}>
           <Text style={styles.cancelButtonText}>Cancel Payment</Text>
         </TouchableOpacity>
 
         <View style={styles.bottomSpacer} />
       </ScrollView>
     </SafeAreaView>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -664,4 +648,4 @@ const styles = StyleSheet.create({
   bottomSpacer: {
     height: 100,
   },
-});
+})

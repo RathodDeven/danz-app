@@ -1,66 +1,67 @@
-import React, { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons'
+import { useNavigation } from '@react-navigation/native'
+import { BlurView } from 'expo-blur'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  TextInput,
-  TouchableOpacity,
+  ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   SafeAreaView,
-  Alert,
-  ActivityIndicator,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons } from '@expo/vector-icons';
-import { useNavigation } from '@react-navigation/native';
-import { BlurView } from 'expo-blur';
-import * as Haptics from 'expo-haptics';
-import { hs, vs, fs, ms } from '../utils/responsive';
-import { useApp } from '../contexts/AppContext';
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { useApp } from '../contexts/AppContext'
+import { fs, hs, ms, vs } from '../utils/responsive'
 
 export const LoginScreen: React.FC = () => {
-  const navigation = useNavigation();
-  const { login, register } = useApp();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [isSignUp, setIsSignUp] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
+  const _navigation = useNavigation()
+  const { login, register } = useApp()
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [name, setName] = useState('')
+  const [isSignUp, setIsSignUp] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   const handleAuth = async () => {
     if (!email || !password || (isSignUp && !name)) {
-      Alert.alert('Missing Info', 'Please fill in all fields');
-      return;
+      Alert.alert('Missing Info', 'Please fill in all fields')
+      return
     }
 
-    setIsLoading(true);
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    
+    setIsLoading(true)
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+
     try {
       if (isSignUp) {
-        await register(name, email, password);
-        Alert.alert('Welcome to DANZ!', 'Your account has been created successfully.');
-        setIsSignUp(false);
+        await register(name, email, password)
+        Alert.alert('Welcome to DANZ!', 'Your account has been created successfully.')
+        setIsSignUp(false)
         // Auto-login after signup
-        await login(email, password);
+        await login(email, password)
         // Navigation will be handled by AppContext state change
       } else {
-        await login(email, password);
-        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        await login(email, password)
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
         // Navigation will be handled by AppContext state change
       }
     } catch (error: any) {
       if (isSignUp) {
-        Alert.alert('Registration Failed', error.message || 'Please try again');
+        Alert.alert('Registration Failed', error.message || 'Please try again')
       } else {
-        Alert.alert('Login Failed', error.message || 'Invalid email or password');
+        Alert.alert('Login Failed', error.message || 'Invalid email or password')
       }
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   // Remove skip/demo functionality - require real authentication
   // If you want to keep a demo mode, you can uncomment this:
@@ -73,10 +74,7 @@ export const LoginScreen: React.FC = () => {
   */
 
   return (
-    <LinearGradient
-      colors={['#1A0033', '#2D1B69', '#0A0033']}
-      style={styles.container}
-    >
+    <LinearGradient colors={['#1A0033', '#2D1B69', '#0A0033']} style={styles.container}>
       <SafeAreaView style={styles.safeArea}>
         <KeyboardAvoidingView
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -88,9 +86,7 @@ export const LoginScreen: React.FC = () => {
           </View>
 
           <BlurView intensity={20} tint="dark" style={styles.formContainer}>
-            <Text style={styles.formTitle}>
-              {isSignUp ? 'Create Account' : 'Welcome Back'}
-            </Text>
+            <Text style={styles.formTitle}>{isSignUp ? 'Create Account' : 'Welcome Back'}</Text>
 
             {isSignUp && (
               <View style={styles.inputContainer}>
@@ -130,19 +126,15 @@ export const LoginScreen: React.FC = () => {
                 secureTextEntry={!showPassword}
               />
               <TouchableOpacity onPress={() => setShowPassword(!showPassword)}>
-                <Ionicons 
-                  name={showPassword ? "eye-outline" : "eye-off-outline"} 
-                  size={20} 
-                  color="rgba(255,255,255,0.5)" 
+                <Ionicons
+                  name={showPassword ? 'eye-outline' : 'eye-off-outline'}
+                  size={20}
+                  color="rgba(255,255,255,0.5)"
                 />
               </TouchableOpacity>
             </View>
 
-            <TouchableOpacity
-              style={styles.authButton}
-              onPress={handleAuth}
-              disabled={isLoading}
-            >
+            <TouchableOpacity style={styles.authButton} onPress={handleAuth} disabled={isLoading}>
               <LinearGradient
                 colors={['#FF6B6B', '#FF1493', '#B967FF']}
                 start={{ x: 0, y: 0 }}
@@ -152,32 +144,25 @@ export const LoginScreen: React.FC = () => {
                 {isLoading ? (
                   <ActivityIndicator color="white" />
                 ) : (
-                  <Text style={styles.authButtonText}>
-                    {isSignUp ? 'Sign Up' : 'Sign In'}
-                  </Text>
+                  <Text style={styles.authButtonText}>{isSignUp ? 'Sign Up' : 'Sign In'}</Text>
                 )}
               </LinearGradient>
             </TouchableOpacity>
 
-            <TouchableOpacity
-              style={styles.switchButton}
-              onPress={() => setIsSignUp(!isSignUp)}
-            >
+            <TouchableOpacity style={styles.switchButton} onPress={() => setIsSignUp(!isSignUp)}>
               <Text style={styles.switchText}>
                 {isSignUp ? 'Already have an account? ' : "Don't have an account? "}
-                <Text style={styles.switchTextBold}>
-                  {isSignUp ? 'Sign In' : 'Sign Up'}
-                </Text>
+                <Text style={styles.switchTextBold}>{isSignUp ? 'Sign In' : 'Sign Up'}</Text>
               </Text>
             </TouchableOpacity>
           </BlurView>
-          
+
           {/* Guest mode removed - authentication required */}
         </KeyboardAvoidingView>
       </SafeAreaView>
     </LinearGradient>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -274,4 +259,4 @@ const styles = StyleSheet.create({
     color: 'rgba(255,255,255,0.4)',
     textDecorationLine: 'underline',
   },
-});
+})

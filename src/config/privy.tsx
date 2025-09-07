@@ -36,10 +36,7 @@ export const privyConfig = {
 // Export a configured PrivyProvider component for easy wrapping
 export const PrivyProviderWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
-    <PrivyProvider
-      appId={privyConfig.appId!}
-      clientId={privyConfig.clientId}
-    >
+    <PrivyProvider appId={privyConfig.appId!} clientId={privyConfig.clientId}>
       {children}
     </PrivyProvider>
   )

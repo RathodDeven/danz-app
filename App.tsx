@@ -1,4 +1,3 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs'
 import { NavigationContainer } from '@react-navigation/native'
 import { createStackNavigator } from '@react-navigation/stack'
@@ -24,7 +23,7 @@ const useVideoPlayer = Platform.OS === 'web' ? () => null : require('expo-video'
 import { usePrivy } from '@privy-io/expo'
 // Context Providers for Auth & Payments
 import { PrivyProviderWrapper } from './src/config/privy'
-import { AccessibilityProvider} from './src/contexts/AccessibilityContext'
+import { AccessibilityProvider } from './src/contexts/AccessibilityContext'
 // Context Providers
 import { AppProvider, useApp } from './src/contexts/AppContext'
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext'
@@ -41,19 +40,19 @@ import { CreateEventScreen } from './src/screens/CreateEventScreen'
 import { CryptoPaymentScreen } from './src/screens/CryptoPaymentScreen'
 import { DanceScreen } from './src/screens/DanceScreen'
 import { DashboardScreen } from './src/screens/DashboardScreen'
-import { DiscoverScreen } from './src/screens/DiscoverScreen'
+import { EditProfileScreen } from './src/screens/EditProfileScreen'
 import { EventDetailsModal } from './src/screens/EventDetailsModal'
 import { EventRegistrationScreen } from './src/screens/EventRegistrationScreen'
+import { EventsScreen } from './src/screens/EventsScreen'
 import { EventTemplateScreen } from './src/screens/EventTemplateScreen'
 // import { StripeSubscriptionScreen } from './src/screens/StripeSubscriptionScreen'; // Disabled for Expo Go
 import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen'
 import { FeedScreen } from './src/screens/FeedScreen'
 import { NotificationScreen } from './src/screens/NotificationScreen'
 import { NotificationSettingsScreen } from './src/screens/NotificationSettingsScreen'
+import { OnboardingScreen } from './src/screens/OnboardingScreen'
 import { UserScreen } from './src/screens/UserScreen'
 import { WalletScreen } from './src/screens/WalletScreen'
-import { EditProfileScreen } from './src/screens/EditProfileScreen'
-import { OnboardingScreen } from './src/screens/OnboardingScreen'
 
 const Stack = createStackNavigator()
 
@@ -68,39 +67,10 @@ function MainTabs() {
         }}
         tabBar={props => <CustomTabBar {...props} onDanzPress={() => setShowDanceModal(true)} />}
       >
-        <Tab.Screen
-          name="Home"
-          component={DashboardScreen}
-          options={{
-            tabBarIcon: ({ color, size }) => <Ionicons name="home" size={size} color={color} />,
-          }}
-        />
-        <Tab.Screen
-          name="Discover"
-          component={DiscoverScreen}
-          options={{
-            tabBarIcon: ({ color, size }) => <Ionicons name="compass" size={size} color={color} />,
-            tabBarLabel: 'Discover',
-          }}
-        />
-        <Tab.Screen
-          name="Feed"
-          component={FeedScreen}
-          options={{
-            tabBarIcon: ({ color, size }) => (
-              <MaterialCommunityIcons name="view-grid" size={size} color={color} />
-            ),
-            tabBarLabel: 'Feed',
-          }}
-        />
-        <Tab.Screen
-          name="Profile"
-          component={UserScreen}
-          options={{
-            tabBarIcon: ({ color, size }) => <Ionicons name="person" size={size} color={color} />,
-            tabBarLabel: 'My DANZ',
-          }}
-        />
+        <Tab.Screen name="Home" component={DashboardScreen} />
+        <Tab.Screen name="Events" component={EventsScreen} />
+        <Tab.Screen name="Feed" component={FeedScreen} />
+        <Tab.Screen name="Profile" component={UserScreen} />
       </Tab.Navigator>
       <DanceStartModal visible={showDanceModal} onClose={() => setShowDanceModal(false)} />
     </>
@@ -362,7 +332,6 @@ function AppContent() {
 }
 
 const { width: screenWidth } = Dimensions.get('window')
-
 
 export default function App() {
   return (

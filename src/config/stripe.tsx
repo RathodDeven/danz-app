@@ -1,5 +1,5 @@
-import React from 'react';
-import { StripeProvider } from '@stripe/stripe-react-native';
+import { StripeProvider } from '@stripe/stripe-react-native'
+import type React from 'react'
 
 // Stripe configuration for React Native
 export const stripeConfig = {
@@ -7,7 +7,7 @@ export const stripeConfig = {
   merchantIdentifier: 'merchant.com.danz.app', // For Apple Pay
   urlScheme: 'danz', // For returning from payment screens
   setReturnUrlSchemeOnAndroid: true, // Android deep linking
-};
+}
 
 // Stripe theme configuration to match DANZ branding
 export const stripeTheme = {
@@ -36,7 +36,7 @@ export const stripeTheme = {
       border: '#FF6EC7',
     },
   },
-};
+}
 
 // Export a configured StripeProvider component
 export const StripeProviderWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -47,10 +47,10 @@ export const StripeProviderWrapper: React.FC<{ children: React.ReactNode }> = ({
       urlScheme={stripeConfig.urlScheme}
       setReturnUrlSchemeOnAndroid={stripeConfig.setReturnUrlSchemeOnAndroid}
     >
-      {children}
+      {children || <></>}
     </StripeProvider>
-  );
-};
+  )
+}
 
 // Subscription tier configuration (matching landing page)
 export const subscriptionTiers = {
@@ -58,11 +58,7 @@ export const subscriptionTiers = {
     name: 'Free',
     price: 0,
     priceId: null, // No Stripe price ID for free tier
-    features: [
-      'Basic dance tracking',
-      'Community access',
-      'Earn up to 100 DANZ/month',
-    ],
+    features: ['Basic dance tracking', 'Community access', 'Earn up to 100 DANZ/month'],
   },
   mover: {
     name: 'Mover',
@@ -76,7 +72,7 @@ export const subscriptionTiers = {
     ],
   },
   groover: {
-    name: 'Groover', 
+    name: 'Groover',
     price: 19.99,
     priceId: 'price_groover_monthly', // Replace with actual Stripe price ID
     features: [
@@ -100,4 +96,4 @@ export const subscriptionTiers = {
       'Direct team access',
     ],
   },
-};
+}

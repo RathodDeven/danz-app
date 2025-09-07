@@ -1,61 +1,58 @@
-import React, { useState } from 'react';
+import { useNavigation } from '@react-navigation/native'
+import { LinearGradient } from 'expo-linear-gradient'
+import { useState } from 'react'
 import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  StyleSheet,
+  ActivityIndicator,
+  Alert,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
-  Alert,
-  ActivityIndicator,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { theme } from '../styles/theme';
-import { useNavigation } from '@react-navigation/native';
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { theme } from '../styles/theme'
 
 export const WaitlistScreen = () => {
-  const navigation = useNavigation();
-  const [email, setEmail] = useState('');
-  const [name, setName] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
+  const navigation = useNavigation()
+  const [email, setEmail] = useState('')
+  const [name, setName] = useState('')
+  const [isLoading, setIsLoading] = useState(false)
 
   const handleJoinWaitlist = async () => {
     if (!email || !name) {
-      Alert.alert('Required Fields', 'Please enter your name and email');
-      return;
+      Alert.alert('Required Fields', 'Please enter your name and email')
+      return
     }
 
     if (!email.includes('@')) {
-      Alert.alert('Invalid Email', 'Please enter a valid email address');
-      return;
+      Alert.alert('Invalid Email', 'Please enter a valid email address')
+      return
     }
 
-    setIsLoading(true);
-    
+    setIsLoading(true)
+
     try {
       // TODO: Replace with actual API call
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      
+      await new Promise(resolve => setTimeout(resolve, 1500))
+
       // Store user data
       // await AsyncStorage.setItem('userEmail', email);
       // await AsyncStorage.setItem('userName', name);
-      
+
       // Navigate to notification permission screen
-      navigation.navigate('NotificationPermission' as never);
-    } catch (error) {
-      Alert.alert('Error', 'Something went wrong. Please try again.');
+      navigation.navigate('NotificationPermission' as never)
+    } catch (_error) {
+      Alert.alert('Error', 'Something went wrong. Please try again.')
     } finally {
-      setIsLoading(false);
+      setIsLoading(false)
     }
-  };
+  }
 
   return (
-    <LinearGradient
-      colors={[theme.colors.background, '#0f0f1e']}
-      style={styles.container}
-    >
+    <LinearGradient colors={[theme.colors.background, '#0f0f1e']} style={styles.container}>
       <KeyboardAvoidingView
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         style={styles.keyboardView}
@@ -82,9 +79,7 @@ export const WaitlistScreen = () => {
           {/* Header */}
           <View style={styles.header}>
             <Text style={styles.title}>Join the Movement</Text>
-            <Text style={styles.subtitle}>
-              Be among the first to earn rewards for dancing
-            </Text>
+            <Text style={styles.subtitle}>Be among the first to earn rewards for dancing</Text>
           </View>
 
           {/* Form */}
@@ -131,11 +126,7 @@ export const WaitlistScreen = () => {
             </View>
 
             {/* CTA Button */}
-            <TouchableOpacity
-              onPress={handleJoinWaitlist}
-              disabled={isLoading}
-              activeOpacity={0.8}
-            >
+            <TouchableOpacity onPress={handleJoinWaitlist} disabled={isLoading} activeOpacity={0.8}>
               <LinearGradient
                 colors={[theme.colors.primary, theme.colors.secondary]}
                 start={{ x: 0, y: 0 }}
@@ -171,8 +162,8 @@ export const WaitlistScreen = () => {
         </ScrollView>
       </KeyboardAvoidingView>
     </LinearGradient>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -312,4 +303,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     opacity: 0.7,
   },
-});
+})

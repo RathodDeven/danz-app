@@ -1,30 +1,29 @@
-import React from 'react';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { BlurView } from 'expo-blur'
+import type React from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
+  Dimensions,
   Modal,
   ScrollView,
-  Dimensions,
-} from 'react-native';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { designSystem } from '../styles/designSystem';
-import { scale, verticalScale, moderateScale } from '../styles/responsive';
-import { GlassCard } from './ui/AnimatedComponents';
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { designSystem } from '../styles/designSystem'
+import { moderateScale, scale, verticalScale } from '../styles/responsive'
+import { GlassCard } from './ui/AnimatedComponents'
 
-const { width, height } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window')
 
 interface MovementDetailsModalProps {
-  visible: boolean;
-  onClose: () => void;
-  movementScore: number;
-  duration: number;
-  calories: number;
-  bpm: number;
-  isTracking: boolean;
+  visible: boolean
+  onClose: () => void
+  movementScore: number
+  duration: number
+  calories: number
+  bpm: number
+  isTracking: boolean
 }
 
 export const MovementDetailsModal: React.FC<MovementDetailsModalProps> = ({
@@ -34,27 +33,22 @@ export const MovementDetailsModal: React.FC<MovementDetailsModalProps> = ({
   duration,
   calories,
   bpm,
-  isTracking
+  isTracking,
 }) => {
   const getFlowStateColor = () => {
-    if (movementScore > 80) return designSystem.colors.success;
-    if (movementScore > 50) return designSystem.colors.accentYellow;
-    return designSystem.colors.primary;
-  };
+    if (movementScore > 80) return designSystem.colors.success
+    if (movementScore > 50) return designSystem.colors.accentYellow
+    return designSystem.colors.primary
+  }
 
   const formatDuration = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = seconds % 60;
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
+    const mins = Math.floor(seconds / 60)
+    const secs = seconds % 60
+    return `${mins}:${secs.toString().padStart(2, '0')}`
+  }
 
   return (
-    <Modal
-      animationType="slide"
-      transparent={true}
-      visible={visible}
-      onRequestClose={onClose}
-    >
+    <Modal animationType="slide" transparent={true} visible={visible} onRequestClose={onClose}>
       <BlurView intensity={20} style={styles.modalContainer}>
         <View style={styles.modalContent}>
           {/* Header */}
@@ -78,7 +72,10 @@ export const MovementDetailsModal: React.FC<MovementDetailsModalProps> = ({
                         styles.chartBar,
                         {
                           height: Math.random() * 60 + 20,
-                          backgroundColor: i % 2 === 0 ? designSystem.colors.primary : designSystem.colors.secondary,
+                          backgroundColor:
+                            i % 2 === 0
+                              ? designSystem.colors.primary
+                              : designSystem.colors.secondary,
                         },
                       ]}
                     />
@@ -90,10 +87,14 @@ export const MovementDetailsModal: React.FC<MovementDetailsModalProps> = ({
             {/* Detailed Stats */}
             <GlassCard style={styles.detailedStats}>
               <Text style={styles.sectionTitle}>Session Statistics</Text>
-              
+
               <View style={styles.statRow}>
                 <View style={styles.statItem}>
-                  <MaterialCommunityIcons name="fire" size={20} color={designSystem.colors.accentYellow} />
+                  <MaterialCommunityIcons
+                    name="fire"
+                    size={20}
+                    color={designSystem.colors.accentYellow}
+                  />
                   <Text style={styles.statLabel}>Calories Burned</Text>
                 </View>
                 <Text style={styles.statValue}>{calories.toFixed(1)}</Text>
@@ -109,7 +110,11 @@ export const MovementDetailsModal: React.FC<MovementDetailsModalProps> = ({
 
               <View style={styles.statRow}>
                 <View style={styles.statItem}>
-                  <MaterialCommunityIcons name="heart-pulse" size={20} color={designSystem.colors.error} />
+                  <MaterialCommunityIcons
+                    name="heart-pulse"
+                    size={20}
+                    color={designSystem.colors.error}
+                  />
                   <Text style={styles.statLabel}>Beats Per Minute</Text>
                 </View>
                 <Text style={styles.statValue}>{bpm} BPM</Text>
@@ -134,15 +139,18 @@ export const MovementDetailsModal: React.FC<MovementDetailsModalProps> = ({
                   { name: 'Warming Up', threshold: 0, icon: '🔥' },
                   { name: 'In Rhythm', threshold: 25, icon: '⚡' },
                   { name: 'Peak Flow', threshold: 50, icon: '💫' },
-                  { name: 'Transcendent', threshold: 75, icon: '✨' }
-                ].map((state, index) => (
+                  { name: 'Transcendent', threshold: 75, icon: '✨' },
+                ].map((state, _index) => (
                   <View
                     key={state.name}
                     style={[
                       styles.flowState,
                       {
                         opacity: movementScore > state.threshold ? 1 : 0.3,
-                        borderColor: movementScore > state.threshold ? getFlowStateColor() : designSystem.colors.surface,
+                        borderColor:
+                          movementScore > state.threshold
+                            ? getFlowStateColor()
+                            : designSystem.colors.surface,
                       },
                     ]}
                   >
@@ -157,32 +165,54 @@ export const MovementDetailsModal: React.FC<MovementDetailsModalProps> = ({
             {/* Performance Insights */}
             <GlassCard style={styles.insightsCard}>
               <Text style={styles.sectionTitle}>Performance Insights</Text>
-              
+
               {movementScore > 80 && (
                 <View style={styles.insight}>
-                  <MaterialCommunityIcons name="trending-up" size={16} color={designSystem.colors.success} />
+                  <MaterialCommunityIcons
+                    name="trending-up"
+                    size={16}
+                    color={designSystem.colors.success}
+                  />
                   <Text style={styles.insightText}>Excellent flow state! You're in the zone.</Text>
                 </View>
               )}
-              
+
               {movementScore > 50 && movementScore <= 80 && (
                 <View style={styles.insight}>
-                  <MaterialCommunityIcons name="chart-line" size={16} color={designSystem.colors.accentYellow} />
-                  <Text style={styles.insightText}>Good rhythm! Keep moving to reach peak flow.</Text>
+                  <MaterialCommunityIcons
+                    name="chart-line"
+                    size={16}
+                    color={designSystem.colors.accentYellow}
+                  />
+                  <Text style={styles.insightText}>
+                    Good rhythm! Keep moving to reach peak flow.
+                  </Text>
                 </View>
               )}
-              
+
               {movementScore <= 50 && (
                 <View style={styles.insight}>
-                  <MaterialCommunityIcons name="help-circle" size={16} color={designSystem.colors.primary} />
-                  <Text style={styles.insightText}>Getting warmed up. Let the music guide your movement.</Text>
+                  <MaterialCommunityIcons
+                    name="help-circle"
+                    size={16}
+                    color={designSystem.colors.primary}
+                  />
+                  <Text style={styles.insightText}>
+                    Getting warmed up. Let the music guide your movement.
+                  </Text>
                 </View>
               )}
 
               {duration > 600 && (
                 <View style={styles.insight}>
-                  <MaterialCommunityIcons name="trophy" size={16} color={designSystem.colors.accentYellow} />
-                  <Text style={styles.insightText}>10+ minute session! Bonus multiplier activated.</Text>
+                  <MaterialCommunityIcons
+                    name="trophy"
+                    size={16}
+                    color={designSystem.colors.accentYellow}
+                  />
+                  <Text style={styles.insightText}>
+                    10+ minute session! Bonus multiplier activated.
+                  </Text>
                 </View>
               )}
             </GlassCard>
@@ -190,8 +220,8 @@ export const MovementDetailsModal: React.FC<MovementDetailsModalProps> = ({
         </View>
       </BlurView>
     </Modal>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   modalContainer: {
@@ -321,4 +351,4 @@ const styles = StyleSheet.create({
     marginLeft: scale(8),
     flex: 1,
   },
-});
+})

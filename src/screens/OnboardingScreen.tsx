@@ -1,11 +1,10 @@
-import React, { useState } from 'react'
-import { View, StyleSheet, SafeAreaView, Text, Image, Animated } from 'react-native'
 import { useNavigation } from '@react-navigation/native'
-import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
-import { useTheme } from '../contexts/ThemeContext'
-import { useApp } from '../contexts/AppContext'
+import React, { useState } from 'react'
+import { Animated, Image, SafeAreaView, StyleSheet, Text, View } from 'react-native'
 import { ProfileForm } from '../components/profile/ProfileForm'
-import { userAPI } from '../services/api'
+import { useApp } from '../contexts/AppContext'
+import { useTheme } from '../contexts/ThemeContext'
+import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
 
 export const OnboardingScreen: React.FC = () => {
   const navigation = useNavigation()
@@ -18,10 +17,10 @@ export const OnboardingScreen: React.FC = () => {
     try {
       // Update profile with backend
       await updateProfile(userData)
-      
+
       // Mark onboarding as complete
       await completeOnboarding(userData)
-      
+
       // Animate transition
       Animated.timing(fadeAnim, {
         toValue: 0,
@@ -45,15 +44,15 @@ export const OnboardingScreen: React.FC = () => {
       case 0:
         return "Welcome to DANZ! Let's set up your profile"
       case 1:
-        return "Show your best moves to the community"
+        return 'Show your best moves to the community'
       case 2:
-        return "Tell us your story"
+        return 'Tell us your story'
       case 3:
         return "What's your dance style?"
       case 4:
-        return "Connect with the community"
+        return 'Connect with the community'
       default:
-        return "Welcome to DANZ!"
+        return 'Welcome to DANZ!'
     }
   }
 

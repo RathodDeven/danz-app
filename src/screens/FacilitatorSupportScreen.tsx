@@ -1,53 +1,51 @@
-import React, { useState } from 'react';
+import { FontAwesome5, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { useNavigation } from '@react-navigation/native'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
   Alert,
-  Image,
   SafeAreaView,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useApp } from '../contexts/AppContext';
-import { useTheme } from '../contexts/ThemeContext';
-import { designSystem } from '../styles/designSystem';
-import { useNavigation } from '@react-navigation/native';
-import { nowPaymentsService } from '../services/nowPaymentsService';
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { useApp } from '../contexts/AppContext'
+import { useTheme } from '../contexts/ThemeContext'
+import { designSystem } from '../styles/designSystem'
 
-type SupportType = 'tip' | 'monthly' | 'event';
-type PaymentMethod = 'danz' | 'crypto' | 'card';
+type SupportType = 'tip' | 'monthly' | 'event'
+type PaymentMethod = 'danz' | 'crypto' | 'card'
 
 interface Facilitator {
-  id: string;
-  name: string;
-  avatar: string;
-  rating: number;
-  specialties: string[];
-  supporters: number;
-  monthlyIncome: number;
-  bio: string;
+  id: string
+  name: string
+  avatar: string
+  rating: number
+  specialties: string[]
+  supporters: number
+  monthlyIncome: number
+  bio: string
 }
 
 export const FacilitatorSupportScreen: React.FC = () => {
-  const { state } = useApp();
-  const { theme } = useTheme();
-  const navigation = useNavigation();
-  const [selectedType, setSelectedType] = useState<SupportType>('tip');
-  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('danz');
-  const [customAmount, setCustomAmount] = useState('');
-  const [selectedPreset, setSelectedPreset] = useState<number | null>(null);
-  const [monthlyAmount, setMonthlyAmount] = useState<number>(10);
-  
+  const { state } = useApp()
+  const { theme } = useTheme()
+  const navigation = useNavigation()
+  const [selectedType, setSelectedType] = useState<SupportType>('tip')
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('danz')
+  const [customAmount, setCustomAmount] = useState('')
+  const [selectedPreset, setSelectedPreset] = useState<number | null>(null)
+  const [monthlyAmount, setMonthlyAmount] = useState<number>(10)
+
   const handleClose = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    navigation.goBack();
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    navigation.goBack()
+  }
 
   // Mock facilitator data - would come from props/navigation params
   const facilitator: Facilitator = {
@@ -59,39 +57,35 @@ export const FacilitatorSupportScreen: React.FC = () => {
     supporters: 234,
     monthlyIncome: 2450,
     bio: 'Helping souls connect through conscious movement for over 10 years. Every dance is a journey to your authentic self.',
-  };
+  }
 
-  const tipPresets = [5, 10, 25, 50];
-  const monthlyPresets = [5, 10, 25, 50];
+  const tipPresets = [5, 10, 25, 50]
+  const monthlyPresets = [5, 10, 25, 50]
 
   const handleSupport = async () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    
-    let amount = 0;
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+
+    let amount = 0
     if (selectedType === 'tip' || selectedType === 'event') {
-      amount = selectedPreset || parseFloat(customAmount) || 0;
+      amount = selectedPreset || parseFloat(customAmount) || 0
     } else if (selectedType === 'monthly') {
-      amount = monthlyAmount;
+      amount = monthlyAmount
     }
 
     if (amount <= 0) {
-      Alert.alert('Invalid Amount', 'Please enter a valid amount');
-      return;
+      Alert.alert('Invalid Amount', 'Please enter a valid amount')
+      return
     }
 
     // Check if user has enough DANZ
     if (paymentMethod === 'danz') {
-      const danzBalance = state.user?.danz_balance || 0;
+      const danzBalance = state.user?.danz_balance || 0
       if (danzBalance < amount) {
-        Alert.alert(
-          'Insufficient DANZ',
-          `You need ${amount} DANZ but only have ${danzBalance}`,
-          [
-            { text: 'Cancel', style: 'cancel' },
-            { text: 'Buy DANZ', onPress: () => console.log('Navigate to buy DANZ') },
-          ]
-        );
-        return;
+        Alert.alert('Insufficient DANZ', `You need ${amount} DANZ but only have ${danzBalance}`, [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Buy DANZ', onPress: () => console.log('Navigate to buy DANZ') },
+        ])
+        return
       }
     }
 
@@ -100,33 +94,36 @@ export const FacilitatorSupportScreen: React.FC = () => {
       `Support ${facilitator.name} with $${amount} ${paymentMethod === 'danz' ? '(in DANZ)' : ''}?`,
       [
         { text: 'Cancel', style: 'cancel' },
-        { 
-          text: 'Confirm', 
+        {
+          text: 'Confirm',
           onPress: async () => {
             if (paymentMethod === 'crypto') {
               // Navigate to crypto payment screen
               navigation.navigate('CryptoPayment' as never, {
                 facilitatorId: facilitator.id,
                 supportType: selectedType,
-                amount: amount
-              } as never);
+                amount: amount,
+              })
             } else if (paymentMethod === 'danz') {
               // Process DANZ payment through backend
               try {
                 // TODO: Implement DANZ token transfer
-                Alert.alert('Success!', `You've supported ${facilitator.name} with ${amount} DANZ! 🎉`);
-              } catch (error) {
-                Alert.alert('Error', 'Failed to process DANZ payment. Please try again.');
+                Alert.alert(
+                  'Success!',
+                  `You've supported ${facilitator.name} with ${amount} DANZ! 🎉`,
+                )
+              } catch (_error) {
+                Alert.alert('Error', 'Failed to process DANZ payment. Please try again.')
               }
             } else {
               // Card payment
-              Alert.alert('Coming Soon', 'Card payments will be available soon!');
+              Alert.alert('Coming Soon', 'Card payments will be available soon!')
             }
-          }
+          },
         },
-      ]
-    );
-  };
+      ],
+    )
+  }
 
   const renderHeader = () => (
     <View style={styles.header}>
@@ -142,9 +139,9 @@ export const FacilitatorSupportScreen: React.FC = () => {
           </View>
         </View>
       </View>
-      
+
       <Text style={styles.bio}>{facilitator.bio}</Text>
-      
+
       <View style={styles.specialties}>
         {facilitator.specialties.map((specialty, index) => (
           <View key={index} style={styles.specialtyChip}>
@@ -152,7 +149,7 @@ export const FacilitatorSupportScreen: React.FC = () => {
           </View>
         ))}
       </View>
-      
+
       <View style={styles.incomeCard}>
         <LinearGradient
           colors={['rgba(255, 110, 199, 0.1)', 'rgba(185, 103, 255, 0.1)']}
@@ -164,7 +161,7 @@ export const FacilitatorSupportScreen: React.FC = () => {
         </LinearGradient>
       </View>
     </View>
-  );
+  )
 
   const renderSupportTypes = () => (
     <View style={styles.supportTypes}>
@@ -172,10 +169,12 @@ export const FacilitatorSupportScreen: React.FC = () => {
         style={[styles.typeButton, selectedType === 'tip' && styles.typeButtonActive]}
         onPress={() => setSelectedType('tip')}
       >
-        <MaterialCommunityIcons 
-          name="hand-heart" 
-          size={24} 
-          color={selectedType === 'tip' ? designSystem.colors.primary : designSystem.colors.textSecondary} 
+        <MaterialCommunityIcons
+          name="hand-heart"
+          size={24}
+          color={
+            selectedType === 'tip' ? designSystem.colors.primary : designSystem.colors.textSecondary
+          }
         />
         <Text style={[styles.typeText, selectedType === 'tip' && styles.typeTextActive]}>
           One-Time Tip
@@ -186,10 +185,14 @@ export const FacilitatorSupportScreen: React.FC = () => {
         style={[styles.typeButton, selectedType === 'monthly' && styles.typeButtonActive]}
         onPress={() => setSelectedType('monthly')}
       >
-        <MaterialCommunityIcons 
-          name="calendar-heart" 
-          size={24} 
-          color={selectedType === 'monthly' ? designSystem.colors.primary : designSystem.colors.textSecondary} 
+        <MaterialCommunityIcons
+          name="calendar-heart"
+          size={24}
+          color={
+            selectedType === 'monthly'
+              ? designSystem.colors.primary
+              : designSystem.colors.textSecondary
+          }
         />
         <Text style={[styles.typeText, selectedType === 'monthly' && styles.typeTextActive]}>
           Monthly Support
@@ -200,39 +203,37 @@ export const FacilitatorSupportScreen: React.FC = () => {
         style={[styles.typeButton, selectedType === 'event' && styles.typeButtonActive]}
         onPress={() => setSelectedType('event')}
       >
-        <MaterialCommunityIcons 
-          name="ticket" 
-          size={24} 
-          color={selectedType === 'event' ? designSystem.colors.primary : designSystem.colors.textSecondary} 
+        <MaterialCommunityIcons
+          name="ticket"
+          size={24}
+          color={
+            selectedType === 'event'
+              ? designSystem.colors.primary
+              : designSystem.colors.textSecondary
+          }
         />
         <Text style={[styles.typeText, selectedType === 'event' && styles.typeTextActive]}>
           Event Tip
         </Text>
       </TouchableOpacity>
     </View>
-  );
+  )
 
   const renderTipSection = () => (
     <View style={styles.amountSection}>
       <Text style={styles.sectionTitle}>Choose Amount</Text>
-      
+
       <View style={styles.presetAmounts}>
-        {tipPresets.map((amount) => (
+        {tipPresets.map(amount => (
           <TouchableOpacity
             key={amount}
-            style={[
-              styles.presetButton,
-              selectedPreset === amount && styles.presetButtonActive,
-            ]}
+            style={[styles.presetButton, selectedPreset === amount && styles.presetButtonActive]}
             onPress={() => {
-              setSelectedPreset(amount);
-              setCustomAmount('');
+              setSelectedPreset(amount)
+              setCustomAmount('')
             }}
           >
-            <Text style={[
-              styles.presetText,
-              selectedPreset === amount && styles.presetTextActive,
-            ]}>
+            <Text style={[styles.presetText, selectedPreset === amount && styles.presetTextActive]}>
               ${amount}
             </Text>
           </TouchableOpacity>
@@ -248,9 +249,9 @@ export const FacilitatorSupportScreen: React.FC = () => {
             placeholder="0.00"
             placeholderTextColor={designSystem.colors.textSecondary}
             value={customAmount}
-            onChangeText={(text) => {
-              setCustomAmount(text);
-              setSelectedPreset(null);
+            onChangeText={text => {
+              setCustomAmount(text)
+              setSelectedPreset(null)
             }}
             keyboardType="decimal-pad"
           />
@@ -268,26 +269,20 @@ export const FacilitatorSupportScreen: React.FC = () => {
         />
       </View>
     </View>
-  );
+  )
 
   const renderMonthlySection = () => (
     <View style={styles.amountSection}>
       <Text style={styles.sectionTitle}>Monthly Support Amount</Text>
-      
+
       <View style={styles.presetAmounts}>
-        {monthlyPresets.map((amount) => (
+        {monthlyPresets.map(amount => (
           <TouchableOpacity
             key={amount}
-            style={[
-              styles.presetButton,
-              monthlyAmount === amount && styles.presetButtonActive,
-            ]}
+            style={[styles.presetButton, monthlyAmount === amount && styles.presetButtonActive]}
             onPress={() => setMonthlyAmount(amount)}
           >
-            <Text style={[
-              styles.presetText,
-              monthlyAmount === amount && styles.presetTextActive,
-            ]}>
+            <Text style={[styles.presetText, monthlyAmount === amount && styles.presetTextActive]}>
               ${amount}/mo
             </Text>
           </TouchableOpacity>
@@ -316,14 +311,12 @@ export const FacilitatorSupportScreen: React.FC = () => {
         </View>
       </View>
     </View>
-  );
+  )
 
   const renderEventTipSection = () => (
     <View style={styles.amountSection}>
       <Text style={styles.sectionTitle}>Recent Events</Text>
-      <Text style={styles.sectionSubtitle}>
-        Tip for a specific event you attended
-      </Text>
+      <Text style={styles.sectionSubtitle}>Tip for a specific event you attended</Text>
 
       <View style={styles.eventsList}>
         <TouchableOpacity style={styles.eventCard}>
@@ -355,12 +348,12 @@ export const FacilitatorSupportScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
     </View>
-  );
+  )
 
   const renderPaymentMethods = () => (
     <View style={styles.paymentSection}>
       <Text style={styles.sectionTitle}>Payment Method</Text>
-      
+
       <View style={styles.paymentMethods}>
         <TouchableOpacity
           style={[
@@ -371,9 +364,7 @@ export const FacilitatorSupportScreen: React.FC = () => {
         >
           <Text style={styles.danzIcon}>🪙</Text>
           <Text style={styles.paymentMethodText}>DANZ</Text>
-          <Text style={styles.balanceText}>
-            Balance: {state.user?.danz_balance || 0}
-          </Text>
+          <Text style={styles.balanceText}>Balance: {state.user?.danz_balance || 0}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -401,7 +392,7 @@ export const FacilitatorSupportScreen: React.FC = () => {
         </TouchableOpacity>
       </View>
     </View>
-  );
+  )
 
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
@@ -409,44 +400,38 @@ export const FacilitatorSupportScreen: React.FC = () => {
         <View style={styles.dragIndicator} />
         <View style={styles.headerRow}>
           <Text style={[styles.modalTitle, { color: theme.colors.text }]}>Support Facilitator</Text>
-          <TouchableOpacity 
-            style={styles.closeButton}
-            onPress={handleClose}
-          >
+          <TouchableOpacity style={styles.closeButton} onPress={handleClose}>
             <Ionicons name="close" size={24} color={theme.colors.text} />
           </TouchableOpacity>
         </View>
       </View>
-      
+
       <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
         {renderHeader()}
         {renderSupportTypes()}
-      
-      {selectedType === 'tip' && renderTipSection()}
-      {selectedType === 'monthly' && renderMonthlySection()}
-      {selectedType === 'event' && renderEventTipSection()}
-      
-      {renderPaymentMethods()}
 
-      <TouchableOpacity
-        style={styles.supportButton}
-        onPress={handleSupport}
-      >
-        <LinearGradient
-          colors={[designSystem.colors.primary, designSystem.colors.secondary]}
-          style={styles.supportButtonGradient}
-        >
-          <Text style={styles.supportButtonText}>
-            {selectedType === 'monthly' ? 'Start Monthly Support' : 'Send Support'}
-          </Text>
-        </LinearGradient>
-      </TouchableOpacity>
+        {selectedType === 'tip' && renderTipSection()}
+        {selectedType === 'monthly' && renderMonthlySection()}
+        {selectedType === 'event' && renderEventTipSection()}
 
-      <View style={styles.bottomSpacer} />
+        {renderPaymentMethods()}
+
+        <TouchableOpacity style={styles.supportButton} onPress={handleSupport}>
+          <LinearGradient
+            colors={[designSystem.colors.primary, designSystem.colors.secondary]}
+            style={styles.supportButtonGradient}
+          >
+            <Text style={styles.supportButtonText}>
+              {selectedType === 'monthly' ? 'Start Monthly Support' : 'Send Support'}
+            </Text>
+          </LinearGradient>
+        </TouchableOpacity>
+
+        <View style={styles.bottomSpacer} />
       </ScrollView>
     </SafeAreaView>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -819,4 +804,4 @@ const styles = StyleSheet.create({
   bottomSpacer: {
     height: 100,
   },
-});
+})

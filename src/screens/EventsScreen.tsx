@@ -1,132 +1,131 @@
-// Events & Challenges Screen with Collapsible Featured Event
-import React, { useState, useRef } from 'react';
+// Events & Challenges Screen with Backend Integration
+
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { useNavigation } from '@react-navigation/native'
+import { LinearGradient } from 'expo-linear-gradient'
+import { useEffect, useRef, useState } from 'react'
 import {
-  View,
-  Text,
-  ScrollView,
-  StyleSheet,
-  TouchableOpacity,
-  Dimensions,
+  ActivityIndicator,
+  Alert,
   Animated,
-  Image,
   FlatList,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons, FontAwesome5 } from '@expo/vector-icons';
-import { designSystem } from '../styles/designSystem';
-import { GlassCard, GradientButton } from '../components/ui/AnimatedComponents';
-import { scale, verticalScale, moderateScale } from '../styles/responsive';
-
-const { width, height } = Dimensions.get('window');
-
-interface Event {
-  id: string;
-  title: string;
-  date: string;
-  time: string;
-  location: string;
-  participants: number;
-  reward: number;
-  image: string;
-  type: 'live' | 'virtual' | 'challenge';
-  difficulty: 'beginner' | 'intermediate' | 'advanced';
-}
+  RefreshControl,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { ImageLoader } from '../components/ui/ImageLoader'
+import { useApp } from '../contexts/AppContext'
+import { type Event, eventAPI } from '../services/api'
+import { designSystem } from '../styles/designSystem'
+import { moderateScale, scale, verticalScale } from '../styles/responsive'
 
 export const EventsScreen = () => {
-  const [selectedTab, setSelectedTab] = useState<'upcoming' | 'challenges' | 'past'>('upcoming');
-  const [selectedEvent, setSelectedEvent] = useState<Event | null>(null);
-  
-  const tabAnimation = useRef(new Animated.Value(0)).current;
-  const fadeAnim = useRef(new Animated.Value(1)).current;
-  const scrollY = useRef(new Animated.Value(0)).current;
-  
+  const navigation = useNavigation<any>()
+  const { state: appState } = useApp()
+  const [selectedTab, setSelectedTab] = useState<'upcoming' | 'joined' | 'created'>('upcoming')
+  const [events, setEvents] = useState<Event[]>([])
+  const [joinedEvents, setJoinedEvents] = useState<Event[]>([])
+  const [createdEvents, setCreatedEvents] = useState<Event[]>([])
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [_selectedEvent, setSelectedEvent] = useState<Event | null>(null)
+
+  const _tabAnimation = useRef(new Animated.Value(0)).current
+  const fadeAnim = useRef(new Animated.Value(1)).current
+  const scrollY = useRef(new Animated.Value(0)).current
+
+  // Check if user can create events (manager or admin)
+  const canCreateEvents = appState.user?.role && ['manager', 'admin'].includes(appState.user.role)
+
   // Animated values for featured event collapse
-  const featuredHeight = scrollY.interpolate({
+  const _featuredHeight = scrollY.interpolate({
     inputRange: [0, 80],
-    outputRange: [verticalScale(80), verticalScale(40)], // Collapse from 80 to 40
+    outputRange: [verticalScale(80), verticalScale(40)],
     extrapolate: 'clamp',
-  });
-  
-  const featuredOpacity = scrollY.interpolate({
+  })
+
+  const _featuredOpacity = scrollY.interpolate({
     inputRange: [0, 40],
     outputRange: [1, 0.8],
     extrapolate: 'clamp',
-  });
-  
-  const featuredScale = scrollY.interpolate({
+  })
+
+  const _featuredScale = scrollY.interpolate({
     inputRange: [0, 80],
     outputRange: [1, 0.98],
     extrapolate: 'clamp',
-  });
+  })
 
-  const upcomingEvents: Event[] = [
-    {
-      id: '1',
-      title: 'Sunset Salsa Session',
-      date: 'Today',
-      time: '6:00 PM',
-      location: 'Venice Beach, CA',
-      participants: 234,
-      reward: 150,
-      image: '🌅',
-      type: 'live',
-      difficulty: 'intermediate',
-    },
-    {
-      id: '2',
-      title: 'Virtual Hip-Hop Battle',
-      date: 'Tomorrow',
-      time: '8:00 PM EST',
-      location: 'Online',
-      participants: 1892,
-      reward: 500,
-      image: '🎤',
-      type: 'virtual',
-      difficulty: 'advanced',
-    },
-    {
-      id: '3',
-      title: 'Morning Yoga Flow',
-      date: 'Dec 28',
-      time: '7:00 AM',
-      location: 'Central Park, NYC',
-      participants: 56,
-      reward: 75,
-      image: '🧘‍♀️',
-      type: 'live',
-      difficulty: 'beginner',
-    },
-  ];
+  // Fetch events from backend
+  const fetchEvents = async () => {
+    try {
+      setLoading(true)
+      const promises = [
+        eventAPI.getEvents(),
+        appState.user ? eventAPI.getUserEvents() : Promise.resolve({ events: [] }),
+      ]
+      
+      // Add created events fetch for managers/admins
+      if (canCreateEvents) {
+        promises.push(eventAPI.getMyCreatedEvents())
+      }
+      
+      const results = await Promise.all(promises)
+      
+      setEvents(results[0].events)
+      setJoinedEvents(results[1].events)
+      if (canCreateEvents && results[2]) {
+        setCreatedEvents(results[2].events)
+      }
+    } catch (error) {
+      console.error('Error fetching events:', error)
+      Alert.alert('Error', 'Failed to load events. Please try again.')
+    } finally {
+      setLoading(false)
+      setRefreshing(false)
+    }
+  }
 
-  const challenges: Event[] = [
-    {
-      id: '4',
-      title: 'TikTok Dance Challenge',
-      date: 'Ends in 3 days',
-      time: '',
-      location: 'Global',
-      participants: 5234,
-      reward: 1000,
-      image: '🔥',
-      type: 'challenge',
-      difficulty: 'intermediate',
-    },
-    {
-      id: '5',
-      title: '30-Day Movement Streak',
-      date: 'Ongoing',
-      time: '',
-      location: 'Personal',
-      participants: 892,
-      reward: 2000,
-      image: '💫',
-      type: 'challenge',
-      difficulty: 'beginner',
-    },
-  ];
+  useEffect(() => {
+    fetchEvents()
+  }, [])
 
-  const switchTab = (tab: 'upcoming' | 'challenges' | 'past') => {
+  const onRefresh = () => {
+    setRefreshing(true)
+    fetchEvents()
+  }
+
+  const handleJoinEvent = async (event: Event) => {
+    if (!appState.user) {
+      Alert.alert('Login Required', 'Please login to join events')
+      return
+    }
+
+    try {
+      if (event.is_registered) {
+        // Cancel registration
+        await eventAPI.cancelRegistration(event.id)
+        Alert.alert('Success', 'You have unregistered from this event')
+      } else {
+        // Register for event
+        await eventAPI.registerForEvent(event.id)
+        Alert.alert('Success', 'You have successfully registered for this event!')
+      }
+
+      // Refresh events
+      fetchEvents()
+    } catch (error: any) {
+      Alert.alert('Error', error.message || 'Failed to process registration')
+    }
+  }
+
+  const handleCreateEvent = () => {
+    navigation.navigate('CreateEvent')
+  }
+
+  const switchTab = (tab: 'upcoming' | 'joined' | 'created') => {
     Animated.sequence([
       Animated.timing(fadeAnim, {
         toValue: 0,
@@ -138,443 +137,498 @@ export const EventsScreen = () => {
         duration: 150,
         useNativeDriver: true,
       }),
-    ]).start();
-    
-    setSelectedTab(tab);
-  };
+    ]).start()
 
-  const getDifficultyColor = (difficulty: string) => {
-    switch (difficulty) {
+    setSelectedTab(tab)
+  }
+
+  const getDifficultyColor = (level: string | undefined) => {
+    switch (level) {
       case 'beginner':
-        return designSystem.colors.success;
+        return designSystem.colors.success
       case 'intermediate':
-        return designSystem.colors.accentYellow;
+        return designSystem.colors.accentYellow
       case 'advanced':
-        return designSystem.colors.error;
+        return designSystem.colors.error
       default:
-        return designSystem.colors.primary;
+        return designSystem.colors.primary
     }
-  };
+  }
+
+  const formatEventDate = (dateStr: string) => {
+    const date = new Date(dateStr)
+    const today = new Date()
+    const tomorrow = new Date(today)
+    tomorrow.setDate(tomorrow.getDate() + 1)
+
+    if (date.toDateString() === today.toDateString()) {
+      return 'Today'
+    } else if (date.toDateString() === tomorrow.toDateString()) {
+      return 'Tomorrow'
+    } else {
+      return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    }
+  }
+
+  const formatTime = (timeStr: string) => {
+    try {
+      const [hours, minutes] = timeStr.split(':')
+      const hour = parseInt(hours, 10)
+      const ampm = hour >= 12 ? 'PM' : 'AM'
+      const displayHour = hour % 12 || 12
+      return `${displayHour}:${minutes} ${ampm}`
+    } catch {
+      return timeStr
+    }
+  }
 
   const renderEventCard = ({ item }: { item: Event }) => (
-    <TouchableOpacity
-      onPress={() => setSelectedEvent(item)}
-      activeOpacity={0.8}
+    <TouchableOpacity 
+      onPress={() => navigation.navigate('EventDetails', { eventId: item.id })} 
+      activeOpacity={0.9}
+      style={styles.eventCardTouchable}
     >
-      <GlassCard style={styles.eventCard} gradient>
-        <View style={styles.eventHeader}>
-          <View style={styles.eventImageContainer}>
-            <Text style={styles.eventImage}>{item.image}</Text>
+      <View style={styles.eventCard}>
+        {/* Event Image */}
+        {item.image_url ? (
+          <ImageLoader
+            source={{ uri: item.image_url }}
+            style={styles.eventImage}
+            placeholderColor={`${designSystem.colors.primary}20`}
+          />
+        ) : (
+          <View style={[styles.eventImage, styles.eventImagePlaceholder]}>
+            <Text style={styles.eventEmoji}>
+              {item.category === 'salsa' ? '💃' :
+               item.category === 'hip-hop' ? '🎤' :
+               item.category === 'contemporary' ? '🩰' : '🕺'}
+            </Text>
           </View>
-          <View style={styles.eventInfo}>
-            <Text style={styles.eventTitle}>{item.title}</Text>
-            <View style={styles.eventMetaRow}>
-              <Text style={styles.eventMetaText}>{item.date}</Text>
-              {item.time && <Text style={styles.eventMetaText}>• {item.time}</Text>}
-              <Text style={styles.eventLocationText}>• {item.location}</Text>
-            </View>
-          </View>
-          <TouchableOpacity style={styles.joinButtonCompact}>
-            <LinearGradient
-              colors={designSystem.colors.gradients.primary}
-              start={{ x: 0, y: 0 }}
-              end={{ x: 1, y: 0 }}
-              style={styles.joinButtonGradientCompact}
-            >
-              <Text style={styles.joinButtonTextCompact}>Join</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
+        )}
         
-        <View style={styles.eventFooterCompact}>
-          <View style={styles.eventStatsCompact}>
-            <View style={styles.eventStatCompact}>
-              <Ionicons name="people" size={12} color={designSystem.colors.primary} />
-              <Text style={styles.eventStatTextCompact}>{item.participants}</Text>
-            </View>
-            <View style={styles.eventStatCompact}>
-              <MaterialCommunityIcons name="trophy" size={12} color={designSystem.colors.accentYellow} />
-              <Text style={styles.eventStatTextCompact}>{item.reward}</Text>
-            </View>
-            <View style={[styles.difficultyBadgeCompact, { backgroundColor: `${getDifficultyColor(item.difficulty)}20` }]}>
-              <Text style={[styles.difficultyTextCompact, { color: getDifficultyColor(item.difficulty) }]}>
-                {item.difficulty.charAt(0).toUpperCase()}
+        {/* Content Container */}
+        <View style={styles.eventContent}>
+          {/* Header with Title and Price */}
+          <View style={styles.eventHeader}>
+            <Text style={styles.eventTitle} numberOfLines={2}>
+              {item.title}
+            </Text>
+            {item.price_usd && item.price_usd > 0 ? (
+              <View style={styles.priceTag}>
+                <Text style={styles.priceText}>${item.price_usd}</Text>
+              </View>
+            ) : (
+              <View style={[styles.priceTag, styles.freeTag]}>
+                <Text style={styles.freeText}>FREE</Text>
+              </View>
+            )}
+          </View>
+
+          {/* Date and Time */}
+          <View style={styles.eventDateTime}>
+            <View style={styles.dateTimeItem}>
+              <Ionicons name="calendar-outline" size={14} color={designSystem.colors.textSecondary} />
+              <Text style={styles.dateTimeText}>
+                {formatEventDate(item.date)}
               </Text>
             </View>
+            {item.start_time && (
+              <View style={styles.dateTimeItem}>
+                <Ionicons name="time-outline" size={14} color={designSystem.colors.textSecondary} />
+                <Text style={styles.dateTimeText}>
+                  {formatTime(item.start_time)}
+                </Text>
+              </View>
+            )}
+          </View>
+
+          {/* Location */}
+          <View style={styles.eventLocation}>
+            <Ionicons 
+              name={item.is_virtual ? "videocam-outline" : "location-outline"} 
+              size={14} 
+              color={designSystem.colors.textSecondary} 
+            />
+            <Text style={styles.locationText} numberOfLines={1}>
+              {item.location_name}
+            </Text>
+          </View>
+
+          {/* Footer with Stats and Action */}
+          <View style={styles.eventFooter}>
+            <View style={styles.eventStats}>
+              {/* Attendees */}
+              <View style={styles.statItem}>
+                <Ionicons name="people-outline" size={16} color={designSystem.colors.primary} />
+                <Text style={styles.statText}>
+                  {item.registration_count || 0}
+                  {item.max_capacity ? `/${item.max_capacity}` : ''}
+                </Text>
+              </View>
+              
+              {/* Skill Level */}
+              {item.skill_level && item.skill_level !== 'all' && (
+                <View 
+                  style={[
+                    styles.skillBadge,
+                    { backgroundColor: `${getDifficultyColor(item.skill_level)}15` }
+                  ]}
+                >
+                  <Text 
+                    style={[
+                      styles.skillText,
+                      { color: getDifficultyColor(item.skill_level) }
+                    ]}
+                  >
+                    {item.skill_level.charAt(0).toUpperCase() + item.skill_level.slice(1)}
+                  </Text>
+                </View>
+              )}
+            </View>
+
+            {/* Join Button */}
+            <TouchableOpacity 
+              style={styles.joinButton}
+              onPress={(e) => {
+                e.stopPropagation()
+                handleJoinEvent(item)
+              }}
+            >
+              <LinearGradient
+                colors={item.is_registered ? ['#4a4a4a', '#3a3a3a'] : designSystem.colors.gradients.primary}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
+                style={styles.joinButtonGradient}
+              >
+                <Text style={styles.joinButtonText}>
+                  {item.is_registered ? 'Joined' : 'Join'}
+                </Text>
+              </LinearGradient>
+            </TouchableOpacity>
           </View>
         </View>
-      </GlassCard>
+      </View>
     </TouchableOpacity>
-  );
+  )
+
+  const currentEvents = selectedTab === 'joined' ? joinedEvents : 
+                        selectedTab === 'created' ? createdEvents : events
 
   return (
     <View style={styles.container}>
       <LinearGradient
-        colors={designSystem.colors.gradients.dark}
+        colors={[designSystem.colors.dark, '#0a0a0a']}
         style={StyleSheet.absoluteFillObject}
       />
-      
+
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>Events & Challenges</Text>
-        <TouchableOpacity style={styles.filterButton}>
-          <Ionicons name="filter" size={20} color={designSystem.colors.text} />
-        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Events</Text>
+        {canCreateEvents && (
+          <TouchableOpacity style={styles.createButton} onPress={handleCreateEvent}>
+            <LinearGradient
+              colors={designSystem.colors.gradients.primary}
+              style={styles.createButtonGradient}
+            >
+              <Ionicons name="add" size={20} color="#fff" />
+              <Text style={styles.createButtonText}>Create</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        )}
       </View>
-
-      {/* Animated Featured Event Banner - Ultra Compact */}
-      <Animated.View 
-        style={[
-          styles.featuredWrapper,
-          {
-            height: featuredHeight,
-            opacity: featuredOpacity,
-            transform: [{ scale: featuredScale }],
-          }
-        ]}
-      >
-        <TouchableOpacity activeOpacity={0.9} style={styles.featuredCard}>
-          <LinearGradient
-            colors={['#FF6EC7', '#B967FF', '#01FFF7']}
-            start={{ x: 0, y: 0 }}
-            end={{ x: 1, y: 1 }}
-            style={styles.featuredGradient}
-          >
-            <View style={styles.featuredCompact}>
-              <View style={styles.featuredLeft}>
-                <View style={styles.featuredBadge}>
-                  <Text style={styles.featuredBadgeText}>FEATURED</Text>
-                </View>
-                <View>
-                  <Text style={styles.featuredTitleCompact}>New Year Marathon</Text>
-                  <View style={styles.featuredStatsRow}>
-                    <MaterialCommunityIcons name="trophy" size={12} color={designSystem.colors.text} />
-                    <Text style={styles.featuredStatCompact}>10K</Text>
-                    <Ionicons name="people" size={12} color={designSystem.colors.text} />
-                    <Text style={styles.featuredStatCompact}>50K+</Text>
-                  </View>
-                </View>
-              </View>
-              <TouchableOpacity style={styles.featuredButtonCompact}>
-                <Text style={styles.featuredButtonTextCompact}>Join</Text>
-              </TouchableOpacity>
-            </View>
-          </LinearGradient>
-        </TouchableOpacity>
-      </Animated.View>
 
       {/* Tabs */}
       <View style={styles.tabs}>
-        {['upcoming', 'challenges', 'past'].map((tab) => (
+        <TouchableOpacity
+          style={[styles.tab, selectedTab === 'upcoming' && styles.activeTab]}
+          onPress={() => switchTab('upcoming')}
+        >
+          <Text style={[styles.tabText, selectedTab === 'upcoming' && styles.activeTabText]}>
+            Upcoming
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tab, selectedTab === 'joined' && styles.activeTab]}
+          onPress={() => switchTab('joined')}
+        >
+          <Text style={[styles.tabText, selectedTab === 'joined' && styles.activeTabText]}>
+            Joined
+          </Text>
+        </TouchableOpacity>
+        {canCreateEvents && (
           <TouchableOpacity
-            key={tab}
-            onPress={() => switchTab(tab as any)}
-            style={[
-              styles.tab,
-              selectedTab === tab && styles.activeTab,
-            ]}
+            style={[styles.tab, selectedTab === 'created' && styles.activeTab]}
+            onPress={() => switchTab('created')}
           >
-            <Text
-              style={[
-                styles.tabText,
-                selectedTab === tab && styles.activeTabText,
-              ]}
-            >
-              {tab.charAt(0).toUpperCase() + tab.slice(1)}
+            <Text style={[styles.tabText, selectedTab === 'created' && styles.activeTabText]}>
+              Created
             </Text>
-            {selectedTab === tab && (
-              <LinearGradient
-                colors={designSystem.colors.gradients.primary}
-                style={styles.tabIndicator}
-              />
-            )}
           </TouchableOpacity>
-        ))}
+        )}
       </View>
 
-      {/* Events List with Scroll Tracking - Compact */}
-      <Animated.View style={[styles.listContainer, { opacity: fadeAnim }]}>
-        <Animated.FlatList
-          data={selectedTab === 'challenges' ? challenges : upcomingEvents}
-          renderItem={renderEventCard}
-          keyExtractor={(item) => item.id}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.listContentCompact}
-          onScroll={Animated.event(
-            [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-            { useNativeDriver: false } // Height animation requires native driver false
+      {/* Content */}
+      {loading ? (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={designSystem.colors.primary} />
+        </View>
+      ) : (
+        <Animated.View style={{ flex: 1, opacity: fadeAnim }}>
+          {currentEvents.length === 0 ? (
+            <View style={styles.emptyContainer}>
+              <MaterialCommunityIcons
+                name="calendar-blank"
+                size={64}
+                color={designSystem.colors.textSecondary}
+              />
+              <Text style={styles.emptyTitle}>
+                {selectedTab === 'joined' ? 'No Events Joined Yet' : 
+                 selectedTab === 'created' ? 'No Events Created Yet' : 
+                 'No Upcoming Events'}
+              </Text>
+              <Text style={styles.emptyText}>
+                {selectedTab === 'joined'
+                  ? 'Join some events to see them here!'
+                  : selectedTab === 'created'
+                  ? 'Create your first event to get started!'
+                  : 'Check back soon for new events'}
+              </Text>
+            </View>
+          ) : (
+            <FlatList
+              data={currentEvents}
+              renderItem={renderEventCard}
+              keyExtractor={item => item.id}
+              contentContainerStyle={styles.listContent}
+              showsVerticalScrollIndicator={false}
+              refreshControl={
+                <RefreshControl
+                  refreshing={refreshing}
+                  onRefresh={onRefresh}
+                  tintColor={designSystem.colors.primary}
+                />
+              }
+              onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+                useNativeDriver: false,
+              })}
+            />
           )}
-          scrollEventThrottle={16}
-          getItemLayout={(data, index) => (
-            { length: verticalScale(65), offset: verticalScale(65) * index, index }
-          )}
-        />
-      </Animated.View>
-
-      {/* Quick Stats Bar */}
-      <View style={styles.statsBar}>
-        <BlurView intensity={20} style={styles.statsBlur}>
-          <View style={styles.statsContent}>
-            <View style={styles.quickStat}>
-              <Text style={styles.quickStatValue}>12</Text>
-              <Text style={styles.quickStatLabel}>Events Joined</Text>
-            </View>
-            <View style={styles.statsDivider} />
-            <View style={styles.quickStat}>
-              <Text style={styles.quickStatValue}>3,450</Text>
-              <Text style={styles.quickStatLabel}>$DANZ Earned</Text>
-            </View>
-            <View style={styles.statsDivider} />
-            <View style={styles.quickStat}>
-              <Text style={styles.quickStatValue}>#42</Text>
-              <Text style={styles.quickStatLabel}>Leaderboard</Text>
-            </View>
-          </View>
-        </BlurView>
-      </View>
+        </Animated.View>
+      )}
     </View>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: designSystem.colors.background,
+    backgroundColor: designSystem.colors.dark,
   },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
     paddingHorizontal: scale(20),
-    paddingTop: verticalScale(40),
-    paddingBottom: verticalScale(10),
+    paddingTop: verticalScale(60),
+    paddingBottom: verticalScale(20),
   },
   headerTitle: {
-    fontSize: moderateScale(18),
-    color: designSystem.colors.text,
-    fontWeight: 'bold',
+    fontSize: moderateScale(32),
+    fontWeight: '700',
+    color: designSystem.colors.white,
+    letterSpacing: -0.5,
   },
-  filterButton: {
-    padding: scale(8),
-  },
-  
-  // New compact featured styles
-  featuredWrapper: {
-    marginHorizontal: scale(20),
-    marginBottom: verticalScale(10),
+  createButton: {
+    borderRadius: moderateScale(20),
     overflow: 'hidden',
   },
-  featuredCard: {
-    height: '100%',
-    borderRadius: scale(12),
-    overflow: 'hidden',
-  },
-  featuredGradient: {
-    flex: 1,
-    padding: scale(10),
-    justifyContent: 'center',
-  },
-  featuredCompact: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-  },
-  featuredLeft: {
-    flex: 1,
-    gap: verticalScale(8),
-  },
-  featuredBadge: {
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    paddingHorizontal: scale(8),
-    paddingVertical: verticalScale(2),
-    borderRadius: scale(10),
-    alignSelf: 'flex-start',
-  },
-  featuredBadgeText: {
-    fontSize: moderateScale(8),
-    color: designSystem.colors.text,
-    fontWeight: 'bold',
-    letterSpacing: 0.5,
-  },
-  featuredTitleCompact: {
-    fontSize: moderateScale(14),
-    color: designSystem.colors.text,
-    fontWeight: 'bold',
-    marginBottom: verticalScale(4),
-  },
-  featuredStatsRow: {
+  createButtonGradient: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: scale(6),
-  },
-  featuredStatCompact: {
-    fontSize: moderateScale(10),
-    color: designSystem.colors.text,
-    fontWeight: '600',
-    marginRight: scale(8),
-  },
-  featuredButtonCompact: {
-    backgroundColor: 'rgba(255,255,255,0.25)',
-    paddingHorizontal: scale(20),
+    paddingHorizontal: scale(16),
     paddingVertical: verticalScale(8),
-    borderRadius: scale(20),
+    gap: scale(4),
   },
-  featuredButtonTextCompact: {
-    fontSize: moderateScale(12),
-    color: designSystem.colors.text,
-    fontWeight: 'bold',
+  createButtonText: {
+    color: designSystem.colors.white,
+    fontSize: moderateScale(14),
+    fontWeight: '600',
   },
   tabs: {
     flexDirection: 'row',
     paddingHorizontal: scale(20),
-    marginBottom: verticalScale(10),
+    marginBottom: verticalScale(20),
+    gap: scale(12),
   },
   tab: {
-    flex: 1,
     paddingVertical: verticalScale(8),
-    alignItems: 'center',
-    position: 'relative',
+    paddingHorizontal: scale(16),
+    borderRadius: moderateScale(20),
+    backgroundColor: `${designSystem.colors.white}10`,
   },
-  activeTab: {},
+  activeTab: {
+    backgroundColor: designSystem.colors.primary,
+  },
   tabText: {
     fontSize: moderateScale(14),
     color: designSystem.colors.textSecondary,
-    fontWeight: '600',
+    fontWeight: '500',
   },
   activeTabText: {
-    color: designSystem.colors.text,
+    color: designSystem.colors.white,
   },
-  tabIndicator: {
-    position: 'absolute',
-    bottom: 0,
-    left: '20%',
-    right: '20%',
-    height: 3,
-    borderRadius: 2,
+  listContent: {
+    paddingHorizontal: scale(16),
+    paddingBottom: verticalScale(100),
+    gap: verticalScale(12),
   },
-  listContainer: {
-    flex: 1,
-  },
-  listContentCompact: {
-    paddingHorizontal: scale(20),
-    paddingBottom: verticalScale(80),
+  eventCardTouchable: {
+    marginBottom: verticalScale(12),
   },
   eventCard: {
-    marginBottom: verticalScale(8),
-    paddingVertical: verticalScale(8),
+    backgroundColor: designSystem.colors.card,
+    borderRadius: moderateScale(16),
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: `${designSystem.colors.white}10`,
+  },
+  eventImage: {
+    width: '100%',
+    height: verticalScale(180),
+    backgroundColor: `${designSystem.colors.primary}10`,
+  },
+  eventImagePlaceholder: {
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: `${designSystem.colors.primary}15`,
+  },
+  eventEmoji: {
+    fontSize: moderateScale(48),
+  },
+  eventContent: {
+    padding: moderateScale(16),
   },
   eventHeader: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: verticalScale(6),
-  },
-  eventImageContainer: {
-    width: scale(36),
-    height: scale(36),
-    borderRadius: scale(8),
-    backgroundColor: `${designSystem.colors.primary}20`,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginRight: scale(10),
-  },
-  eventImage: {
-    fontSize: moderateScale(18),
-  },
-  eventInfo: {
-    flex: 1,
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: verticalScale(12),
   },
   eventTitle: {
-    fontSize: moderateScale(14),
-    color: designSystem.colors.text,
-    fontWeight: 'bold',
-    marginBottom: verticalScale(3),
+    flex: 1,
+    fontSize: moderateScale(18),
+    fontWeight: '700',
+    color: designSystem.colors.white,
+    lineHeight: moderateScale(24),
+    marginRight: scale(8),
   },
-  eventMetaRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  eventMetaText: {
-    fontSize: moderateScale(10),
-    color: designSystem.colors.textSecondary,
-    marginRight: scale(4),
-  },
-  eventLocationText: {
-    fontSize: moderateScale(10),
-    color: designSystem.colors.textSecondary,
-  },
-  joinButtonCompact: {
-    borderRadius: scale(12),
-    overflow: 'hidden',
-  },
-  joinButtonGradientCompact: {
+  priceTag: {
+    backgroundColor: designSystem.colors.primary,
     paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(6),
+    paddingVertical: verticalScale(4),
+    borderRadius: moderateScale(12),
   },
-  joinButtonTextCompact: {
-    fontSize: moderateScale(10),
-    color: designSystem.colors.text,
-    fontWeight: 'bold',
+  freeTag: {
+    backgroundColor: designSystem.colors.success,
   },
-  eventFooterCompact: {
-    marginTop: verticalScale(2),
+  priceText: {
+    fontSize: moderateScale(14),
+    fontWeight: '700',
+    color: designSystem.colors.white,
   },
-  eventStatsCompact: {
+  freeText: {
+    fontSize: moderateScale(12),
+    fontWeight: '700',
+    color: designSystem.colors.white,
+  },
+  eventDateTime: {
+    flexDirection: 'row',
+    gap: scale(16),
+    marginBottom: verticalScale(8),
+  },
+  dateTimeItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: scale(8),
+    gap: scale(6),
   },
-  eventStatCompact: {
+  dateTimeText: {
+    fontSize: moderateScale(13),
+    color: designSystem.colors.textSecondary,
+  },
+  eventLocation: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: scale(3),
+    gap: scale(6),
+    marginBottom: verticalScale(16),
   },
-  eventStatTextCompact: {
-    fontSize: moderateScale(9),
-    color: designSystem.colors.text,
+  locationText: {
+    flex: 1,
+    fontSize: moderateScale(13),
+    color: designSystem.colors.textSecondary,
+  },
+  eventFooter: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  eventStats: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scale(12),
+  },
+  statItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: scale(4),
+  },
+  statText: {
+    fontSize: moderateScale(13),
+    color: designSystem.colors.textSecondary,
+    fontWeight: '500',
+  },
+  skillBadge: {
+    paddingHorizontal: scale(10),
+    paddingVertical: verticalScale(4),
+    borderRadius: moderateScale(10),
+  },
+  skillText: {
+    fontSize: moderateScale(11),
     fontWeight: '600',
   },
-  difficultyBadgeCompact: {
-    width: scale(16),
-    height: scale(16),
-    borderRadius: scale(8),
-    alignItems: 'center',
+  joinButton: {
+    borderRadius: moderateScale(20),
+    overflow: 'hidden',
+  },
+  joinButtonGradient: {
+    paddingHorizontal: scale(20),
+    paddingVertical: verticalScale(8),
+  },
+  joinButtonText: {
+    color: designSystem.colors.white,
+    fontSize: moderateScale(13),
+    fontWeight: '700',
+  },
+  loadingContainer: {
+    flex: 1,
     justifyContent: 'center',
-  },
-  difficultyTextCompact: {
-    fontSize: moderateScale(8),
-    fontWeight: 'bold',
-  },
-  statsBar: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-  },
-  statsBlur: {
-    paddingVertical: verticalScale(10),
-  },
-  statsContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-around',
     alignItems: 'center',
   },
-  quickStat: {
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
     alignItems: 'center',
+    paddingHorizontal: scale(40),
   },
-  quickStatValue: {
+  emptyTitle: {
+    fontSize: moderateScale(18),
+    fontWeight: '600',
+    color: designSystem.colors.white,
+    marginTop: verticalScale(16),
+    marginBottom: verticalScale(8),
+  },
+  emptyText: {
     fontSize: moderateScale(14),
-    color: designSystem.colors.text,
-    fontWeight: 'bold',
-  },
-  quickStatLabel: {
-    fontSize: moderateScale(9),
     color: designSystem.colors.textSecondary,
-    marginTop: verticalScale(1),
+    textAlign: 'center',
   },
-  statsDivider: {
-    width: 1,
-    height: verticalScale(20),
-    backgroundColor: designSystem.colors.textTertiary,
-    opacity: 0.3,
-  },
-});
+})

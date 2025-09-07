@@ -1,75 +1,58 @@
-import React from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  TouchableOpacity,
-  Modal,
-  Animated,
-  Dimensions,
-} from 'react-native';
-import { BlurView } from 'expo-blur';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import { designSystem } from '../styles/designSystem';
-import { scale, verticalScale, moderateScale } from '../styles/responsive';
-import { GlassCard } from './ui/AnimatedComponents';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { BlurView } from 'expo-blur'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { Dimensions, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { designSystem } from '../styles/designSystem'
+import { moderateScale, scale, verticalScale } from '../styles/responsive'
+import { GlassCard } from './ui/AnimatedComponents'
 
-const { width, height } = Dimensions.get('window');
+const { width, height } = Dimensions.get('window')
 
 interface ProTipsModalProps {
-  visible: boolean;
-  onClose: () => void;
+  visible: boolean
+  onClose: () => void
 }
 
 const tips = [
   {
     icon: 'checkmark-circle',
     text: 'Move to the beat for higher scores',
-    category: 'Scoring'
+    category: 'Scoring',
   },
   {
     icon: 'people',
     text: 'Sync with others for bonus rewards',
-    category: 'Social'
+    category: 'Social',
   },
   {
     icon: 'time',
     text: 'Longer sessions = multiplier bonuses',
-    category: 'Duration'
+    category: 'Duration',
   },
   {
     icon: 'trending-up',
     text: 'Maintain consistency for streak bonuses',
-    category: 'Consistency'
+    category: 'Consistency',
   },
   {
     icon: 'fitness',
     text: 'Mix dance styles to maximize points',
-    category: 'Variety'
+    category: 'Variety',
   },
   {
     icon: 'flash',
     text: 'Peak energy times give 2x rewards',
-    category: 'Timing'
-  }
-];
+    category: 'Timing',
+  },
+]
 
 export const ProTipsModal: React.FC<ProTipsModalProps> = ({ visible, onClose }) => {
   return (
-    <Modal
-      animationType="fade"
-      transparent={true}
-      visible={visible}
-      onRequestClose={onClose}
-    >
+    <Modal animationType="fade" transparent={true} visible={visible} onRequestClose={onClose}>
       <BlurView intensity={20} style={styles.modalContainer}>
-        <TouchableOpacity
-          style={styles.backdrop}
-          activeOpacity={1}
-          onPress={onClose}
-        />
-        
+        <TouchableOpacity style={styles.backdrop} activeOpacity={1} onPress={onClose} />
+
         <View style={styles.modalContent}>
           <GlassCard style={styles.modalCard}>
             {/* Header */}
@@ -79,10 +62,10 @@ export const ProTipsModal: React.FC<ProTipsModalProps> = ({ visible, onClose }) 
                   colors={designSystem.colors.gradients.primary as any}
                   style={styles.headerIconGradient}
                 >
-                  <MaterialCommunityIcons 
-                    name="lightbulb-on" 
-                    size={24} 
-                    color={designSystem.colors.text} 
+                  <MaterialCommunityIcons
+                    name="lightbulb-on"
+                    size={24}
+                    color={designSystem.colors.text}
                   />
                 </LinearGradient>
               </View>
@@ -97,10 +80,10 @@ export const ProTipsModal: React.FC<ProTipsModalProps> = ({ visible, onClose }) 
               {tips.map((tip, index) => (
                 <View key={index} style={styles.tipItem}>
                   <View style={styles.tipIcon}>
-                    <Ionicons 
-                      name={tip.icon as any} 
-                      size={18} 
-                      color={designSystem.colors.success} 
+                    <Ionicons
+                      name={tip.icon as any}
+                      size={18}
+                      color={designSystem.colors.success}
                     />
                   </View>
                   <View style={styles.tipContent}>
@@ -124,8 +107,8 @@ export const ProTipsModal: React.FC<ProTipsModalProps> = ({ visible, onClose }) 
         </View>
       </BlurView>
     </Modal>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   modalContainer: {
@@ -216,4 +199,4 @@ const styles = StyleSheet.create({
     color: designSystem.colors.text,
     fontWeight: 'bold',
   },
-});
+})

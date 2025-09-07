@@ -32,7 +32,6 @@ export const UserScreen: React.FC = () => {
     setTimeout(() => setRefreshing(false), 1000)
   }
 
-
   const handleEditProfile = () => {
     navigation.navigate('EditProfile' as never)
   }
@@ -89,12 +88,7 @@ export const UserScreen: React.FC = () => {
             />
           }
         >
-
-          <ProfileHeader
-            user={user}
-            isOwnProfile={true}
-            onEditProfilePress={handleEditProfile}
-          />
+          <ProfileHeader user={user} isOwnProfile={true} onEditProfilePress={handleEditProfile} />
 
           <ProfileStats
             wallet={wallet}

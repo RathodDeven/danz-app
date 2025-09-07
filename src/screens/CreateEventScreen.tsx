@@ -1,945 +1,1262 @@
-import React, { useState } from 'react';
+import { Ionicons } from '@expo/vector-icons'
+import DateTimePicker from '@react-native-community/datetimepicker'
+import { useNavigation } from '@react-navigation/native'
+import * as Haptics from 'expo-haptics'
+import * as ImagePicker from 'expo-image-picker'
+import { LinearGradient } from 'expo-linear-gradient'
+import React, { useRef, useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  TouchableOpacity,
-  TextInput,
+  ActivityIndicator,
   Alert,
+  Animated,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
   Switch,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import * as Haptics from 'expo-haptics';
-import { useApp } from '../contexts/AppContext';
-import { useNavigation } from '@react-navigation/native';
-import { designSystem } from '../styles/designSystem';
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { ImageLoader } from '../components/ui/ImageLoader'
+import { useApp } from '../contexts/AppContext'
+import { eventAPI, type CreateEventData } from '../services/api'
+import { designSystem } from '../styles/designSystem'
+import { moderateScale, scale, verticalScale } from '../styles/responsive'
+import Toast from 'react-native-toast-message'
 
-export const CreateEventScreen: React.FC = ({ route }: any) => {
-  const { state } = useApp();
-  const navigation = useNavigation<any>();
-  const template = route?.params?.template;
-  const templateName = route?.params?.templateName;
-  
-  const [currentStep, setCurrentStep] = useState(1);
-  const [eventData, setEventData] = useState({
-    title: template?.title || '',
-    category: template?.category || ('class' as 'class' | 'ecstatic' | 'workshop' | 'social' | 'competition'),
-    description: template?.description || '',
-    danceStyle: template?.danceStyle || '',
-    date: '',
-    startTime: template?.defaultTime || '',
-    endTime: '',
-    venue: '',
-    address: '',
-    capacity: template?.capacity || '',
-    price: template?.price || '',
-    currency: template?.currency || ('USD' as 'USD' | 'DANZ'),
-    danzRewardPercentage: template?.danzRewardPercentage || 10,
-    earlyBirdDiscount: template?.earlyBirdDiscount || false,
-    earlyBirdPrice: template?.earlyBirdPrice || '',
-    requirements: template?.requirements || '',
-    whatToBring: template?.whatToBring || '',
-    recurrence: template?.recurrence || 'none',
-    coverImage: null,
-    gallery: [] as any[],
-  });
+export const CreateEventScreen: React.FC = () => {
+  const { state } = useApp()
+  const navigation = useNavigation<any>()
+  const overlayOpacity = useRef(new Animated.Value(0)).current
+
+  // Check if user has permission
+  const canCreateEvents = state.user?.role && ['manager', 'admin'].includes(state.user.role)
+
+  console.log('[CreateEventScreen] User role:', state.user?.role)
+  console.log('[CreateEventScreen] Can create events:', canCreateEvents)
+
+  const [loading, setLoading] = useState(false)
+  const [currentStep, setCurrentStep] = useState(1)
+  const [showDatePicker, setShowDatePicker] = useState(false)
+  const [showStartTimePicker, setShowStartTimePicker] = useState(false)
+  const [showEndTimePicker, setShowEndTimePicker] = useState(false)
+
+  // Temporary date/time values for confirmation
+  const [tempDate, setTempDate] = useState(new Date())
+  const [tempStartTime, setTempStartTime] = useState(new Date())
+  const [tempEndTime, setTempEndTime] = useState(new Date())
+
+  // Local state for form data - matches database schema
+  const [eventData, setEventData] = useState<{
+    title: string
+    description: string
+    category: string
+    skill_level: 'all' | 'beginner' | 'intermediate' | 'advanced'
+    dance_styles: string[]
+    date: Date
+    start_time: Date
+    end_time: Date
+    duration: number
+    location_name: string
+    location_address: string
+    location_city: string
+    is_virtual: boolean
+    virtual_link: string
+    max_capacity: number
+    price_usd: number
+    currency: string
+    image_url: string
+    tags: string[]
+    requirements: string
+    uploadingImage: boolean
+  }>(() => {
+    const now = new Date()
+    const startTime = new Date()
+    const endTime = new Date()
+
+    // Set default start time to next hour
+    startTime.setHours(startTime.getHours() + 1, 0, 0, 0)
+
+    // Set default end time to 1 hour after start time
+    endTime.setTime(startTime.getTime() + 60 * 60 * 1000)
+
+    return {
+      title: '',
+      description: '',
+      category: 'class',  // Changed to 'class' which exists in current DB
+      skill_level: 'all',
+      dance_styles: [],
+      date: now,
+      start_time: startTime,
+      end_time: endTime,
+      duration: 60,
+      location_name: '',
+      location_address: '',
+      location_city: '',
+      is_virtual: false,
+      virtual_link: '',
+      max_capacity: 50,
+      price_usd: 0,
+      currency: 'USD',
+      image_url: '',
+      tags: [],
+      requirements: '',
+      uploadingImage: false,
+    }
+  })
+
+  const [localImageUri, setLocalImageUri] = useState<string | null>(null)
+
+  React.useEffect(() => {
+    if (!canCreateEvents) {
+      Alert.alert(
+        'Permission Required',
+        `Only managers and admins can create events. Your current role is: ${state.user?.role || 'user'}. Please contact an admin to upgrade your account.`,
+        [{ text: 'OK', onPress: () => navigation.goBack() }],
+      )
+    }
+  }, [canCreateEvents, navigation, state.user?.role])
 
   const categories = [
-    { id: 'class', title: 'Dance Class', emoji: '💃', description: 'Structured learning session' },
-    { id: 'ecstatic', title: 'Ecstatic Dance', emoji: '🌊', description: 'Free-form movement' },
-    { id: 'workshop', title: 'Workshop', emoji: '🎭', description: 'Intensive learning' },
-    { id: 'social', title: 'Social Dance', emoji: '🕺', description: 'Community gathering' },
-    { id: 'competition', title: 'Competition', emoji: '🏆', description: 'Competitive event' },
-  ];
+    // Event types (original categories)
+    { id: 'class', title: 'Class', emoji: '📚' },
+    { id: 'social', title: 'Social', emoji: '🎉' },
+    { id: 'battle', title: 'Battle', emoji: '⚔️' },
+    { id: 'workshop', title: 'Workshop', emoji: '🛠️' },
+    { id: 'performance', title: 'Performance', emoji: '🎭' },
+    // Dance styles (can also be categories)
+    { id: 'salsa', title: 'Salsa', emoji: '💃' },
+    { id: 'hip-hop', title: 'Hip-Hop', emoji: '🎤' },
+    { id: 'contemporary', title: 'Contemporary', emoji: '🩰' },
+    { id: 'ballet', title: 'Ballet', emoji: '🦢' },
+    { id: 'jazz', title: 'Jazz', emoji: '🎷' },
+    { id: 'ballroom', title: 'Ballroom', emoji: '👫' },
+    { id: 'street', title: 'Street Dance', emoji: '🕺' },
+    { id: 'cultural', title: 'Cultural', emoji: '🌍' },
+    { id: 'fitness', title: 'Dance Fitness', emoji: '💪' },
+    { id: 'other', title: 'Other', emoji: '✨' },
+  ]
 
-  const danceStyles = [
-    'Hip-Hop', 'Contemporary', 'Salsa', 'Bachata', 'House', 'Ecstatic Dance',
-    'Contact Improv', 'Ballet', 'Jazz', 'Breakdancing', 'Swing', 'Tango',
-    'Kizomba', 'Afrobeat', 'Bollywood', 'Movement Meditation'
-  ];
+  const skillLevels = [
+    { id: 'all', title: 'All Levels', color: designSystem.colors.primary },
+    { id: 'beginner', title: 'Beginner', color: designSystem.colors.success },
+    { id: 'intermediate', title: 'Intermediate', color: designSystem.colors.accentYellow },
+    { id: 'advanced', title: 'Advanced', color: designSystem.colors.error },
+  ]
+
+  const danceStyleOptions = [
+    'Salsa',
+    'Bachata',
+    'Hip-Hop',
+    'Breaking',
+    'Popping',
+    'Locking',
+    'Contemporary',
+    'Ballet',
+    'Jazz',
+    'Tap',
+    'Ballroom',
+    'Latin',
+    'Afrobeat',
+    'Dancehall',
+    'Voguing',
+    'Waacking',
+    'House',
+    'Krump',
+  ]
+
+  const handleImagePick = async () => {
+    const result = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      allowsEditing: true,
+      aspect: [16, 9],
+      quality: 0.8,
+    })
+
+    if (!result.canceled && result.assets[0]) {
+      const asset = result.assets[0]
+
+      // Show local preview immediately
+      setLocalImageUri(asset.uri)
+
+      // Show uploading state
+      setEventData(prev => ({ ...prev, uploadingImage: true }))
+
+      try {
+        const response = await eventAPI.uploadEventImage(asset)
+
+        setEventData(prev => ({
+          ...prev,
+          image_url: response.url,
+          uploadingImage: false,
+        }))
+
+        // Clear local URI after successful upload
+        setLocalImageUri(null)
+
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      } catch (error) {
+        console.error('Error uploading image:', error)
+        Alert.alert('Error', 'Failed to upload image. Please try again.')
+
+        // Remove local preview on error
+        setLocalImageUri(null)
+        setEventData(prev => ({ ...prev, uploadingImage: false }))
+
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+      }
+    }
+  }
+
+  const validateStep = (step: number): boolean => {
+    switch (step) {
+      case 1:
+        if (!eventData.title.trim()) {
+          Alert.alert('Required', 'Please enter an event title')
+          return false
+        }
+        if (!eventData.category) {
+          Alert.alert('Required', 'Please select a category')
+          return false
+        }
+        return true
+
+      case 2:
+        if (!eventData.is_virtual && !eventData.location_name.trim()) {
+          Alert.alert('Required', 'Please enter a location name')
+          return false
+        }
+        if (!eventData.is_virtual && !eventData.location_city.trim()) {
+          Alert.alert('Required', 'Please enter a city')
+          return false
+        }
+        if (eventData.is_virtual && !eventData.virtual_link.trim()) {
+          Alert.alert('Required', 'Please enter a virtual event link')
+          return false
+        }
+        return true
+
+      case 3:
+        // Date and time are always set
+        return true
+
+      default:
+        return true
+    }
+  }
 
   const handleNext = () => {
-    if (currentStep === 1 && (!eventData.title || !eventData.category || !eventData.danceStyle)) {
-      Alert.alert('Missing Information', 'Please fill in the basic event details');
-      return;
+    if (validateStep(currentStep)) {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+      setCurrentStep(currentStep + 1)
     }
-    
-    if (currentStep === 2 && (!eventData.date || !eventData.startTime || !eventData.venue)) {
-      Alert.alert('Missing Information', 'Please fill in the event logistics');
-      return;
-    }
-    
-    if (currentStep === 3 && !eventData.price) {
-      Alert.alert('Missing Information', 'Please set the event price');
-      return;
-    }
-
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setCurrentStep(prev => Math.min(prev + 1, 5));
-  };
+  }
 
   const handleBack = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setCurrentStep(prev => Math.max(prev - 1, 1));
-  };
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    setCurrentStep(currentStep - 1)
+  }
 
-  const handlePublish = () => {
-    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    Alert.alert(
-      'Event Published! 🎉',
-      'Your event has been created successfully. Dancers can now discover and join!',
-      [
-        { text: 'View Event', onPress: () => console.log('View event') },
-        { text: 'Share', onPress: () => console.log('Share event') },
-      ]
-    );
-  };
+  const handleCreateEvent = async () => {
+    if (!validateStep(currentStep)) return
 
-  const renderProgressBar = () => (
-    <View style={styles.progressContainer}>
-      <View style={styles.progressBar}>
-        <View style={[styles.progressFill, { width: `${(currentStep / 5) * 100}%` }]} />
-      </View>
-      <Text style={styles.progressText}>Step {currentStep} of 5</Text>
-    </View>
-  );
+    setLoading(true)
 
-  const renderStep1 = () => (
-    <View style={styles.stepContainer}>
-      <Text style={styles.stepTitle}>Event Basics ✨</Text>
-      <Text style={styles.stepSubtitle}>What kind of dance magic are you creating?</Text>
+    try {
+      // Calculate duration in minutes
+      const duration = Math.floor((eventData.end_time.getTime() - eventData.start_time.getTime()) / 60000)
 
-      <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Event Title</Text>
-        <TextInput
-          style={styles.textInput}
-          value={eventData.title}
-          onChangeText={(text) => setEventData(prev => ({ ...prev, title: text }))}
-          placeholder="e.g. Sunset Salsa Session"
-          placeholderTextColor={designSystem.colors.textSecondary}
-        />
-      </View>
+      // Format the data for backend - matching CreateEventData interface
+      const formattedData: CreateEventData = {
+        title: eventData.title,
+        description: eventData.description || undefined,
+        category: eventData.category,
+        skill_level: eventData.skill_level,
+        dance_styles: eventData.dance_styles.length > 0 ? eventData.dance_styles : undefined,
+        date: eventData.date.toISOString().split('T')[0],
+        start_time: `${eventData.start_time.getHours().toString().padStart(2, '0')}:${eventData.start_time.getMinutes().toString().padStart(2, '0')}`,
+        end_time: `${eventData.end_time.getHours().toString().padStart(2, '0')}:${eventData.end_time.getMinutes().toString().padStart(2, '0')}`,
+        duration,
+        location_name: eventData.location_name,
+        location_address: eventData.location_address || undefined,
+        location_city: eventData.location_city || undefined,
+        is_virtual: eventData.is_virtual,
+        virtual_link: eventData.is_virtual ? eventData.virtual_link : undefined,
+        max_capacity: eventData.max_capacity,
+        price_usd: eventData.price_usd || undefined,
+        currency: eventData.currency,
+        image_url: eventData.image_url || undefined,
+        tags: eventData.tags.length > 0 ? eventData.tags : undefined,
+        requirements: eventData.requirements || undefined,
+      }
 
-      <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Category</Text>
-        <View style={styles.categoryGrid}>
-          {categories.map((category) => (
+      console.log('formatttedData event', formattedData)
+
+      const response = await eventAPI.createEvent(formattedData)
+      const eventId = response.event.id
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+      
+      // Show toast notification
+      Toast.show({
+        type: 'success',
+        text1: 'Event Created! 🎉',
+        text2: 'Your event has been created successfully',
+        position: 'top',
+        visibilityTime: 3000,
+      })
+
+      // Navigate to the event details page
+      setTimeout(() => {
+        navigation.navigate('EventDetails', { eventId })
+      }, 500)
+    } catch (error: any) {
+      console.error('Error creating event:', error)
+      console.error('Error details:', error.response || error.message)
+
+      // More detailed error message
+      const errorMessage = error.response?.data?.error || error.message || 'Failed to create event'
+      Alert.alert('Error', `Failed to create event: ${errorMessage}`)
+
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const renderStep = () => {
+    switch (currentStep) {
+      case 1:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>Basic Information</Text>
+
+            <Text style={styles.label}>Event Title</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="e.g., Sunset Salsa Session"
+              placeholderTextColor={designSystem.colors.textSecondary}
+              value={eventData.title}
+              onChangeText={text => setEventData({ ...eventData, title: text })}
+            />
+
+            <Text style={styles.label}>Description</Text>
+            <TextInput
+              style={[styles.input, styles.textArea]}
+              placeholder="Describe your event..."
+              placeholderTextColor={designSystem.colors.textSecondary}
+              value={eventData.description}
+              onChangeText={text => setEventData({ ...eventData, description: text })}
+              multiline
+              numberOfLines={4}
+            />
+
+            <Text style={styles.label}>Category</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.optionsRow}>
+              {categories.map(cat => (
+                <TouchableOpacity
+                  key={cat.id}
+                  style={[
+                    styles.categoryOption,
+                    eventData.category === cat.id && styles.selectedOption,
+                  ]}
+                  onPress={() => setEventData({ ...eventData, category: cat.id as any })}
+                >
+                  <Text style={styles.categoryEmoji}>{cat.emoji}</Text>
+                  <Text
+                    style={[
+                      styles.categoryText,
+                      eventData.category === cat.id && styles.selectedText,
+                    ]}
+                  >
+                    {cat.title}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+
+            <Text style={styles.label}>Skill Level</Text>
+            <View style={styles.skillLevelRow}>
+              {skillLevels.map(level => (
+                <TouchableOpacity
+                  key={level.id}
+                  style={[
+                    styles.skillOption,
+                    eventData.skill_level === level.id && { backgroundColor: `${level.color}20` },
+                  ]}
+                  onPress={() => setEventData({ ...eventData, skill_level: level.id as any })}
+                >
+                  <Text
+                    style={[
+                      styles.skillText,
+                      eventData.skill_level === level.id && { color: level.color },
+                    ]}
+                  >
+                    {level.title}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </View>
+
+            <Text style={styles.label}>Cover Image</Text>
             <TouchableOpacity
-              key={category.id}
-              style={[
-                styles.categoryCard,
-                eventData.category === category.id && styles.categoryCardSelected
-              ]}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setEventData(prev => ({ ...prev, category: category.id as any }));
+              style={styles.imageUploadBox}
+              onPress={handleImagePick}
+              onPressIn={() => {
+                if ((eventData.image_url || localImageUri) && !eventData.uploadingImage) {
+                  Animated.timing(overlayOpacity, {
+                    toValue: 1,
+                    duration: 150,
+                    useNativeDriver: true,
+                  }).start()
+                }
               }}
-            >
-              <Text style={styles.categoryEmoji}>{category.emoji}</Text>
-              <Text style={styles.categoryTitle}>{category.title}</Text>
-              <Text style={styles.categoryDescription}>{category.description}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
-
-      <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Dance Style</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.stylesScroll}>
-          {danceStyles.map((style) => (
-            <TouchableOpacity
-              key={style}
-              style={[
-                styles.styleChip,
-                eventData.danceStyle === style && styles.styleChipSelected
-              ]}
-              onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setEventData(prev => ({ ...prev, danceStyle: style }));
+              onPressOut={() => {
+                Animated.timing(overlayOpacity, {
+                  toValue: 0,
+                  duration: 150,
+                  useNativeDriver: true,
+                }).start()
               }}
+              disabled={eventData.uploadingImage}
+              activeOpacity={0.95}
             >
-              <Text style={[
-                styles.styleChipText,
-                eventData.danceStyle === style && styles.styleChipTextSelected
-              ]}>
-                {style}
-              </Text>
+              {eventData.image_url || localImageUri ? (
+                <View style={styles.imageContainer}>
+                  <ImageLoader
+                    source={{ uri: localImageUri || eventData.image_url || '' }}
+                    style={styles.uploadedImage}
+                    placeholderColor={`${designSystem.colors.white}10`}
+                  />
+                  {eventData.uploadingImage ? (
+                    <View style={styles.uploadOverlay}>
+                      <ActivityIndicator size="large" color={designSystem.colors.white} />
+                      <Text style={styles.uploadProgressText}>Uploading...</Text>
+                    </View>
+                  ) : (
+                    <Animated.View style={[styles.imageEditOverlay, { opacity: overlayOpacity }]}>
+                      <Ionicons name="camera" size={32} color={designSystem.colors.white} />
+                      <Text style={styles.imageEditText}>Change Cover</Text>
+                    </Animated.View>
+                  )}
+                </View>
+              ) : (
+                <View style={styles.uploadPlaceholder}>
+                  {eventData.uploadingImage ? (
+                    <>
+                      <ActivityIndicator size="large" color={designSystem.colors.primary} />
+                      <Text style={styles.uploadText}>Uploading...</Text>
+                    </>
+                  ) : (
+                    <>
+                      <Ionicons
+                        name="image-outline"
+                        size={40}
+                        color={designSystem.colors.textSecondary}
+                      />
+                      <Text style={styles.uploadText}>Tap to upload cover image</Text>
+                      <Text style={styles.uploadHint}>16:9 aspect ratio recommended</Text>
+                    </>
+                  )}
+                </View>
+              )}
             </TouchableOpacity>
-          ))}
-        </ScrollView>
-      </View>
-
-      <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Description</Text>
-        <TextInput
-          style={[styles.textInput, styles.textArea]}
-          value={eventData.description}
-          onChangeText={(text) => setEventData(prev => ({ ...prev, description: text }))}
-          placeholder="Describe your event, what makes it special, and what participants can expect..."
-          placeholderTextColor={designSystem.colors.textSecondary}
-          multiline
-          numberOfLines={4}
-        />
-      </View>
-    </View>
-  );
-
-  const renderStep2 = () => (
-    <View style={styles.stepContainer}>
-      <Text style={styles.stepTitle}>Event Logistics 📅</Text>
-      <Text style={styles.stepSubtitle}>When and where is the magic happening?</Text>
-
-      <View style={styles.inputRow}>
-        <View style={styles.inputGroup}>
-          <Text style={styles.inputLabel}>Date</Text>
-          <TouchableOpacity style={styles.dateInput}>
-            <Ionicons name="calendar" size={20} color={designSystem.colors.textSecondary} />
-            <Text style={styles.dateText}>{eventData.date || 'Select Date'}</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <View style={styles.inputRow}>
-        <View style={[styles.inputGroup, { flex: 1, marginRight: 12 }]}>
-          <Text style={styles.inputLabel}>Start Time</Text>
-          <TouchableOpacity style={styles.timeInput}>
-            <Ionicons name="time" size={20} color={designSystem.colors.textSecondary} />
-            <Text style={styles.timeText}>{eventData.startTime || 'Start'}</Text>
-          </TouchableOpacity>
-        </View>
-        <View style={[styles.inputGroup, { flex: 1, marginLeft: 12 }]}>
-          <Text style={styles.inputLabel}>End Time</Text>
-          <TouchableOpacity style={styles.timeInput}>
-            <Ionicons name="time" size={20} color={designSystem.colors.textSecondary} />
-            <Text style={styles.timeText}>{eventData.endTime || 'End'}</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Venue Name</Text>
-        <TextInput
-          style={styles.textInput}
-          value={eventData.venue}
-          onChangeText={(text) => setEventData(prev => ({ ...prev, venue: text }))}
-          placeholder="e.g. Venice Beach Studio"
-          placeholderTextColor={designSystem.colors.textSecondary}
-        />
-      </View>
-
-      <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Address</Text>
-        <View style={styles.addressInputContainer}>
-          <TextInput
-            style={[styles.textInput, { flex: 1, marginRight: 12 }]}
-            value={eventData.address}
-            onChangeText={(text) => setEventData(prev => ({ ...prev, address: text }))}
-            placeholder="Full address"
-            placeholderTextColor={designSystem.colors.textSecondary}
-          />
-          <TouchableOpacity style={styles.locationButton}>
-            <Ionicons name="location" size={20} color={designSystem.colors.primary} />
-          </TouchableOpacity>
-        </View>
-      </View>
-
-      <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Capacity (Optional)</Text>
-        <TextInput
-          style={styles.textInput}
-          value={eventData.capacity}
-          onChangeText={(text) => setEventData(prev => ({ ...prev, capacity: text }))}
-          placeholder="Maximum number of participants"
-          placeholderTextColor={designSystem.colors.textSecondary}
-          keyboardType="numeric"
-        />
-      </View>
-    </View>
-  );
-
-  const renderStep3 = () => (
-    <View style={styles.stepContainer}>
-      <Text style={styles.stepTitle}>Pricing & Rewards 💰</Text>
-      <Text style={styles.stepSubtitle}>Set your price and $DANZ rewards</Text>
-
-      <View style={styles.pricingSection}>
-        <Text style={styles.sectionTitle}>Ticket Price</Text>
-        <View style={styles.currencyToggle}>
-          <TouchableOpacity
-            style={[styles.currencyButton, eventData.currency === 'USD' && styles.currencyButtonActive]}
-            onPress={() => setEventData(prev => ({ ...prev, currency: 'USD' }))}
-          >
-            <Text style={[styles.currencyText, eventData.currency === 'USD' && styles.currencyTextActive]}>USD</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.currencyButton, eventData.currency === 'DANZ' && styles.currencyButtonActive]}
-            onPress={() => setEventData(prev => ({ ...prev, currency: 'DANZ' }))}
-          >
-            <Text style={[styles.currencyText, eventData.currency === 'DANZ' && styles.currencyTextActive]}>$DANZ</Text>
-          </TouchableOpacity>
-        </View>
-        
-        <View style={styles.priceInputContainer}>
-          <Text style={styles.currencySymbol}>{eventData.currency === 'USD' ? '$' : '🪙'}</Text>
-          <TextInput
-            style={styles.priceInput}
-            value={eventData.price}
-            onChangeText={(text) => setEventData(prev => ({ ...prev, price: text }))}
-            placeholder="0.00"
-            placeholderTextColor={designSystem.colors.textSecondary}
-            keyboardType="numeric"
-          />
-        </View>
-      </View>
-
-      <View style={styles.rewardsSection}>
-        <Text style={styles.sectionTitle}>$DANZ Rewards</Text>
-        <Text style={styles.sectionSubtitle}>Percentage of ticket price given as $DANZ rewards to attendees</Text>
-        <View style={styles.sliderContainer}>
-          <Text style={styles.sliderLabel}>{eventData.danzRewardPercentage}%</Text>
-          {/* Note: In production, use a proper slider component */}
-          <View style={styles.mockSlider}>
-            <View style={[styles.sliderFill, { width: `${eventData.danzRewardPercentage}%` }]} />
           </View>
-          <View style={styles.sliderLabels}>
-            <Text style={styles.sliderMin}>0%</Text>
-            <Text style={styles.sliderMax}>50%</Text>
-          </View>
-        </View>
-      </View>
+        )
 
-      <View style={styles.earlyBirdSection}>
-        <View style={styles.earlyBirdHeader}>
-          <Text style={styles.sectionTitle}>Early Bird Discount</Text>
-          <Switch
-            value={eventData.earlyBirdDiscount}
-            onValueChange={(value) => setEventData(prev => ({ ...prev, earlyBirdDiscount: value }))}
-            trackColor={{ false: 'rgba(255, 255, 255, 0.1)', true: designSystem.colors.primary }}
-          />
-        </View>
-        {eventData.earlyBirdDiscount && (
-          <View style={styles.earlyBirdPrice}>
-            <Text style={styles.inputLabel}>Early Bird Price</Text>
-            <View style={styles.priceInputContainer}>
-              <Text style={styles.currencySymbol}>{eventData.currency === 'USD' ? '$' : '🪙'}</Text>
-              <TextInput
-                style={styles.priceInput}
-                value={eventData.earlyBirdPrice}
-                onChangeText={(text) => setEventData(prev => ({ ...prev, earlyBirdPrice: text }))}
-                placeholder="0.00"
-                placeholderTextColor={designSystem.colors.textSecondary}
-                keyboardType="numeric"
+      case 2:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>Location Details</Text>
+
+            <View style={styles.switchRow}>
+              <Text style={styles.label}>Virtual Event</Text>
+              <Switch
+                value={eventData.is_virtual}
+                onValueChange={value => setEventData({ ...eventData, is_virtual: value })}
+                trackColor={{ false: '#767577', true: designSystem.colors.primary }}
+                thumbColor={eventData.is_virtual ? designSystem.colors.white : '#f4f3f4'}
               />
             </View>
+
+            {eventData.is_virtual ? (
+              <>
+                <Text style={styles.label}>Virtual Link</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="e.g., https://zoom.us/..."
+                  placeholderTextColor={designSystem.colors.textSecondary}
+                  value={eventData.virtual_link}
+                  onChangeText={text => setEventData({ ...eventData, virtual_link: text })}
+                  autoCapitalize="none"
+                  keyboardType="url"
+                />
+              </>
+            ) : (
+              <>
+                <Text style={styles.label}>Venue Name</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="e.g., Dance Studio Central"
+                  placeholderTextColor={designSystem.colors.textSecondary}
+                  value={eventData.location_name}
+                  onChangeText={text => setEventData({ ...eventData, location_name: text })}
+                />
+
+                <Text style={styles.label}>Address</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Street address"
+                  placeholderTextColor={designSystem.colors.textSecondary}
+                  value={eventData.location_address}
+                  onChangeText={text => setEventData({ ...eventData, location_address: text })}
+                />
+
+                <Text style={styles.label}>City</Text>
+                <TextInput
+                  style={styles.input}
+                  placeholder="e.g., Los Angeles"
+                  placeholderTextColor={designSystem.colors.textSecondary}
+                  value={eventData.location_city}
+                  onChangeText={text => setEventData({ ...eventData, location_city: text })}
+                />
+              </>
+            )}
           </View>
-        )}
-      </View>
-    </View>
-  );
+        )
 
-  const renderStep4 = () => (
-    <View style={styles.stepContainer}>
-      <Text style={styles.stepTitle}>Event Media 📸</Text>
-      <Text style={styles.stepSubtitle}>Add photos and videos to showcase your event</Text>
+      case 3:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>Date & Time</Text>
 
-      <TouchableOpacity style={styles.coverImageContainer}>
-        <View style={styles.coverImagePlaceholder}>
-          <MaterialCommunityIcons name="camera-plus" size={40} color={designSystem.colors.textSecondary} />
-          <Text style={styles.coverImageText}>Add Cover Image</Text>
-          <Text style={styles.coverImageSubtext}>This will be the main image for your event</Text>
-        </View>
-      </TouchableOpacity>
+            <Text style={styles.label}>Event Date</Text>
+            <TouchableOpacity
+              style={styles.dateTimeButton}
+              onPress={() => {
+                setTempDate(eventData.date)
+                setShowDatePicker(true)
+              }}
+            >
+              <Ionicons name="calendar-outline" size={20} color={designSystem.colors.primary} />
+              <Text style={styles.dateTimeText}>
+                {eventData.date.toLocaleDateString('en-US', {
+                  weekday: 'long',
+                  year: 'numeric',
+                  month: 'long',
+                  day: 'numeric',
+                })}
+              </Text>
+            </TouchableOpacity>
 
-      <View style={styles.gallerySection}>
-        <Text style={styles.sectionTitle}>Additional Photos/Videos (Optional)</Text>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.galleryScroll}>
-          <TouchableOpacity style={styles.addMediaButton}>
-            <MaterialCommunityIcons name="plus" size={24} color={designSystem.colors.primary} />
-            <Text style={styles.addMediaText}>Add Photo</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.addMediaButton}>
-            <MaterialCommunityIcons name="video-plus" size={24} color={designSystem.colors.primary} />
-            <Text style={styles.addMediaText}>Add Video</Text>
-          </TouchableOpacity>
-        </ScrollView>
-      </View>
+            {showDatePicker && (
+              <>
+                {Platform.OS === 'ios' ? (
+                  <View style={styles.pickerContainer}>
+                    <View style={styles.pickerHeader}>
+                      <TouchableOpacity
+                        onPress={() => setShowDatePicker(false)}
+                        style={styles.pickerButton}
+                      >
+                        <Text style={styles.pickerButtonCancel}>Cancel</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => {
+                          setEventData({ ...eventData, date: tempDate })
+                          setShowDatePicker(false)
+                        }}
+                        style={styles.pickerButton}
+                      >
+                        <Text style={styles.pickerButtonConfirm}>Confirm</Text>
+                      </TouchableOpacity>
+                    </View>
+                    <DateTimePicker
+                      value={tempDate}
+                      mode="date"
+                      display="spinner"
+                      onChange={(_event, date) => {
+                        if (date) setTempDate(date)
+                      }}
+                      minimumDate={new Date()}
+                    />
+                  </View>
+                ) : (
+                  <DateTimePicker
+                    value={tempDate}
+                    mode="date"
+                    display="default"
+                    onChange={(_event, date) => {
+                      setShowDatePicker(false)
+                      if (date) setEventData({ ...eventData, date })
+                    }}
+                    minimumDate={new Date()}
+                  />
+                )}
+              </>
+            )}
 
-      <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>Requirements (Optional)</Text>
-        <TextInput
-          style={[styles.textInput, styles.textArea]}
-          value={eventData.requirements}
-          onChangeText={(text) => setEventData(prev => ({ ...prev, requirements: text }))}
-          placeholder="Any experience level requirements, age restrictions, etc."
-          placeholderTextColor={designSystem.colors.textSecondary}
-          multiline
-          numberOfLines={3}
-        />
-      </View>
+            <Text style={styles.label}>Start Time</Text>
+            <TouchableOpacity
+              style={styles.dateTimeButton}
+              onPress={() => {
+                // Set initial temp time to current event start time or a future time
+                const now = new Date()
+                const eventDateTime = new Date(eventData.date)
+                eventDateTime.setHours(
+                  eventData.start_time.getHours(),
+                  eventData.start_time.getMinutes(),
+                )
 
-      <View style={styles.inputGroup}>
-        <Text style={styles.inputLabel}>What to Bring (Optional)</Text>
-        <TextInput
-          style={[styles.textInput, styles.textArea]}
-          value={eventData.whatToBring}
-          onChangeText={(text) => setEventData(prev => ({ ...prev, whatToBring: text }))}
-          placeholder="Water bottle, comfortable clothes, dance shoes, etc."
-          placeholderTextColor={designSystem.colors.textSecondary}
-          multiline
-          numberOfLines={3}
-        />
-      </View>
-    </View>
-  );
+                if (eventDateTime < now) {
+                  // If the combined date/time is in the past, set to next hour
+                  const futureTime = new Date()
+                  futureTime.setHours(futureTime.getHours() + 1, 0, 0, 0)
+                  setTempStartTime(futureTime)
+                } else {
+                  setTempStartTime(eventData.start_time)
+                }
+                setShowStartTimePicker(true)
+              }}
+            >
+              <Ionicons name="time-outline" size={20} color={designSystem.colors.primary} />
+              <Text style={styles.dateTimeText}>
+                {eventData.start_time.toLocaleTimeString('en-US', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </Text>
+            </TouchableOpacity>
 
-  const renderStep5 = () => (
-    <View style={styles.stepContainer}>
-      <Text style={styles.stepTitle}>Review & Publish 🚀</Text>
-      <Text style={styles.stepSubtitle}>Double-check everything looks perfect</Text>
+            {showStartTimePicker && (
+              <>
+                {Platform.OS === 'ios' ? (
+                  <View style={styles.pickerContainer}>
+                    <View style={styles.pickerHeader}>
+                      <TouchableOpacity
+                        onPress={() => setShowStartTimePicker(false)}
+                        style={styles.pickerButton}
+                      >
+                        <Text style={styles.pickerButtonCancel}>Cancel</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => {
+                          // Validate that start time is in the future
+                          const eventDateTime = new Date(eventData.date)
+                          eventDateTime.setHours(
+                            tempStartTime.getHours(),
+                            tempStartTime.getMinutes(),
+                          )
 
-      <View style={styles.previewCard}>
-        <View style={styles.previewImage}>
-          <MaterialCommunityIcons name="music-note" size={32} color={designSystem.colors.primary} />
-        </View>
-        
-        <View style={styles.previewContent}>
-          <Text style={styles.previewTitle}>{eventData.title || 'Event Title'}</Text>
-          <Text style={styles.previewCategory}>
-            {categories.find(c => c.id === eventData.category)?.emoji} {eventData.danceStyle}
-          </Text>
-          <Text style={styles.previewDetails}>
-            📅 {eventData.date || 'Date'} • ⏰ {eventData.startTime || 'Time'}
-          </Text>
-          <Text style={styles.previewLocation}>📍 {eventData.venue || 'Venue'}</Text>
-          <Text style={styles.previewPrice}>
-            💰 {eventData.currency === 'USD' ? '$' : '🪙'}{eventData.price || '0'} • 
-            🪙 +{Math.floor((parseFloat(eventData.price) || 0) * eventData.danzRewardPercentage / 100)} DANZ
-          </Text>
-        </View>
-      </View>
+                          if (eventDateTime < new Date()) {
+                            Alert.alert('Invalid Time', 'Start time must be in the future')
+                            return
+                          }
 
-      <View style={styles.publishOptions}>
-        <View style={styles.publishOption}>
-          <Ionicons name="checkmark-circle" size={24} color={designSystem.colors.success} />
-          <Text style={styles.publishOptionText}>Event will be visible to all dancers</Text>
-        </View>
-        <View style={styles.publishOption}>
-          <Ionicons name="notifications" size={24} color={designSystem.colors.primary} />
-          <Text style={styles.publishOptionText}>Followers will be notified</Text>
-        </View>
-        <View style={styles.publishOption}>
-          <Ionicons name="share-social" size={24} color={designSystem.colors.accent} />
-          <Text style={styles.publishOptionText}>Ready to share on social media</Text>
-        </View>
-      </View>
-    </View>
-  );
+                          // Check if end time needs adjustment
+                          const currentEndDateTime = new Date(eventData.date)
+                          currentEndDateTime.setHours(
+                            eventData.end_time.getHours(),
+                            eventData.end_time.getMinutes(),
+                          )
+
+                          if (currentEndDateTime <= eventDateTime) {
+                            // Auto-adjust end time to 1 hour after new start time
+                            const newEndTime = new Date(eventData.end_time)
+                            newEndTime.setHours(
+                              tempStartTime.getHours() + 1,
+                              tempStartTime.getMinutes(),
+                            )
+                            setEventData({
+                              ...eventData,
+                              start_time: tempStartTime,
+                              end_time: newEndTime,
+                            })
+                          } else {
+                            setEventData({ ...eventData, start_time: tempStartTime })
+                          }
+
+                          setShowStartTimePicker(false)
+                        }}
+                        style={styles.pickerButton}
+                      >
+                        <Text style={styles.pickerButtonConfirm}>Confirm</Text>
+                      </TouchableOpacity>
+                    </View>
+                    <DateTimePicker
+                      value={tempStartTime}
+                      mode="time"
+                      display="spinner"
+                      onChange={(_event, date) => {
+                        if (date) setTempStartTime(date)
+                      }}
+                    />
+                  </View>
+                ) : (
+                  <DateTimePicker
+                    value={tempStartTime}
+                    mode="time"
+                    display="default"
+                    onChange={(_event, date) => {
+                      setShowStartTimePicker(false)
+                      if (date) {
+                        // Validate for Android
+                        const eventDateTime = new Date(eventData.date)
+                        eventDateTime.setHours(date.getHours(), date.getMinutes())
+
+                        if (eventDateTime < new Date()) {
+                          Alert.alert('Invalid Time', 'Start time must be in the future')
+                          return
+                        }
+
+                        // Check if end time needs adjustment
+                        const currentEndDateTime = new Date(eventData.date)
+                        currentEndDateTime.setHours(
+                          eventData.end_time.getHours(),
+                          eventData.end_time.getMinutes(),
+                        )
+
+                        if (currentEndDateTime <= eventDateTime) {
+                          // Auto-adjust end time to 1 hour after new start time
+                          const newEndTime = new Date(eventData.end_time)
+                          newEndTime.setHours(date.getHours() + 1, date.getMinutes())
+                          setEventData({
+                            ...eventData,
+                            start_time: date,
+                            end_time: newEndTime,
+                          })
+                        } else {
+                          setEventData({ ...eventData, start_time: date })
+                        }
+                      }
+                    }}
+                  />
+                )}
+              </>
+            )}
+
+            <Text style={styles.label}>End Time</Text>
+            <TouchableOpacity
+              style={styles.dateTimeButton}
+              onPress={() => {
+                // Calculate minimum end time (must be after start time)
+                const startDateTime = new Date(eventData.date)
+                startDateTime.setHours(
+                  eventData.start_time.getHours(),
+                  eventData.start_time.getMinutes(),
+                )
+
+                // Set end time to at least 30 minutes after start time
+                const minEndTime = new Date(startDateTime.getTime() + 30 * 60 * 1000)
+
+                // Use current end time if valid, otherwise use minimum
+                const currentEndDateTime = new Date(eventData.date)
+                currentEndDateTime.setHours(
+                  eventData.end_time.getHours(),
+                  eventData.end_time.getMinutes(),
+                )
+
+                if (currentEndDateTime <= startDateTime) {
+                  setTempEndTime(minEndTime)
+                } else {
+                  setTempEndTime(eventData.end_time)
+                }
+
+                setShowEndTimePicker(true)
+              }}
+            >
+              <Ionicons name="time-outline" size={20} color={designSystem.colors.primary} />
+              <Text style={styles.dateTimeText}>
+                {eventData.end_time.toLocaleTimeString('en-US', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                })}
+              </Text>
+            </TouchableOpacity>
+
+            {showEndTimePicker && (
+              <>
+                {Platform.OS === 'ios' ? (
+                  <View style={styles.pickerContainer}>
+                    <View style={styles.pickerHeader}>
+                      <TouchableOpacity
+                        onPress={() => setShowEndTimePicker(false)}
+                        style={styles.pickerButton}
+                      >
+                        <Text style={styles.pickerButtonCancel}>Cancel</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => {
+                          // Validate that end time is after start time
+                          const startDateTime = new Date(eventData.date)
+                          startDateTime.setHours(
+                            eventData.start_time.getHours(),
+                            eventData.start_time.getMinutes(),
+                          )
+
+                          const endDateTime = new Date(eventData.date)
+                          endDateTime.setHours(tempEndTime.getHours(), tempEndTime.getMinutes())
+
+                          if (endDateTime <= startDateTime) {
+                            Alert.alert('Invalid Time', 'End time must be after start time')
+                            return
+                          }
+
+                          setEventData({ ...eventData, end_time: tempEndTime })
+                          setShowEndTimePicker(false)
+                        }}
+                        style={styles.pickerButton}
+                      >
+                        <Text style={styles.pickerButtonConfirm}>Confirm</Text>
+                      </TouchableOpacity>
+                    </View>
+                    <DateTimePicker
+                      value={tempEndTime}
+                      mode="time"
+                      display="spinner"
+                      onChange={(_event, date) => {
+                        if (date) setTempEndTime(date)
+                      }}
+                    />
+                  </View>
+                ) : (
+                  <DateTimePicker
+                    value={tempEndTime}
+                    mode="time"
+                    display="default"
+                    onChange={(_event, date) => {
+                      setShowEndTimePicker(false)
+                      if (date) {
+                        // Validate for Android
+                        const startDateTime = new Date(eventData.date)
+                        startDateTime.setHours(
+                          eventData.start_time.getHours(),
+                          eventData.start_time.getMinutes(),
+                        )
+
+                        const endDateTime = new Date(eventData.date)
+                        endDateTime.setHours(date.getHours(), date.getMinutes())
+
+                        if (endDateTime <= startDateTime) {
+                          Alert.alert('Invalid Time', 'End time must be after start time')
+                          return
+                        }
+
+                        setEventData({ ...eventData, end_time: date })
+                      }
+                    }}
+                  />
+                )}
+              </>
+            )}
+          </View>
+        )
+
+      case 4:
+        return (
+          <View style={styles.stepContent}>
+            <Text style={styles.stepTitle}>Capacity & Pricing</Text>
+
+            <Text style={styles.label}>Max Participants</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="e.g., 50"
+              placeholderTextColor={designSystem.colors.textSecondary}
+              value={eventData.max_capacity.toString()}
+              onChangeText={text =>
+                setEventData({ ...eventData, max_capacity: parseInt(text, 10) || 0 })
+              }
+              keyboardType="numeric"
+            />
+
+            <Text style={styles.label}>Price (USD)</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="0 for free events"
+              placeholderTextColor={designSystem.colors.textSecondary}
+              value={eventData.price_usd.toString()}
+              onChangeText={text => setEventData({ ...eventData, price_usd: parseFloat(text) || 0 })}
+              keyboardType="numeric"
+            />
+
+            <Text style={styles.label}>Requirements/Notes</Text>
+            <TextInput
+              style={[styles.input, styles.textArea]}
+              placeholder="What participants should bring or know..."
+              placeholderTextColor={designSystem.colors.textSecondary}
+              value={eventData.requirements}
+              onChangeText={text => setEventData({ ...eventData, requirements: text })}
+              multiline
+              numberOfLines={3}
+            />
+          </View>
+        )
+
+      default:
+        return null
+    }
+  }
 
   return (
-    <View style={styles.container}>
+    <KeyboardAvoidingView
+      style={styles.container}
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+    >
+      <LinearGradient
+        colors={[designSystem.colors.dark, '#0a0a0a']}
+        style={StyleSheet.absoluteFillObject}
+      />
+
       <View style={styles.header}>
-        <TouchableOpacity 
-          onPress={currentStep === 1 ? () => navigation.goBack() : handleBack} 
-          style={styles.backButton}
-        >
-          <Ionicons name="arrow-back" size={24} color={designSystem.colors.text} />
+        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+          <Ionicons name="arrow-back" size={24} color={designSystem.colors.white} />
         </TouchableOpacity>
-        <View style={styles.headerCenter}>
-          <Text style={styles.headerTitle}>Create Event</Text>
-          {templateName && (
-            <Text style={styles.headerSubtitle}>Using: {templateName}</Text>
-          )}
-        </View>
-        <TouchableOpacity style={styles.saveButton}>
-          <Text style={styles.saveButtonText}>Save Draft</Text>
-        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Create Event</Text>
+        <View style={styles.placeholder} />
       </View>
 
-      {renderProgressBar()}
+      <View style={styles.progressBar}>
+        {[1, 2, 3, 4].map(step => (
+          <View
+            key={step}
+            style={[styles.progressStep, step <= currentStep && styles.progressStepActive]}
+          />
+        ))}
+      </View>
 
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-        {currentStep === 1 && renderStep1()}
-        {currentStep === 2 && renderStep2()}
-        {currentStep === 3 && renderStep3()}
-        {currentStep === 4 && renderStep4()}
-        {currentStep === 5 && renderStep5()}
+      <ScrollView
+        style={styles.content}
+        contentContainerStyle={styles.contentContainer}
+        showsVerticalScrollIndicator={false}
+      >
+        {renderStep()}
       </ScrollView>
 
-      <View style={styles.buttonContainer}>
+      <View style={styles.footer}>
         {currentStep > 1 && (
-          <TouchableOpacity style={styles.backStepButton} onPress={handleBack}>
-            <Text style={styles.backStepText}>Back</Text>
+          <TouchableOpacity style={styles.secondaryButton} onPress={handleBack}>
+            <Text style={styles.secondaryButtonText}>Back</Text>
           </TouchableOpacity>
         )}
-        
-        <TouchableOpacity
-          style={[styles.nextButton, currentStep === 1 && { flex: 1 }]}
-          onPress={currentStep === 5 ? handlePublish : handleNext}
-        >
-          <LinearGradient
-            colors={[designSystem.colors.primary, designSystem.colors.secondary]}
-            style={styles.nextButtonGradient}
+
+        {currentStep < 4 ? (
+          <TouchableOpacity style={styles.primaryButton} onPress={handleNext}>
+            <LinearGradient
+              colors={designSystem.colors.gradients.primary}
+              style={styles.primaryButtonGradient}
+            >
+              <Text style={styles.primaryButtonText}>Next</Text>
+            </LinearGradient>
+          </TouchableOpacity>
+        ) : (
+          <TouchableOpacity
+            style={[styles.primaryButton, loading && styles.disabledButton]}
+            onPress={handleCreateEvent}
+            disabled={loading}
           >
-            <Text style={styles.nextButtonText}>
-              {currentStep === 5 ? 'Publish Event 🎉' : 'Continue'}
-            </Text>
-          </LinearGradient>
-        </TouchableOpacity>
+            <LinearGradient
+              colors={loading ? ['#666', '#444'] : designSystem.colors.gradients.primary}
+              style={styles.primaryButtonGradient}
+            >
+              {loading ? (
+                <ActivityIndicator color={designSystem.colors.white} />
+              ) : (
+                <Text style={styles.primaryButtonText}>Create Event</Text>
+              )}
+            </LinearGradient>
+          </TouchableOpacity>
+        )}
       </View>
-    </View>
-  );
-};
+    </KeyboardAvoidingView>
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: designSystem.colors.background,
+    backgroundColor: designSystem.colors.dark,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 24,
-    paddingTop: 60,
-    paddingBottom: 16,
-  },
-  headerCenter: {
-    flex: 1,
-    alignItems: 'center',
+    paddingHorizontal: scale(20),
+    paddingTop: verticalScale(60),
+    paddingBottom: verticalScale(20),
   },
   backButton: {
-    width: 40,
-    height: 40,
+    width: scale(40),
+    height: scale(40),
     justifyContent: 'center',
-    alignItems: 'center',
   },
   headerTitle: {
-    fontSize: 18,
+    fontSize: moderateScale(20),
     fontWeight: '600',
-    color: designSystem.colors.text,
+    color: designSystem.colors.white,
   },
-  headerSubtitle: {
-    fontSize: 12,
-    color: designSystem.colors.primary,
-    marginTop: 2,
-  },
-  saveButton: {
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  saveButtonText: {
-    fontSize: 14,
-    color: designSystem.colors.primary,
-    fontWeight: '500',
-  },
-  progressContainer: {
-    paddingHorizontal: 24,
-    paddingBottom: 24,
-    alignItems: 'center',
+  placeholder: {
+    width: scale(40),
   },
   progressBar: {
-    width: '100%',
-    height: 4,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 2,
-    marginBottom: 8,
+    flexDirection: 'row',
+    paddingHorizontal: scale(20),
+    gap: scale(8),
+    marginBottom: verticalScale(20),
   },
-  progressFill: {
-    height: '100%',
+  progressStep: {
+    flex: 1,
+    height: verticalScale(4),
+    backgroundColor: `${designSystem.colors.white}20`,
+    borderRadius: moderateScale(2),
+  },
+  progressStepActive: {
     backgroundColor: designSystem.colors.primary,
-    borderRadius: 2,
   },
-  progressText: {
-    fontSize: 12,
-    color: designSystem.colors.textSecondary,
-  },
-  scrollView: {
+  content: {
     flex: 1,
   },
-  stepContainer: {
-    paddingHorizontal: 24,
-    paddingBottom: 24,
+  contentContainer: {
+    paddingHorizontal: scale(20),
+    paddingBottom: verticalScale(100),
+  },
+  stepContent: {
+    flex: 1,
   },
   stepTitle: {
-    fontSize: 24,
-    fontWeight: 'bold',
-    color: designSystem.colors.text,
-    marginBottom: 8,
+    fontSize: moderateScale(24),
+    fontWeight: '700',
+    color: designSystem.colors.white,
+    marginBottom: verticalScale(24),
   },
-  stepSubtitle: {
-    fontSize: 16,
-    color: designSystem.colors.textSecondary,
-    marginBottom: 32,
-    lineHeight: 22,
-  },
-  inputGroup: {
-    marginBottom: 24,
-  },
-  inputLabel: {
-    fontSize: 16,
+  label: {
+    fontSize: moderateScale(14),
     fontWeight: '500',
-    color: designSystem.colors.text,
-    marginBottom: 8,
+    color: designSystem.colors.textSecondary,
+    marginBottom: verticalScale(8),
+    marginTop: verticalScale(16),
   },
-  textInput: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-    color: designSystem.colors.text,
+  input: {
+    backgroundColor: `${designSystem.colors.white}10`,
+    borderRadius: moderateScale(12),
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(12),
+    fontSize: moderateScale(16),
+    color: designSystem.colors.white,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: `${designSystem.colors.white}20`,
   },
   textArea: {
-    height: 100,
+    minHeight: verticalScale(100),
     textAlignVertical: 'top',
   },
-  categoryGrid: {
-    gap: 12,
+  optionsRow: {
+    marginTop: verticalScale(8),
+    marginHorizontal: scale(-20),
+    paddingHorizontal: scale(20),
   },
-  categoryCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 2,
-    borderColor: 'transparent',
+  categoryOption: {
+    alignItems: 'center',
+    padding: moderateScale(12),
+    borderRadius: moderateScale(12),
+    backgroundColor: `${designSystem.colors.white}10`,
+    marginRight: scale(12),
+    minWidth: scale(80),
   },
-  categoryCardSelected: {
+  selectedOption: {
+    backgroundColor: `${designSystem.colors.primary}30`,
+    borderWidth: 1,
     borderColor: designSystem.colors.primary,
-    backgroundColor: 'rgba(255, 110, 199, 0.1)',
   },
   categoryEmoji: {
-    fontSize: 24,
-    marginBottom: 8,
+    fontSize: moderateScale(24),
+    marginBottom: verticalScale(4),
   },
-  categoryTitle: {
-    fontSize: 16,
-    fontWeight: '600',
-    color: designSystem.colors.text,
-    marginBottom: 4,
-  },
-  categoryDescription: {
-    fontSize: 14,
+  categoryText: {
+    fontSize: moderateScale(12),
     color: designSystem.colors.textSecondary,
   },
-  stylesScroll: {
+  selectedText: {
+    color: designSystem.colors.primary,
+    fontWeight: '600',
+  },
+  skillLevelRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: scale(8),
+    marginTop: verticalScale(8),
   },
-  styleChip: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 16,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    marginRight: 12,
+  skillOption: {
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(8),
+    borderRadius: moderateScale(20),
+    backgroundColor: `${designSystem.colors.white}10`,
     borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
+    borderColor: `${designSystem.colors.white}20`,
   },
-  styleChipSelected: {
-    backgroundColor: 'rgba(255, 110, 199, 0.2)',
-    borderColor: designSystem.colors.primary,
-  },
-  styleChipText: {
-    fontSize: 14,
+  skillText: {
+    fontSize: moderateScale(14),
     color: designSystem.colors.textSecondary,
     fontWeight: '500',
   },
-  styleChipTextSelected: {
-    color: designSystem.colors.primary,
-  },
-  inputRow: {
-    flexDirection: 'row',
-    gap: 12,
-  },
-  dateInput: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    gap: 12,
-  },
-  dateText: {
-    fontSize: 16,
-    color: designSystem.colors.text,
-  },
-  timeInput: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    gap: 12,
-  },
-  timeText: {
-    fontSize: 16,
-    color: designSystem.colors.text,
-  },
-  addressInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-  },
-  locationButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255, 110, 199, 0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  pricingSection: {
-    marginBottom: 32,
-  },
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: designSystem.colors.text,
-    marginBottom: 12,
-  },
-  sectionSubtitle: {
-    fontSize: 14,
-    color: designSystem.colors.textSecondary,
-    marginBottom: 12,
-    lineHeight: 20,
-  },
-  currencyToggle: {
-    flexDirection: 'row',
-    marginBottom: 16,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 12,
-    padding: 4,
-  },
-  currencyButton: {
-    flex: 1,
-    paddingVertical: 8,
-    alignItems: 'center',
-    borderRadius: 8,
-  },
-  currencyButtonActive: {
-    backgroundColor: designSystem.colors.primary,
-  },
-  currencyText: {
-    fontSize: 14,
-    color: designSystem.colors.textSecondary,
-    fontWeight: '500',
-  },
-  currencyTextActive: {
-    color: 'white',
-  },
-  priceInputContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 12,
-    paddingHorizontal: 16,
-    borderWidth: 1,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  currencySymbol: {
-    fontSize: 18,
-    color: designSystem.colors.text,
-    marginRight: 8,
-  },
-  priceInput: {
-    flex: 1,
-    paddingVertical: 16,
-    fontSize: 18,
-    color: designSystem.colors.text,
-    fontWeight: '600',
-  },
-  rewardsSection: {
-    marginBottom: 32,
-  },
-  sliderContainer: {
-    alignItems: 'center',
-  },
-  sliderLabel: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: designSystem.colors.primary,
-    marginBottom: 16,
-  },
-  mockSlider: {
-    width: '100%',
-    height: 6,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: 3,
-    marginBottom: 8,
-  },
-  sliderFill: {
-    height: '100%',
-    backgroundColor: designSystem.colors.primary,
-    borderRadius: 3,
-  },
-  sliderLabels: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    width: '100%',
-  },
-  sliderMin: {
-    fontSize: 12,
-    color: designSystem.colors.textSecondary,
-  },
-  sliderMax: {
-    fontSize: 12,
-    color: designSystem.colors.textSecondary,
-  },
-  earlyBirdSection: {
-    marginBottom: 32,
-  },
-  earlyBirdHeader: {
+  switchRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 16,
+    marginTop: verticalScale(16),
   },
-  earlyBirdPrice: {
-    marginTop: 16,
-  },
-  coverImageContainer: {
-    marginBottom: 32,
-  },
-  coverImagePlaceholder: {
-    height: 200,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: 'rgba(255, 255, 255, 0.1)',
-    borderStyle: 'dashed',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  coverImageText: {
-    fontSize: 16,
-    color: designSystem.colors.text,
-    fontWeight: '500',
-    marginTop: 8,
-  },
-  coverImageSubtext: {
-    fontSize: 14,
-    color: designSystem.colors.textSecondary,
-    marginTop: 4,
-  },
-  gallerySection: {
-    marginBottom: 32,
-  },
-  galleryScroll: {
+  dateTimeButton: {
     flexDirection: 'row',
-  },
-  addMediaButton: {
-    width: 100,
-    height: 100,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 12,
+    alignItems: 'center',
+    backgroundColor: `${designSystem.colors.white}10`,
+    borderRadius: moderateScale(12),
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(12),
+    gap: scale(12),
     borderWidth: 1,
-    borderColor: 'rgba(255, 110, 199, 0.3)',
-    borderStyle: 'dashed',
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginRight: 12,
+    borderColor: `${designSystem.colors.white}20`,
   },
-  addMediaText: {
-    fontSize: 12,
-    color: designSystem.colors.primary,
-    fontWeight: '500',
-    marginTop: 4,
+  dateTimeText: {
+    fontSize: moderateScale(16),
+    color: designSystem.colors.white,
   },
-  previewCard: {
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 16,
-    padding: 20,
-    marginBottom: 32,
-  },
-  previewImage: {
-    width: 60,
-    height: 60,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255, 110, 199, 0.1)',
-    justifyContent: 'center',
-    alignItems: 'center',
-    alignSelf: 'center',
-    marginBottom: 16,
-  },
-  previewContent: {
-    alignItems: 'center',
-  },
-  previewTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: designSystem.colors.text,
-    marginBottom: 8,
-  },
-  previewCategory: {
-    fontSize: 16,
-    color: designSystem.colors.primary,
-    marginBottom: 8,
-  },
-  previewDetails: {
-    fontSize: 14,
-    color: designSystem.colors.textSecondary,
-    marginBottom: 4,
-  },
-  previewLocation: {
-    fontSize: 14,
-    color: designSystem.colors.textSecondary,
-    marginBottom: 8,
-  },
-  previewPrice: {
-    fontSize: 16,
-    color: designSystem.colors.success,
-    fontWeight: '600',
-  },
-  publishOptions: {
-    gap: 16,
-  },
-  publishOption: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-    borderRadius: 12,
-    padding: 16,
-    gap: 12,
-  },
-  publishOptionText: {
-    fontSize: 14,
-    color: designSystem.colors.text,
-    fontWeight: '500',
-  },
-  buttonContainer: {
-    flexDirection: 'row',
-    paddingHorizontal: 24,
-    paddingVertical: 24,
-    paddingBottom: 40,
-    gap: 12,
-  },
-  backStepButton: {
-    paddingVertical: 16,
-    paddingHorizontal: 24,
-    borderRadius: 12,
-    backgroundColor: 'rgba(255, 255, 255, 0.05)',
-  },
-  backStepText: {
-    fontSize: 16,
-    color: designSystem.colors.textSecondary,
-    fontWeight: '500',
-  },
-  nextButton: {
-    flex: 1,
-    borderRadius: 12,
+  pickerContainer: {
+    backgroundColor: `${designSystem.colors.white}10`,
+    borderRadius: moderateScale(12),
+    marginTop: verticalScale(8),
     overflow: 'hidden',
   },
-  nextButtonGradient: {
-    paddingVertical: 16,
-    alignItems: 'center',
+  pickerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    paddingHorizontal: scale(16),
+    paddingVertical: verticalScale(12),
+    borderBottomWidth: 1,
+    borderBottomColor: `${designSystem.colors.white}20`,
   },
-  nextButtonText: {
-    fontSize: 16,
-    color: 'white',
+  pickerButton: {
+    paddingHorizontal: scale(8),
+    paddingVertical: verticalScale(4),
+  },
+  pickerButtonCancel: {
+    fontSize: moderateScale(16),
+    color: designSystem.colors.textSecondary,
+    fontWeight: '500',
+  },
+  pickerButtonConfirm: {
+    fontSize: moderateScale(16),
+    color: designSystem.colors.primary,
     fontWeight: '600',
   },
-});
+  imageUploadBox: {
+    height: verticalScale(200),
+    backgroundColor: `${designSystem.colors.white}10`,
+    borderRadius: moderateScale(12),
+    borderWidth: 2,
+    borderColor: `${designSystem.colors.white}20`,
+    borderStyle: 'dashed',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: verticalScale(8),
+    overflow: 'hidden',
+  },
+  imageContainer: {
+    width: '100%',
+    height: '100%',
+    position: 'relative',
+  },
+  uploadedImage: {
+    width: '100%',
+    height: '100%',
+    borderRadius: moderateScale(12),
+  },
+  uploadPlaceholder: {
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  uploadText: {
+    fontSize: moderateScale(14),
+    color: designSystem.colors.textSecondary,
+    marginTop: verticalScale(8),
+  },
+  uploadHint: {
+    fontSize: moderateScale(12),
+    color: `${designSystem.colors.textSecondary}80`,
+    marginTop: verticalScale(4),
+  },
+  uploadOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: moderateScale(12),
+  },
+  uploadProgressText: {
+    color: designSystem.colors.white,
+    fontSize: moderateScale(14),
+    marginTop: verticalScale(8),
+    fontWeight: '600',
+  },
+  imageEditOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: moderateScale(12),
+  },
+  imageEditText: {
+    color: designSystem.colors.white,
+    fontSize: moderateScale(14),
+    marginTop: verticalScale(8),
+    fontWeight: '600',
+  },
+  footer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    paddingHorizontal: scale(20),
+    paddingVertical: verticalScale(20),
+    paddingBottom: verticalScale(40),
+    backgroundColor: designSystem.colors.dark,
+    gap: scale(12),
+  },
+  primaryButton: {
+    flex: 1,
+    borderRadius: moderateScale(24),
+    overflow: 'hidden',
+  },
+  primaryButtonGradient: {
+    paddingVertical: verticalScale(16),
+    alignItems: 'center',
+  },
+  primaryButtonText: {
+    fontSize: moderateScale(16),
+    fontWeight: '600',
+    color: designSystem.colors.white,
+  },
+  secondaryButton: {
+    flex: 0.4,
+    paddingVertical: verticalScale(16),
+    alignItems: 'center',
+    borderRadius: moderateScale(24),
+    backgroundColor: `${designSystem.colors.white}10`,
+  },
+  secondaryButtonText: {
+    fontSize: moderateScale(16),
+    fontWeight: '600',
+    color: designSystem.colors.white,
+  },
+  disabledButton: {
+    opacity: 0.6,
+  },
+})

@@ -1,8 +1,6 @@
-// Device Info Component for Debugging
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
-import { deviceInfo } from '../styles/responsive';
-import { designSystem } from '../styles/designSystem';
+import { StyleSheet, Text, View } from 'react-native'
+import { designSystem } from '../styles/designSystem'
+import { deviceInfo } from '../styles/responsive'
 
 export const DeviceInfoBadge = () => {
   if (__DEV__) {
@@ -12,10 +10,10 @@ export const DeviceInfoBadge = () => {
           {deviceInfo.type.toUpperCase()} • {deviceInfo.width}x{deviceInfo.height}
         </Text>
       </View>
-    );
+    )
   }
-  return null;
-};
+  return null
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -33,4 +31,4 @@ const styles = StyleSheet.create({
     color: designSystem.colors.primary,
     fontWeight: 'bold',
   },
-});
+})

@@ -1,39 +1,40 @@
-import React, { useState, useCallback } from 'react';
+import { Ionicons } from '@expo/vector-icons'
+import { useNavigation } from '@react-navigation/native'
+import * as Haptics from 'expo-haptics'
+import { LinearGradient } from 'expo-linear-gradient'
+import type React from 'react'
+import { useCallback, useState } from 'react'
 import {
-  View,
-  Text,
-  StyleSheet,
-  ScrollView,
-  SafeAreaView,
-  TouchableOpacity,
-  RefreshControl,
   Alert,
-} from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useNavigation } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons';
-import { LinearGradient } from 'expo-linear-gradient';
-import * as Haptics from 'expo-haptics';
-import { NotificationItem, NotificationItemProps } from '../components/NotificationItem';
-import { useTheme } from '../contexts/ThemeContext';
-import { useApp } from '../contexts/AppContext';
-import { designSystem } from '../styles/designSystem';
+  RefreshControl,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { NotificationItem, type NotificationItemProps } from '../components/NotificationItem'
+import { useApp } from '../contexts/AppContext'
+import { useTheme } from '../contexts/ThemeContext'
+import { designSystem } from '../styles/designSystem'
 
-type NotificationType = NotificationItemProps['type'];
+type NotificationType = NotificationItemProps['type']
 
 interface Notification extends Omit<NotificationItemProps, 'onPress' | 'onMarkAsRead'> {
-  id: string;
+  id: string
 }
 
 const generateDummyNotifications = (): Notification[] => {
-  const now = new Date();
-  
+  const now = new Date()
+
   return [
     {
       id: '1',
       type: 'dance',
       title: 'Dance Streak Alert! 🔥',
-      message: 'Keep your 7-day streak alive! You haven\'t danced today yet.',
+      message: "Keep your 7-day streak alive! You haven't danced today yet.",
       timestamp: new Date(now.getTime() - 30 * 60000), // 30 min ago
       read: false,
       actionable: {
@@ -75,7 +76,7 @@ const generateDummyNotifications = (): Notification[] => {
       id: '5',
       type: 'reward',
       title: 'Milestone Achieved! 🎉',
-      message: 'You\'ve earned 1,000 $DANZ this week! Keep up the great moves.',
+      message: "You've earned 1,000 $DANZ this week! Keep up the great moves.",
       timestamp: new Date(now.getTime() - 2 * 86400000), // 2 days ago
       read: true,
     },
@@ -95,7 +96,7 @@ const generateDummyNotifications = (): Notification[] => {
       id: '7',
       type: 'dance',
       title: 'Personal Best! 🏆',
-      message: 'You danced for 45 minutes straight! That\'s your longest session ever.',
+      message: "You danced for 45 minutes straight! That's your longest session ever.",
       timestamp: new Date(now.getTime() - 4 * 86400000), // 4 days ago
       read: true,
     },
@@ -103,7 +104,7 @@ const generateDummyNotifications = (): Notification[] => {
       id: '8',
       type: 'event',
       title: 'Event Reminder',
-      message: 'Hip-Hop Battle Night is tomorrow at 8 PM. Don\'t forget!',
+      message: "Hip-Hop Battle Night is tomorrow at 8 PM. Don't forget!",
       timestamp: new Date(now.getTime() - 5 * 86400000), // 5 days ago
       read: true,
       icon: '🎤',
@@ -128,95 +129,87 @@ const generateDummyNotifications = (): Notification[] => {
         label: 'Claim Reward',
       },
     },
-  ];
-};
+  ]
+}
 
 export const NotificationScreen: React.FC = () => {
-  const navigation = useNavigation();
-  const { theme } = useTheme();
-  const { state } = useApp();
-  const insets = useSafeAreaInsets();
-  
-  const [notifications, setNotifications] = useState<Notification[]>(generateDummyNotifications());
-  const [selectedFilter, setSelectedFilter] = useState<'all' | NotificationType>('all');
-  const [refreshing, setRefreshing] = useState(false);
-  
-  const unreadCount = notifications.filter(n => !n.read).length;
-  
-  const filteredNotifications = selectedFilter === 'all' 
-    ? notifications 
-    : notifications.filter(n => n.type === selectedFilter);
-  
-  const handleNotificationPress = useCallback((notification: Notification) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    
-    // Mark as read
-    setNotifications(prev => 
-      prev.map(n => n.id === notification.id ? { ...n, read: true } : n)
-    );
-    
-    // Navigate based on type
-    switch (notification.type) {
-      case 'event':
-        navigation.navigate('Events' as never);
-        break;
-      case 'challenge':
-        navigation.navigate('Home' as never, { screen: 'Dashboard', params: { activeTab: 'challenges' } } as never);
-        break;
-      case 'social':
-        navigation.navigate('Home' as never, { screen: 'Dashboard', params: { activeTab: 'social' } } as never);
-        break;
-      case 'reward':
-        navigation.navigate('Wallet' as never);
-        break;
-      default:
-        // Show notification details
-        Alert.alert(notification.title, notification.message);
-    }
-  }, [navigation]);
-  
+  const navigation = useNavigation()
+  const { theme } = useTheme()
+  const { state } = useApp()
+  const insets = useSafeAreaInsets()
+
+  const [notifications, setNotifications] = useState<Notification[]>(generateDummyNotifications())
+  const [selectedFilter, setSelectedFilter] = useState<'all' | NotificationType>('all')
+  const [refreshing, setRefreshing] = useState(false)
+
+  const unreadCount = notifications.filter(n => !n.read).length
+
+  const filteredNotifications =
+    selectedFilter === 'all' ? notifications : notifications.filter(n => n.type === selectedFilter)
+
+  const handleNotificationPress = useCallback(
+    (notification: Notification) => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+
+      // Mark as read
+      setNotifications(prev => prev.map(n => (n.id === notification.id ? { ...n, read: true } : n)))
+
+      // Navigate based on type
+      switch (notification.type) {
+        case 'event':
+          navigation.navigate('Events' as never)
+          break
+        case 'challenge':
+          navigation.navigate('Dashboard' as never)
+          break
+        case 'social':
+          navigation.navigate('Dashboard' as never)
+          break
+        case 'reward':
+          navigation.navigate('Wallet' as never)
+          break
+        default:
+          // Show notification details
+          Alert.alert(notification.title, notification.message)
+      }
+    },
+    [navigation],
+  )
+
   const handleMarkAsRead = useCallback((id: string) => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    setNotifications(prev => 
-      prev.map(n => n.id === id ? { ...n, read: true } : n)
-    );
-  }, []);
-  
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+    setNotifications(prev => prev.map(n => (n.id === id ? { ...n, read: true } : n)))
+  }, [])
+
   const handleMarkAllAsRead = useCallback(() => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    setNotifications(prev => 
-      prev.map(n => ({ ...n, read: true }))
-    );
-  }, []);
-  
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium)
+    setNotifications(prev => prev.map(n => ({ ...n, read: true })))
+  }, [])
+
   const handleRefresh = useCallback(() => {
-    setRefreshing(true);
+    setRefreshing(true)
     // Simulate refresh
     setTimeout(() => {
       // In production, fetch new notifications from server
-      setNotifications(generateDummyNotifications());
-      setRefreshing(false);
-    }, 1000);
-  }, []);
-  
+      setNotifications(generateDummyNotifications())
+      setRefreshing(false)
+    }, 1000)
+  }, [])
+
   const handleClearAll = useCallback(() => {
-    Alert.alert(
-      'Clear All Notifications',
-      'Are you sure you want to clear all notifications?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Clear All',
-          style: 'destructive',
-          onPress: () => {
-            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-            setNotifications([]);
-          },
+    Alert.alert('Clear All Notifications', 'Are you sure you want to clear all notifications?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Clear All',
+        style: 'destructive',
+        onPress: () => {
+          Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+          setNotifications([])
         },
-      ]
-    );
-  }, []);
-  
+      },
+    ])
+  }, [])
+
   const filters: Array<{ key: 'all' | NotificationType; label: string; icon?: string }> = [
     { key: 'all', label: 'All' },
     { key: 'dance', label: 'Dance', icon: '💃' },
@@ -224,8 +217,8 @@ export const NotificationScreen: React.FC = () => {
     { key: 'challenge', label: 'Challenges', icon: '🏆' },
     { key: 'social', label: 'Social', icon: '👥' },
     { key: 'reward', label: 'Rewards', icon: '🎁' },
-  ];
-  
+  ]
+
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <LinearGradient
@@ -234,13 +227,10 @@ export const NotificationScreen: React.FC = () => {
       >
         {/* Header */}
         <View style={[styles.header, { paddingTop: insets.top }]}>
-          <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
+          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
             <Ionicons name="chevron-back" size={24} color={theme.colors.text} />
           </TouchableOpacity>
-          
+
           <View style={styles.headerCenter}>
             <Text style={[styles.title, { color: theme.colors.text }]}>Notifications</Text>
             {unreadCount > 0 && (
@@ -249,27 +239,23 @@ export const NotificationScreen: React.FC = () => {
               </View>
             )}
           </View>
-          
-          <TouchableOpacity 
+
+          <TouchableOpacity
             style={styles.menuButton}
             onPress={() => {
-              Alert.alert(
-                'Notification Options',
-                '',
-                [
-                  { text: 'Mark All as Read', onPress: handleMarkAllAsRead },
-                  { text: 'Clear All', onPress: handleClearAll, style: 'destructive' },
-                  { text: 'Cancel', style: 'cancel' },
-                ]
-              );
+              Alert.alert('Notification Options', '', [
+                { text: 'Mark All as Read', onPress: handleMarkAllAsRead },
+                { text: 'Clear All', onPress: handleClearAll, style: 'destructive' },
+                { text: 'Cancel', style: 'cancel' },
+              ])
             }}
           >
             <Ionicons name="ellipsis-horizontal" size={24} color={theme.colors.text} />
           </TouchableOpacity>
         </View>
-        
+
         {/* Filters */}
-        <ScrollView 
+        <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
           style={styles.filterContainer}
@@ -278,26 +264,25 @@ export const NotificationScreen: React.FC = () => {
           {filters.map(filter => (
             <TouchableOpacity
               key={filter.key}
-              style={[
-                styles.filterChip,
-                selectedFilter === filter.key && styles.filterChipActive
-              ]}
+              style={[styles.filterChip, selectedFilter === filter.key && styles.filterChipActive]}
               onPress={() => {
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                setSelectedFilter(filter.key);
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+                setSelectedFilter(filter.key)
               }}
             >
               {filter.icon && <Text style={styles.filterIcon}>{filter.icon}</Text>}
-              <Text style={[
-                styles.filterText,
-                selectedFilter === filter.key && styles.filterTextActive
-              ]}>
+              <Text
+                style={[
+                  styles.filterText,
+                  selectedFilter === filter.key && styles.filterTextActive,
+                ]}
+              >
                 {filter.label}
               </Text>
             </TouchableOpacity>
           ))}
         </ScrollView>
-        
+
         {/* Notifications List */}
         <ScrollView
           style={styles.notificationsList}
@@ -313,31 +298,28 @@ export const NotificationScreen: React.FC = () => {
         >
           {filteredNotifications.length === 0 ? (
             <View style={styles.emptyState}>
-              <Ionicons 
-                name="notifications-off-outline" 
-                size={64} 
-                color={theme.colors.textSecondary} 
+              <Ionicons
+                name="notifications-off-outline"
+                size={64}
+                color={theme.colors.textSecondary}
               />
               <Text style={[styles.emptyTitle, { color: theme.colors.text }]}>
                 No notifications
               </Text>
               <Text style={[styles.emptyMessage, { color: theme.colors.textSecondary }]}>
-                {selectedFilter === 'all' 
-                  ? "You're all caught up!" 
+                {selectedFilter === 'all'
+                  ? "You're all caught up!"
                   : `No ${selectedFilter} notifications`}
               </Text>
             </View>
           ) : (
             <>
               {unreadCount > 0 && selectedFilter === 'all' && (
-                <TouchableOpacity 
-                  style={styles.markAllButton}
-                  onPress={handleMarkAllAsRead}
-                >
+                <TouchableOpacity style={styles.markAllButton} onPress={handleMarkAllAsRead}>
                   <Text style={styles.markAllText}>Mark all as read</Text>
                 </TouchableOpacity>
               )}
-              
+
               {filteredNotifications.map(notification => (
                 <NotificationItem
                   key={notification.id}
@@ -351,8 +333,8 @@ export const NotificationScreen: React.FC = () => {
         </ScrollView>
       </LinearGradient>
     </SafeAreaView>
-  );
-};
+  )
+}
 
 const styles = StyleSheet.create({
   container: {
@@ -413,7 +395,7 @@ const styles = StyleSheet.create({
     marginRight: 8,
   },
   filterChipActive: {
-    backgroundColor: designSystem.colors.primary + '20',
+    backgroundColor: `${designSystem.colors.primary}20`,
     borderWidth: 1,
     borderColor: designSystem.colors.primary,
   },
@@ -464,4 +446,4 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     paddingHorizontal: 32,
   },
-});
+})
