@@ -19,24 +19,27 @@ import { useAuth } from '../contexts/AuthContext'
 import { type Event, eventAPI } from '../services/api'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
+import { getEventStatus, isEventOngoing, isEventPast, isEventUpcoming } from '../utils/eventStatusHelpers'
+import { getTimeUntilEvent } from '../utils/formatters/timeFormatter'
 import { getCoverUrl } from '../utils/supabaseTransforms'
+import { formatEventDateTimeRange } from '../utils/timezone/timezoneHelpers'
 
 export const EventDetailsScreen: React.FC = () => {
   const { user } = useAuth()
   const navigation = useNavigation<any>()
   const route = useRoute<any>()
-  const { eventId, eventData } = route.params // Accept both eventId and eventData
+  const { eventId, eventData, refresh } = route.params // Accept eventId, eventData, and refresh trigger
 
   const [event, setEvent] = useState<Event | null>(eventData || null)
   const [loading, setLoading] = useState(!eventData) // Only load if no data passed
   const [actionLoading, setActionLoading] = useState(false)
 
   useEffect(() => {
-    // Only fetch if we don't have event data
-    if (!event && eventId) {
+    // Fetch if we don't have event data or if refresh is triggered
+    if ((!event && eventId) || refresh) {
       fetchEventDetails()
     }
-  }, [eventId])
+  }, [eventId, refresh])
 
   const fetchEventDetails = async () => {
     try {
@@ -81,7 +84,7 @@ export const EventDetailsScreen: React.FC = () => {
 
       // Update local state
       setEvent({ ...event, is_registered: true })
-      
+
       // Optionally refresh to get updated participant count
       fetchEventDetails()
     } catch (error: any) {
@@ -106,7 +109,7 @@ export const EventDetailsScreen: React.FC = () => {
         style: 'destructive',
         onPress: async () => {
           if (!event) return
-          
+
           try {
             setActionLoading(true)
             await eventAPI.leaveEvent(event.id)
@@ -121,7 +124,7 @@ export const EventDetailsScreen: React.FC = () => {
 
             // Update local state
             setEvent({ ...event, is_registered: false })
-            
+
             // Optionally refresh to get updated participant count
             fetchEventDetails()
           } catch (error: any) {
@@ -141,27 +144,9 @@ export const EventDetailsScreen: React.FC = () => {
     ])
   }
 
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr)
-    return date.toLocaleDateString('en-US', {
-      weekday: 'long',
-      year: 'numeric',
-      month: 'long',
-      day: 'numeric',
-    })
-  }
+  // Removed - now using timezone helpers
 
-  const formatTime = (timeStr: string) => {
-    // Handle time strings like "14:00:00" or "14:00"
-    const [hours, minutes] = timeStr.split(':')
-    const hour = parseInt(hours, 10)
-    const minute = parseInt(minutes, 10)
-    const ampm = hour >= 12 ? 'PM' : 'AM'
-    const displayHour = hour % 12 || 12
-    return `${displayHour}:${minute.toString().padStart(2, '0')} ${ampm}`
-  }
-
-  const getStatusColor = (status?: string) => {
+  const getStatusColor = (status: string) => {
     switch (status) {
       case 'upcoming':
         return designSystem.colors.success
@@ -222,12 +207,12 @@ export const EventDetailsScreen: React.FC = () => {
 
   const isOwner = event.facilitator_id === user?.privy_id
   const canEdit = isOwner || user?.role === 'admin'
-  
-  // Check if event is past (completed, cancelled, or date passed)
-  const isPastEvent = event.status === 'completed' || 
-                      event.status === 'cancelled' || 
-                      new Date(event.date) < new Date(new Date().toDateString())
 
+  // Calculate event status based on timestamps
+  const eventStatus = getEventStatus(event.start_date_time, event.end_date_time)
+  const isPastEvent = isEventPast(event.end_date_time)
+  const isOngoing = isEventOngoing(event.start_date_time, event.end_date_time)
+  const isUpcoming = isEventUpcoming(event.start_date_time)
 
   return (
     <View style={styles.container}>
@@ -276,21 +261,33 @@ export const EventDetailsScreen: React.FC = () => {
         </View>
 
         <View style={styles.contentContainer}>
-          {/* Title and Status */}
+          {/* Title, Time Remaining and Status */}
           <View style={styles.titleRow}>
-            <Text style={styles.title}>{event.title}</Text>
-            {(event.status || isPastEvent) && (
-              <View
+            <View style={styles.titleContainer}>
+              <Text style={styles.title}>{event.title}</Text>
+              {!isPastEvent && event.start_date_time && (
+                <Text style={styles.timeRemaining}>{getTimeUntilEvent(event.start_date_time)}</Text>
+              )}
+            </View>
+            <View
+              style={[
+                styles.statusBadge,
+                {
+                  backgroundColor: `${getStatusColor(eventStatus)}20`,
+                },
+              ]}
+            >
+              <Text
                 style={[
-                  styles.statusBadge,
-                  { backgroundColor: `${getStatusColor(isPastEvent && !event.status ? 'completed' : event.status)}20` },
+                  styles.statusText,
+                  {
+                    color: getStatusColor(eventStatus),
+                  },
                 ]}
               >
-                <Text style={[styles.statusText, { color: getStatusColor(isPastEvent && !event.status ? 'completed' : event.status) }]}>
-                  {isPastEvent && !event.status ? 'Past Event' : event.status?.charAt(0).toUpperCase() + (event.status?.slice(1) || '')}
-                </Text>
-              </View>
-            )}
+                {eventStatus.charAt(0).toUpperCase() + eventStatus.slice(1)}
+              </Text>
+            </View>
           </View>
 
           {/* Category, Skill Level, and Dance Styles */}
@@ -332,19 +329,15 @@ export const EventDetailsScreen: React.FC = () => {
             </View>
           )}
 
-          {/* Date and Time */}
+          {/* Date and Time with Local Timezone */}
           <View style={styles.infoSection}>
             <View style={styles.infoRow}>
               <Ionicons name="calendar-outline" size={20} color={designSystem.colors.primary} />
-              <Text style={styles.infoText}>{formatDate(event.date)}</Text>
-            </View>
-            <View style={styles.infoRow}>
-              <Ionicons name="time-outline" size={20} color={designSystem.colors.primary} />
-              <Text style={styles.infoText}>
-                {formatTime(event.start_time)}
-                {event.end_time && ` - ${formatTime(event.end_time)}`}
-                {event.duration && ` (${event.duration} min)`}
-              </Text>
+              <View style={styles.dateTimeInfo}>
+                <Text style={styles.infoText}>
+                  {formatEventDateTimeRange(event.start_date_time, event.end_date_time, true)}
+                </Text>
+              </View>
             </View>
           </View>
 
@@ -494,9 +487,9 @@ export const EventDetailsScreen: React.FC = () => {
         </View>
       </ScrollView>
 
-      {/* Action Button - Show for non-owners on upcoming events */}
-      
-        <View style={styles.actionButtonContainer}>
+      {/* Action Button - Show based on event status */}
+      <View style={styles.actionButtonContainer}>
+        {isUpcoming && !isOwner ? (
           <TouchableOpacity
             style={[
               styles.actionButton,
@@ -507,9 +500,7 @@ export const EventDetailsScreen: React.FC = () => {
             disabled={actionLoading}
           >
             <LinearGradient
-              colors={
-                event.is_registered ? ['#666', '#444'] : designSystem.colors.gradients.primary
-              }
+              colors={event.is_registered ? ['#666', '#444'] : designSystem.colors.gradients.primary}
               style={styles.actionButtonGradient}
             >
               {actionLoading ? (
@@ -528,7 +519,19 @@ export const EventDetailsScreen: React.FC = () => {
               )}
             </LinearGradient>
           </TouchableOpacity>
-        </View>
+        ) : (
+          <View style={styles.statusInfoContainer}>
+            <Ionicons 
+              name={isOngoing ? 'time-outline' : 'checkmark-circle-outline'} 
+              size={24} 
+              color={isOngoing ? designSystem.colors.primary : designSystem.colors.textSecondary} 
+            />
+            <Text style={styles.statusInfoText}>
+              {isOngoing ? 'Event is currently ongoing' : 'Event has ended'}
+            </Text>
+          </View>
+        )}
+      </View>
     </View>
   )
 }
@@ -621,12 +624,20 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: verticalScale(12),
   },
+  titleContainer: {
+    flex: 1,
+    marginRight: scale(12),
+  },
+  timeRemaining: {
+    fontSize: moderateScale(14),
+    color: designSystem.colors.primary,
+    fontWeight: '500',
+    marginTop: verticalScale(4),
+  },
   title: {
     fontSize: moderateScale(24),
     fontWeight: '700',
     color: designSystem.colors.white,
-    flex: 1,
-    marginRight: scale(12),
   },
   statusBadge: {
     paddingHorizontal: scale(12),
@@ -695,6 +706,9 @@ const styles = StyleSheet.create({
     gap: scale(12),
   },
   locationInfo: {
+    flex: 1,
+  },
+  dateTimeInfo: {
     flex: 1,
   },
   infoText: {
@@ -866,5 +880,17 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(16),
     fontWeight: '600',
     color: designSystem.colors.white,
+  },
+  statusInfoContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: verticalScale(16),
+    gap: scale(12),
+  },
+  statusInfoText: {
+    fontSize: moderateScale(16),
+    fontWeight: '500',
+    color: designSystem.colors.textSecondary,
   },
 })

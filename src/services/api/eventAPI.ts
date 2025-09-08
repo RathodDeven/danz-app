@@ -6,10 +6,8 @@ export interface Event {
   description?: string
   facilitator_id: string
   facilitator_name: string
-  date: string
-  start_time: string
-  end_time?: string
-  duration?: number           // Duration in minutes
+  start_date_time: string     // ISO 8601 format: YYYY-MM-DDTHH:mm:ss
+  end_date_time: string       // ISO 8601 format: YYYY-MM-DDTHH:mm:ss
   location_name: string
   location_address?: string  
   location_city?: string     
@@ -28,7 +26,6 @@ export interface Event {
   image_url?: string          
   tags?: string[]             // Event tags
   requirements?: string       // What participants should bring/know
-  status: 'draft' | 'upcoming' | 'ongoing' | 'completed' | 'cancelled'
   is_featured?: boolean
   created_at: string
   updated_at: string
@@ -54,10 +51,8 @@ export interface Event {
 export interface CreateEventData {
   title: string
   description?: string
-  date: string
-  start_time: string
-  end_time?: string
-  duration?: number
+  start_date_time: string      // ISO 8601 format: YYYY-MM-DDTHH:mm:ss
+  end_date_time: string        // ISO 8601 format: YYYY-MM-DDTHH:mm:ss
   location_name: string
   location_address?: string  
   location_city?: string     
@@ -116,8 +111,12 @@ export const eventAPI = {
       if (filters?.location_city) queryParams.append('city', filters.location_city)
       if (filters?.dance_style) queryParams.append('dance_style', filters.dance_style)
 
+        console.log("hit get past events api")
+
       const queryString = queryParams.toString()
       const url = `/api/events/past${queryString ? `?${queryString}` : ''}`
+
+      console.log("url", url)
 
       // Use regular api call without auth (optional auth handled by backend)
       const response = await api.get(url)

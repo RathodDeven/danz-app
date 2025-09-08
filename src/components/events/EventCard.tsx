@@ -1,16 +1,12 @@
 import { Ionicons } from '@expo/vector-icons'
-import React from 'react'
-import {
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
-} from 'react-native'
-import { type Event } from '../../services/api'
+import type React from 'react'
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import type { Event } from '../../services/api'
 import { designSystem } from '../../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../../styles/responsive'
-import { formatEventDate, formatTime } from '../../utils/formatters/dateFormatter'
 import { getDifficultyColor } from '../../utils/eventHelpers'
+import { formatEventDate, formatTime } from '../../utils/formatters/dateFormatter'
+import { getTimeUntilEvent } from '../../utils/formatters/timeFormatter'
 import { getCoverUrl } from '../../utils/supabaseTransforms'
 import { ImageLoader } from '../ui/ImageLoader'
 
@@ -24,13 +20,12 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress }) => {
     // Pass the entire event data when navigating
     onPress()
   }
-  
+
+  // Check if event is past
+  const isPastEvent = new Date(event.start_date_time) < new Date()
+  const timeRemaining = !isPastEvent ? getTimeUntilEvent(event.start_date_time) : null
   return (
-    <TouchableOpacity 
-      onPress={handlePress}
-      activeOpacity={0.9}
-      style={styles.eventCardTouchable}
-    >
+    <TouchableOpacity onPress={handlePress} activeOpacity={0.9} style={styles.eventCardTouchable}>
       <View style={styles.eventCard}>
         {/* Event Image */}
         {event.image_url ? (
@@ -42,20 +37,27 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress }) => {
         ) : (
           <View style={[styles.eventImage, styles.eventImagePlaceholder]}>
             <Text style={styles.eventEmoji}>
-              {event.category === 'salsa' ? '💃' :
-               event.category === 'hip-hop' ? '🎤' :
-               event.category === 'contemporary' ? '🩰' : '🕺'}
+              {event.category === 'salsa'
+                ? '💃'
+                : event.category === 'hip-hop'
+                  ? '🎤'
+                  : event.category === 'contemporary'
+                    ? '🩰'
+                    : '🕺'}
             </Text>
           </View>
         )}
-        
+
         {/* Content Container */}
         <View style={styles.eventContent}>
           {/* Header with Title and Price */}
           <View style={styles.eventHeader}>
-            <Text style={styles.eventTitle} numberOfLines={2}>
-              {event.title}
-            </Text>
+            <View style={styles.titleSection}>
+              <Text style={styles.eventTitle} numberOfLines={2}>
+                {event.title}
+              </Text>
+              {timeRemaining && <Text style={styles.timeRemaining}>{timeRemaining}</Text>}
+            </View>
             {event.price_usd && event.price_usd > 0 ? (
               <View style={styles.priceTag}>
                 <Text style={styles.priceText}>${event.price_usd}</Text>
@@ -70,27 +72,25 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress }) => {
           {/* Date and Time */}
           <View style={styles.eventDateTime}>
             <View style={styles.dateTimeItem}>
-              <Ionicons name="calendar-outline" size={14} color={designSystem.colors.textSecondary} />
-              <Text style={styles.dateTimeText}>
-                {formatEventDate(event.date)}
-              </Text>
+              <Ionicons
+                name="calendar-outline"
+                size={14}
+                color={designSystem.colors.textSecondary}
+              />
+              <Text style={styles.dateTimeText}>{formatEventDate(event.start_date_time)}</Text>
             </View>
-            {event.start_time && (
-              <View style={styles.dateTimeItem}>
-                <Ionicons name="time-outline" size={14} color={designSystem.colors.textSecondary} />
-                <Text style={styles.dateTimeText}>
-                  {formatTime(event.start_time)}
-                </Text>
-              </View>
-            )}
+            <View style={styles.dateTimeItem}>
+              <Ionicons name="time-outline" size={14} color={designSystem.colors.textSecondary} />
+              <Text style={styles.dateTimeText}>{formatTime(event.start_date_time)}</Text>
+            </View>
           </View>
 
           {/* Location */}
           <View style={styles.eventLocation}>
-            <Ionicons 
-              name={event.is_virtual ? "videocam-outline" : "location-outline"} 
-              size={14} 
-              color={designSystem.colors.textSecondary} 
+            <Ionicons
+              name={event.is_virtual ? 'videocam-outline' : 'location-outline'}
+              size={14}
+              color={designSystem.colors.textSecondary}
             />
             <Text style={styles.locationText} numberOfLines={1}>
               {event.location_name}
@@ -108,27 +108,23 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress }) => {
                   {event.max_capacity ? `/${event.max_capacity}` : ''}
                 </Text>
               </View>
-              
+
               {/* Skill Level */}
               {event.skill_level && event.skill_level !== 'all' && (
-                <View 
+                <View
                   style={[
                     styles.skillBadge,
-                    { backgroundColor: `${getDifficultyColor(event.skill_level)}15` }
+                    { backgroundColor: `${getDifficultyColor(event.skill_level)}15` },
                   ]}
                 >
-                  <Text 
-                    style={[
-                      styles.skillText,
-                      { color: getDifficultyColor(event.skill_level) }
-                    ]}
+                  <Text
+                    style={[styles.skillText, { color: getDifficultyColor(event.skill_level) }]}
                   >
                     {event.skill_level.charAt(0).toUpperCase() + event.skill_level.slice(1)}
                   </Text>
                 </View>
               )}
             </View>
-
           </View>
         </View>
       </View>
@@ -169,13 +165,21 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginBottom: verticalScale(12),
   },
-  eventTitle: {
+  titleSection: {
     flex: 1,
+    marginRight: scale(8),
+  },
+  eventTitle: {
     fontSize: moderateScale(18),
     fontWeight: '700',
     color: designSystem.colors.white,
     lineHeight: moderateScale(24),
-    marginRight: scale(8),
+  },
+  timeRemaining: {
+    fontSize: moderateScale(13),
+    color: designSystem.colors.primary,
+    fontWeight: '500',
+    marginTop: verticalScale(2),
   },
   priceTag: {
     backgroundColor: designSystem.colors.primary,

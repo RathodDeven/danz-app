@@ -13,15 +13,26 @@ export const formatEventDate = (dateStr: string): string => {
   }
 }
 
-export const formatTime = (timeStr: string): string => {
+export const formatTime = (dateTimeStr: string): string => {
   try {
-    const [hours, minutes] = timeStr.split(':')
+    // Handle ISO datetime format (YYYY-MM-DDTHH:mm:ss)
+    const date = new Date(dateTimeStr)
+    if (!isNaN(date.getTime())) {
+      return date.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      })
+    }
+    
+    // Fallback for old time-only format
+    const [hours, minutes] = dateTimeStr.split(':')
     const hour = parseInt(hours, 10)
     const ampm = hour >= 12 ? 'PM' : 'AM'
     const displayHour = hour % 12 || 12
     return `${displayHour}:${minutes} ${ampm}`
   } catch {
-    return timeStr
+    return dateTimeStr
   }
 }
 

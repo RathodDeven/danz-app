@@ -101,7 +101,7 @@ function MainApp() {
         name="EventDetails"
         component={EventDetailsScreen}
         options={{
-          presentation: 'modal',
+          headerShown: false,
           gestureEnabled: true,
         }}
       />
@@ -109,7 +109,7 @@ function MainApp() {
         name="EditEvent"
         component={EditEventScreen}
         options={{
-          presentation: 'modal',
+          headerShown: false,
           gestureEnabled: true,
         }}
       />
@@ -200,7 +200,7 @@ function MainApp() {
         name="UserProfile"
         component={UserProfileScreen}
         options={{
-          presentation: 'modal',
+          headerShown: false,
           gestureEnabled: true,
         }}
       />

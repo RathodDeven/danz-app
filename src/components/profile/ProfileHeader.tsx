@@ -1,6 +1,6 @@
-import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
+import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
 import type React from 'react'
-import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Platform, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { User } from '../../contexts/AppContext'
 import { useTheme } from '../../contexts/ThemeContext'
 import { LinearGradientCompat as LinearGradient } from '../../utils/platformUtils'
@@ -10,12 +10,14 @@ import { ImageLoader } from '../ui/ImageLoader'
 interface ProfileHeaderProps {
   user: User | null
   onEditProfilePress?: () => void
+  onBackPress?: () => void
   isOwnProfile?: boolean
 }
 
 export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   user,
   onEditProfilePress,
+  onBackPress,
   isOwnProfile = false,
 }) => {
   const { theme } = useTheme()
@@ -56,13 +58,20 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         />
       )}
 
-      <View style={styles.headerActions}>
-        {isOwnProfile && onEditProfilePress && (
-          <TouchableOpacity onPress={onEditProfilePress} style={styles.actionButton}>
-            <Ionicons name="pencil" size={24} color="#fff" />
-          </TouchableOpacity>
-        )}
-      </View>
+      <SafeAreaView style={styles.headerSafeArea}>
+        <View style={styles.headerActions}>
+          {onBackPress && (
+            <TouchableOpacity onPress={onBackPress} style={[styles.actionButton, styles.backButton]}>
+              <Feather name="arrow-left" size={24} color="#fff" />
+            </TouchableOpacity>
+          )}
+          {isOwnProfile && onEditProfilePress && (
+            <TouchableOpacity onPress={onEditProfilePress} style={styles.actionButton}>
+              <Ionicons name="pencil" size={24} color="#fff" />
+            </TouchableOpacity>
+          )}
+        </View>
+      </SafeAreaView>
 
       <View style={styles.profileImageContainer}>
         {user.avatar_url ? (
@@ -137,11 +146,22 @@ const styles = StyleSheet.create({
     right: 0,
     height: 50,
   },
-  headerActions: {
+  headerSafeArea: {
     position: 'absolute',
-    top: 50,
-    right: 20,
+    top: 0,
+    left: 0,
+    right: 0,
     zIndex: 10,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    paddingHorizontal: 20,
+    paddingTop: Platform.OS === 'ios' ? 10 : 40,
+  },
+  backButton: {
+    marginRight: 'auto',
   },
   actionButton: {
     backgroundColor: 'rgba(0, 0, 0, 0.3)',

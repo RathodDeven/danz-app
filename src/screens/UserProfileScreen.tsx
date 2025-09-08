@@ -163,35 +163,24 @@ export const UserProfileScreen: React.FC = () => {
       colors={[theme.colors.background, theme.colors.surface]}
       style={styles.container}
     >
-      <SafeAreaView style={styles.safeArea}>
-        {/* Header with back button */}
-        <View style={[styles.header, { backgroundColor: theme.colors.surface }]}>
-          <TouchableOpacity onPress={handleBack} style={styles.backButton}>
-            <Feather name="arrow-left" size={24} color={theme.colors.text} />
-          </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: theme.colors.text }]}>
-            {profileUser.display_name || profileUser.username || 'Profile'}
-          </Text>
-          <View style={styles.headerSpacer} />
-        </View>
-
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              tintColor={theme.colors.primary}
-            />
-          }
-        >
-          <ProfileHeader
-            user={profileUser}
-            isOwnProfile={isOwnProfile}
-            onEditProfilePress={handleEditProfile}
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={theme.colors.primary}
           />
+        }
+      >
+        <ProfileHeader
+          user={profileUser}
+          isOwnProfile={isOwnProfile}
+          onEditProfilePress={handleEditProfile}
+          onBackPress={handleBack}
+        />
 
           <ProfileStats
             wallet={wallet}
@@ -229,8 +218,7 @@ export const UserProfileScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
           )}
-        </ScrollView>
-      </SafeAreaView>
+      </ScrollView>
     </LinearGradient>
   )
 }
@@ -242,31 +230,11 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
-  },
-  backButton: {
-    padding: 8,
-  },
-  headerTitle: {
-    flex: 1,
-    fontSize: 18,
-    fontWeight: '600',
-    textAlign: 'center',
-  },
-  headerSpacer: {
-    width: 40,
-  },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: 100,
+    flexGrow: 1,
   },
   loadingContainer: {
     flex: 1,

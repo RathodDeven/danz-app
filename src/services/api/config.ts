@@ -81,7 +81,6 @@ export const apiWithAuth = async <T = unknown>(
   data?: unknown,
   config?: ApiConfig,
 ): Promise<T> => {
-  console.log(`API Request: ${method} ${url}`, data || '')
   // Always get token directly from Privy
   let token = null
   if (privyGetAccessToken) {
@@ -96,7 +95,6 @@ export const apiWithAuth = async <T = unknown>(
     Authorization: `Bearer ${token}`,
   }
 
-  console.log('Using headers:', headers)
 
   const response = await api.request<T>({
     method,
@@ -105,8 +103,6 @@ export const apiWithAuth = async <T = unknown>(
     ...config,
     headers,
   })
-
-  console.log(`API Response: ${method} ${url}`, response.data)
 
   return response.data
 }

@@ -140,7 +140,6 @@ export interface EventData {
   price?: number
   max_participants?: number
   current_participants?: number
-  status?: 'upcoming' | 'active' | 'completed' | 'cancelled'
   metadata?: any
   created_at: string
   updated_at: string
