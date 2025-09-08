@@ -41,7 +41,7 @@ import { CryptoPaymentScreen } from './src/screens/CryptoPaymentScreen'
 import { DanceScreen } from './src/screens/DanceScreen'
 import { DashboardScreen } from './src/screens/DashboardScreen'
 import { EditProfileScreen } from './src/screens/EditProfileScreen'
-import { EventDetailsModal } from './src/screens/EventDetailsModal'
+import { EventDetailsScreen } from './src/screens/EventDetailsScreen'
 import { EventRegistrationScreen } from './src/screens/EventRegistrationScreen'
 import { EventsScreen } from './src/screens/EventsScreen'
 import { EventTemplateScreen } from './src/screens/EventTemplateScreen'
@@ -99,7 +99,7 @@ function MainApp() {
       )}
       <Stack.Screen
         name="EventDetails"
-        component={EventDetailsModal}
+        component={EventDetailsScreen}
         options={{
           presentation: 'modal',
           gestureEnabled: true,

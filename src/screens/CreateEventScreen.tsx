@@ -120,21 +120,13 @@ export const CreateEventScreen: React.FC = () => {
   }, [canCreateEvents, navigation, state.user?.role])
 
   const categories = [
-    // Event types (original categories)
-    { id: 'class', title: 'Class', emoji: '📚' },
-    { id: 'social', title: 'Social', emoji: '🎉' },
-    { id: 'battle', title: 'Battle', emoji: '⚔️' },
-    { id: 'workshop', title: 'Workshop', emoji: '🛠️' },
+    // Event types only (these match the database schema)
+    { id: 'class', title: 'Dance Class', emoji: '📚' },
+    { id: 'workshop', title: 'Workshop', emoji: '🎓' },
+    { id: 'social', title: 'Social Dance', emoji: '🎉' },
     { id: 'performance', title: 'Performance', emoji: '🎭' },
-    // Dance styles (can also be categories)
-    { id: 'salsa', title: 'Salsa', emoji: '💃' },
-    { id: 'hip-hop', title: 'Hip-Hop', emoji: '🎤' },
-    { id: 'contemporary', title: 'Contemporary', emoji: '🩰' },
-    { id: 'ballet', title: 'Ballet', emoji: '🦢' },
-    { id: 'jazz', title: 'Jazz', emoji: '🎷' },
-    { id: 'ballroom', title: 'Ballroom', emoji: '👫' },
-    { id: 'street', title: 'Street Dance', emoji: '🕺' },
-    { id: 'cultural', title: 'Cultural', emoji: '🌍' },
+    { id: 'battle', title: 'Battle/Competition', emoji: '⚔️' },
+    { id: 'cultural', title: 'Cultural Event', emoji: '🌍' },
     { id: 'fitness', title: 'Dance Fitness', emoji: '💪' },
     { id: 'other', title: 'Other', emoji: '✨' },
   ]
@@ -165,6 +157,8 @@ export const CreateEventScreen: React.FC = () => {
     'Waacking',
     'House',
     'Krump',
+    'Ecstatic',
+    'Contact Improv',
   ]
 
   const handleImagePick = async () => {
@@ -309,8 +303,15 @@ export const CreateEventScreen: React.FC = () => {
       })
 
       // Navigate to the event details page
+      // Using reset to ensure the Events tab refreshes when user goes back
       setTimeout(() => {
-        navigation.navigate('EventDetails', { eventId })
+        navigation.reset({
+          index: 1,
+          routes: [
+            { name: 'TabNavigator', params: { screen: 'Events' } },
+            { name: 'EventDetails', params: { eventId } }
+          ],
+        })
       }, 500)
     } catch (error: any) {
       console.error('Error creating event:', error)
@@ -398,6 +399,53 @@ export const CreateEventScreen: React.FC = () => {
                   </Text>
                 </TouchableOpacity>
               ))}
+            </View>
+
+            <Text style={styles.label}>Dance Styles (Select Multiple)</Text>
+            <View style={styles.danceStylesGrid}>
+              {danceStyleOptions.map(style => {
+                const isSelected = eventData.dance_styles.includes(style)
+                return (
+                  <TouchableOpacity
+                    key={style}
+                    style={[
+                      styles.danceStyleChip,
+                      isSelected && styles.danceStyleChipSelected,
+                    ]}
+                    onPress={() => {
+                      if (isSelected) {
+                        setEventData({
+                          ...eventData,
+                          dance_styles: eventData.dance_styles.filter(s => s !== style),
+                        })
+                      } else {
+                        setEventData({
+                          ...eventData,
+                          dance_styles: [...eventData.dance_styles, style],
+                        })
+                      }
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+                    }}
+                  >
+                    <Text
+                      style={[
+                        styles.danceStyleText,
+                        isSelected && styles.danceStyleTextSelected,
+                      ]}
+                    >
+                      {style}
+                    </Text>
+                    {isSelected && (
+                      <Ionicons
+                        name="checkmark-circle"
+                        size={16}
+                        color={designSystem.colors.primary}
+                        style={styles.danceStyleCheckmark}
+                      />
+                    )}
+                  </TouchableOpacity>
+                )
+              })}
             </View>
 
             <Text style={styles.label}>Cover Image</Text>
@@ -1258,5 +1306,37 @@ const styles = StyleSheet.create({
   },
   disabledButton: {
     opacity: 0.6,
+  },
+  danceStylesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: scale(8),
+    marginTop: verticalScale(8),
+  },
+  danceStyleChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: scale(14),
+    paddingVertical: verticalScale(8),
+    borderRadius: moderateScale(20),
+    backgroundColor: `${designSystem.colors.white}10`,
+    borderWidth: 1,
+    borderColor: `${designSystem.colors.white}20`,
+    gap: scale(6),
+  },
+  danceStyleChipSelected: {
+    backgroundColor: `${designSystem.colors.primary}20`,
+    borderColor: designSystem.colors.primary,
+  },
+  danceStyleText: {
+    fontSize: moderateScale(13),
+    color: designSystem.colors.textSecondary,
+    fontWeight: '500',
+  },
+  danceStyleTextSelected: {
+    color: designSystem.colors.primary,
+  },
+  danceStyleCheckmark: {
+    marginLeft: scale(2),
   },
 })

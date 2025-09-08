@@ -135,7 +135,9 @@ export const eventAPI = {
 
   // Register for an event
   registerForEvent: async (eventId: string, notes?: string): Promise<{ registration: any }> => {
-    return apiWithAuth<{ registration: any }>('POST', `/api/events/${eventId}/register`, { notes })
+    const body = notes ? { notes } : {}
+    console.log("Register for event API call", eventId, body)
+    return apiWithAuth<{ registration: any }>('POST', `/api/events/${eventId}/register`, body)
   },
 
   // Cancel event registration
@@ -155,7 +157,8 @@ export const eventAPI = {
 
   // Join event (alias for registerForEvent)
   joinEvent: async (eventId: string, notes?: string): Promise<{ registration: any }> => {
-    return apiWithAuth<{ registration: any }>('POST', `/api/events/${eventId}/register`, { notes })
+    const body = notes ? { notes } : {}
+    return apiWithAuth<{ registration: any }>('POST', `/api/events/${eventId}/register`, body)
   },
 
   // Leave event (alias for cancelRegistration)
