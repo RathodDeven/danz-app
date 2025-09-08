@@ -1,9 +1,8 @@
-import { useNavigation, useFocusEffect } from '@react-navigation/native'
+import { useNavigation } from '@react-navigation/native'
 import { LinearGradient } from 'expo-linear-gradient'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   ActivityIndicator,
-  Alert,
   Animated,
   FlatList,
   RefreshControl,
@@ -15,23 +14,24 @@ import { EventEmptyState } from '../components/events/EventEmptyState'
 import { EventsHeader } from '../components/events/EventsHeader'
 import { EventTabs, type EventTabType } from '../components/events/EventTabs'
 import { useAuth } from '../contexts/AuthContext'
-import { type Event, eventAPI } from '../services/api'
+import {
+  type Event as EventType,
+  useEvents,
+  useMyCreatedEvents,
+  usePastEvents,
+  useUserEvents,
+} from '../hooks/queries/useEventQueries'
 import { designSystem } from '../styles/designSystem'
 import { verticalScale } from '../styles/responsive'
 
 export const EventsScreen = () => {
   const navigation = useNavigation<any>()
   const { user } = useAuth()
-  
+
   // State
   const [selectedTab, setSelectedTab] = useState<EventTabType>('upcoming')
-  const [events, setEvents] = useState<Event[]>([])
-  const [joinedEvents, setJoinedEvents] = useState<Event[]>([])
-  const [pastEvents, setPastEvents] = useState<Event[]>([])
-  const [createdEvents, setCreatedEvents] = useState<Event[]>([])
-  const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
-  
+
   // Animations
   const fadeAnim = useRef(new Animated.Value(1)).current
   const scrollY = useRef(new Animated.Value(0)).current
@@ -39,71 +39,57 @@ export const EventsScreen = () => {
   // Check if user can create events (manager or admin)
   const canCreateEvents = user?.role && ['manager', 'admin'].includes(user.role)
 
-  // Fetch events from backend
-  const fetchEvents = useCallback(async (isRefresh = false) => {
-    try {
-      if (!isRefresh) {
-        setLoading(true)
-      }
-      const promises = [
-        eventAPI.getEvents(),
-        user ? eventAPI.getUserEvents() : Promise.resolve({ events: [] }),
-        eventAPI.getPastEvents(),
-      ]
-      
-      // Add created events fetch for managers/admins
-      if (canCreateEvents) {
-        promises.push(eventAPI.getMyCreatedEvents())
-      }
-      
-      const results = await Promise.all(promises)
-      
-      setEvents(results[0].events)
-      setJoinedEvents(results[1].events)
-      setPastEvents(results[2].events)
-      if (canCreateEvents && results[3]) {
-        setCreatedEvents(results[3].events)
-      }
-    } catch (error) {
-      console.error('Error fetching events:', error)
-      Alert.alert('Error', 'Failed to load events. Please try again.')
-    } finally {
-      setLoading(false)
-      setRefreshing(false)
-    }
-  }, [user?.privy_id, canCreateEvents])
+  // Use TanStack Query hooks
+  const { data: eventsData, isLoading: eventsLoading, refetch: refetchEvents } = useEvents()
+  const {
+    data: userEventsData,
+    isLoading: userEventsLoading,
+    refetch: refetchUserEvents,
+  } = useUserEvents({
+    enabled: !!user,
+  })
+  const {
+    data: pastEventsData,
+    isLoading: pastEventsLoading,
+    refetch: refetchPastEvents,
+  } = usePastEvents()
+  const {
+    data: createdEventsData,
+    isLoading: createdEventsLoading,
+    refetch: refetchCreatedEvents,
+  } = useMyCreatedEvents({
+    enabled: !!user, // Enable for all logged in users to check if they have created events
+  })
 
-  // Initial load
-  useEffect(() => {
-    fetchEvents()
-  }, [])
+  // Extract data from queries
+  const events = eventsData?.events || []
+  const joinedEvents = userEventsData?.events || []
+  const pastEvents = pastEventsData?.events || []
+  const createdEvents = createdEventsData?.events || []
 
-  // Refresh events when screen comes into focus (e.g., after creating an event)
-  useFocusEffect(
-    useCallback(() => {
-      // Only refresh if we're coming back from another screen
-      // and not on initial mount
-      const unsubscribe = navigation.addListener('focus', () => {
-        if (!loading) {
-          fetchEvents(true)
-        }
-      })
-      
-      return unsubscribe
-    }, [navigation])
-  )
+  // Combine loading states
+  const loading =
+    eventsLoading ||
+    userEventsLoading ||
+    pastEventsLoading ||
+    createdEventsLoading
 
-  const onRefresh = () => {
+  const onRefresh = async () => {
     setRefreshing(true)
-    fetchEvents(true)
+    await Promise.all([
+      refetchEvents(),
+      refetchUserEvents(),
+      refetchPastEvents(),
+      refetchCreatedEvents(),
+    ])
+    setRefreshing(false)
   }
-
 
   const handleCreateEvent = () => {
     navigation.navigate('CreateEvent')
   }
 
-  const handleEventPress = (event: Event) => {
+  const handleEventPress = (event: EventType) => {
     // Pass both eventId and full event data
     navigation.navigate('EventDetails', { eventId: event.id, eventData: event })
   }
@@ -125,16 +111,22 @@ export const EventsScreen = () => {
     setSelectedTab(tab)
   }
 
-  const renderEventCard = ({ item }: { item: Event }) => (
-    <EventCard
-      event={item}
-      onPress={() => handleEventPress(item)}
+  const renderEventCard = ({ item }: { item: EventType }) => (
+    <EventCard 
+      event={item} 
+      onPress={() => handleEventPress(item)} 
+      isAttending={item.is_registered}
     />
   )
 
-  const currentEvents = selectedTab === 'joined' ? joinedEvents : 
-                        selectedTab === 'past' ? pastEvents :
-                        selectedTab === 'created' ? createdEvents : events
+  const currentEvents =
+    selectedTab === 'joined'
+      ? joinedEvents
+      : selectedTab === 'past'
+        ? pastEvents
+        : selectedTab === 'created'
+          ? createdEvents
+          : events
 
   return (
     <View style={styles.container}>
@@ -143,15 +135,12 @@ export const EventsScreen = () => {
         style={StyleSheet.absoluteFillObject}
       />
 
-      <EventsHeader 
-        canCreateEvents={!!canCreateEvents}
-        onCreatePress={handleCreateEvent}
-      />
+      <EventsHeader canCreateEvents={!!canCreateEvents} onCreatePress={handleCreateEvent} />
 
       <EventTabs
         selectedTab={selectedTab}
         onTabChange={switchTab}
-        showCreatedTab={canCreateEvents}
+        showCreatedTab={canCreateEvents || createdEvents.length > 0}
       />
 
       {/* Content */}

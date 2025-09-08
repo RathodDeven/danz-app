@@ -23,7 +23,8 @@ import Toast from 'react-native-toast-message'
 import { ImageLoader } from '../components/ui/ImageLoader'
 import { DANCE_STYLES } from '../constants/eventConstants'
 import { useAuth } from '../contexts/AuthContext'
-import { type CreateEventData, eventAPI } from '../services/api'
+import { useCreateEvent, type CreateEventData } from '../hooks/queries/useEventQueries'
+import { useUploadImage } from '../hooks/queries/useUploadQueries'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
 import { getCoverUrl } from '../utils/supabaseTransforms'
@@ -32,6 +33,8 @@ export const CreateEventScreen: React.FC = () => {
   const { user } = useAuth()
   const navigation = useNavigation<any>()
   const overlayOpacity = useRef(new Animated.Value(0)).current
+  const createEventMutation = useCreateEvent()
+  const uploadImageMutation = useUploadImage()
 
   // Check if user has permission
   const canCreateEvents = user?.role && ['manager', 'admin'].includes(user.role)
@@ -151,7 +154,7 @@ export const CreateEventScreen: React.FC = () => {
       setEventData(prev => ({ ...prev, uploadingImage: true }))
 
       try {
-        const response = await eventAPI.uploadEventImage(asset)
+        const response = await uploadImageMutation.mutateAsync({ file: asset, type: 'event' })
 
         setEventData(prev => ({
           ...prev,
@@ -255,19 +258,10 @@ export const CreateEventScreen: React.FC = () => {
 
       console.log('formatttedData event', formattedData)
 
-      const response = await eventAPI.createEvent(formattedData)
+      const response = await createEventMutation.mutateAsync(formattedData)
       const eventId = response.event.id
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-
-      // Show toast notification
-      Toast.show({
-        type: 'success',
-        text1: 'Event Created! 🎉',
-        text2: 'Your event has been created successfully',
-        position: 'top',
-        visibilityTime: 3000,
-      })
 
       // Navigate to the event details page
       // Using reset to ensure the Events tab refreshes when user goes back

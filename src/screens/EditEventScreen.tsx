@@ -29,7 +29,8 @@ import {
   SKILL_LEVELS,
   SKILL_LEVELS_DISPLAY,
 } from '../constants/eventConstants'
-import { eventAPI, uploadAPI } from '../services/api'
+import { useEvent, useUpdateEvent, useDeleteEvent } from '../hooks/queries/useEventQueries'
+import { useUploadImage } from '../hooks/queries/useUploadQueries'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
 
@@ -58,7 +59,6 @@ export const EditEventScreen: React.FC = () => {
   const route = useRoute<any>()
   const { eventId } = route.params
 
-  const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
   const [showStartDateTimePicker, setShowStartDateTimePicker] = useState(false)
   const [showEndDateTimePicker, setShowEndDateTimePicker] = useState(false)
@@ -85,15 +85,15 @@ export const EditEventScreen: React.FC = () => {
     requirements: '',
   })
 
-  useEffect(() => {
-    fetchEventDetails()
-  }, [eventId])
+  // Use TanStack Query to fetch event
+  const { data: eventData, isLoading: loading } = useEvent(eventId)
+  const updateEventMutation = useUpdateEvent()
+  const deleteEventMutation = useDeleteEvent()
+  const uploadImageMutation = useUploadImage()
 
-  const fetchEventDetails = async () => {
-    try {
-      setLoading(true)
-      const response = await eventAPI.getEvent(eventId)
-      const event = response.event
+  useEffect(() => {
+    if (eventData?.event) {
+      const event = eventData.event
 
       // Set datetime for pickers
       const startDateTime = event.start_date_time ? new Date(event.start_date_time) : new Date()
@@ -126,19 +126,8 @@ export const EditEventScreen: React.FC = () => {
       if (event.image_url) {
         setSelectedImage(event.image_url)
       }
-    } catch (error) {
-      console.error('Error fetching event:', error)
-      Toast.show({
-        type: 'error',
-        text1: 'Error',
-        text2: 'Failed to load event details',
-        position: 'top',
-      })
-      navigation.goBack()
-    } finally {
-      setLoading(false)
     }
-  }
+  }, [eventData])
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -183,7 +172,7 @@ export const EditEventScreen: React.FC = () => {
       // Upload new image if selected
       if (imageFile && selectedImage !== formData.image_url) {
         try {
-          const uploadResult = await uploadAPI.uploadImage(imageFile, 'event')
+          const uploadResult = await uploadImageMutation.mutateAsync({ file: imageFile, type: 'event' })
           imageUrl = uploadResult.url
         } catch (uploadError) {
           console.error('Error uploading image:', uploadError)
@@ -216,21 +205,12 @@ export const EditEventScreen: React.FC = () => {
         image_url: imageUrl || undefined,
       }
 
-      await eventAPI.updateEvent(eventId, updateData)
+      await updateEventMutation.mutateAsync({ id: eventId, data: updateData })
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      Toast.show({
-        type: 'success',
-        text1: 'Success',
-        text2: 'Event updated successfully',
-        position: 'top',
-      })
-
-      // Navigate back and trigger refresh
-      navigation.navigate('EventDetails', { 
-        eventId, 
-        refresh: Date.now() // Force refresh with timestamp
-      })
+      
+      // Just go back - the cache will be updated automatically
+      navigation.goBack()
     } catch (error: any) {
       console.error('Error updating event:', error)
       Toast.show({
@@ -269,25 +249,13 @@ export const EditEventScreen: React.FC = () => {
           onPress: async () => {
             try {
               setSaving(true)
-              await eventAPI.deleteEvent(eventId)
+              await deleteEventMutation.mutateAsync(eventId)
 
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-              Toast.show({
-                type: 'success',
-                text1: 'Success',
-                text2: 'Event deleted successfully',
-                position: 'top',
-              })
-
+              
               navigation.navigate('Events')
             } catch (error: any) {
               console.error('Error deleting event:', error)
-              Toast.show({
-                type: 'error',
-                text1: 'Error',
-                text2: error.response?.data?.error || 'Failed to delete event',
-                position: 'top',
-              })
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
             } finally {
               setSaving(false)

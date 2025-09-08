@@ -4,7 +4,9 @@ import { LinearGradient } from 'expo-linear-gradient'
 import type React from 'react'
 import { useEffect, useRef } from 'react'
 import {
+  ActivityIndicator,
   Animated,
+  FlatList,
   Image,
   Platform,
   ScrollView,
@@ -16,7 +18,8 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useAuth } from '../contexts/AuthContext'
+import { EventCard } from '../components/events/EventCard'
+import { useEvents } from '../hooks/queries/useEventQueries'
 import { fs, hs, ms, vs } from '../utils/responsive'
 
 // Move AnimatedCard component outside to avoid recreation on every render
@@ -56,14 +59,16 @@ const AnimatedCard = ({ children, delay = 0 }: { children: React.ReactNode; dela
   )
 }
 
-export const DashboardScreen = () => {
+export const HomeScreen = () => {
   const navigation = useNavigation<any>()
-  const { user } = useAuth()
   const { width } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const isSmallScreen = width < 350
   const fadeAnim = useRef(new Animated.Value(0)).current
   const slideAnim = useRef(new Animated.Value(50)).current
+  
+  // Fetch upcoming events
+  const { data: eventsData, isLoading: eventsLoading } = useEvents()
 
   // Calculate actual stats from dance sessions
   // These values are now placeholders - integrate with your dance tracking system
@@ -270,8 +275,53 @@ export const DashboardScreen = () => {
             </View>
           </AnimatedCard>
 
-          {/* Challenges Section */}
+          {/* Upcoming Events Section */}
           <AnimatedCard delay={500}>
+            <View style={styles.eventsSection}>
+              <View style={styles.eventsSectionHeader}>
+                <Text style={styles.sectionTitle}>Upcoming Events</Text>
+                <TouchableOpacity onPress={() => navigation.navigate('Events')}>
+                  <Text style={styles.seeAll}>See All</Text>
+                </TouchableOpacity>
+              </View>
+
+              {eventsLoading ? (
+                <View style={styles.loadingContainer}>
+                  <ActivityIndicator size="small" color="#B967FF" />
+                </View>
+              ) : eventsData?.events && eventsData.events.length > 0 ? (
+                <FlatList
+                  horizontal
+                  data={eventsData.events.slice(0, 5)}
+                  renderItem={({ item }) => (
+                    <View style={styles.eventCardWrapper}>
+                      <EventCard
+                        event={item}
+                        onPress={() => navigation.navigate('EventDetails', { eventId: item.id })}
+                        isAttending={item.is_registered}
+                      />
+                    </View>
+                  )}
+                  keyExtractor={item => item.id}
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={styles.eventsListContent}
+                />
+              ) : (
+                <View style={styles.emptyEventsContainer}>
+                  <Text style={styles.emptyEventsText}>No upcoming events</Text>
+                  <TouchableOpacity
+                    style={styles.exploreButton}
+                    onPress={() => navigation.navigate('Events')}
+                  >
+                    <Text style={styles.exploreButtonText}>Explore Events</Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </View>
+          </AnimatedCard>
+
+          {/* Challenges Section */}
+          <AnimatedCard delay={600}>
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
                 <Text style={styles.sectionTitle}>Daily Challenges</Text>
@@ -558,6 +608,54 @@ const styles = StyleSheet.create({
     gap: hs(4),
   },
   challengeRewardText: {
+    fontSize: fs(14),
+    fontWeight: '600',
+    color: 'white',
+  },
+  eventCardWrapper: {
+    width: hs(280),
+    marginRight: hs(12),
+  },
+  eventsSection: {
+    marginBottom: vs(20),
+  },
+  eventsSectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: hs(20),
+    marginBottom: vs(16),
+  },
+  eventsListContent: {
+    paddingHorizontal: hs(20),
+  },
+  loadingContainer: {
+    height: vs(200),
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyEventsContainer: {
+    height: vs(150),
+    justifyContent: 'center',
+    alignItems: 'center',
+    backgroundColor: 'rgba(255, 255, 255, 0.03)',
+    borderRadius: ms(16),
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.05)',
+    marginHorizontal: hs(20),
+  },
+  emptyEventsText: {
+    fontSize: fs(16),
+    color: 'rgba(255, 255, 255, 0.5)',
+    marginBottom: vs(16),
+  },
+  exploreButton: {
+    paddingHorizontal: hs(24),
+    paddingVertical: vs(10),
+    backgroundColor: '#B967FF',
+    borderRadius: ms(20),
+  },
+  exploreButtonText: {
     fontSize: fs(14),
     fontWeight: '600',
     color: 'white',

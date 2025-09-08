@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
+  FlatList,
   RefreshControl,
   SafeAreaView,
   ScrollView,
@@ -13,14 +14,15 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { ProfileActions } from '../components/profile/ProfileActions'
+import { EventCard } from '../components/events/EventCard'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
 import { ProfileInfo } from '../components/profile/ProfileInfo'
 import { ProfileStats } from '../components/profile/ProfileStats'
 import type { DanceBond } from '../contexts/AppContext'
 import { type User, useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
-import { userAPI } from '../services/api/userAPI'
+import { useUserEvents } from '../hooks/queries/useEventQueries'
+import { useUser } from '../hooks/queries/useUserQueries'
 import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
 
 type RootStackParamList = {
@@ -34,11 +36,25 @@ export const UserProfileScreen: React.FC = () => {
   const route = useRoute<UserProfileRouteProp>()
   const { theme } = useTheme()
   const { user: currentUser } = useAuth()
-  const [profileUser, setProfileUser] = useState<User | null>(route.params?.user || null)
-  const [loading, setLoading] = useState(!route.params?.user)
   const [refreshing, setRefreshing] = useState(false)
+  
+  // Use TanStack Query to fetch user profile
+  const { data: userData, isLoading: loading, refetch } = useUser(
+    route.params?.userId || '',
+    {
+      enabled: !!route.params?.userId && !route.params?.user,
+    }
+  )
+  
+  // Use provided user or fetched user
+  const profileUser = route.params?.user || userData?.user || null
 
   const isOwnProfile = currentUser?.privy_id === profileUser?.privy_id
+  
+  // Fetch user's joined events
+  const { data: userEventsData, isLoading: eventsLoading } = useUserEvents({
+    enabled: isOwnProfile,
+  })
 
   // Placeholder values - integrate with your app's data management
   const wallet = {
@@ -55,7 +71,6 @@ export const UserProfileScreen: React.FC = () => {
 
   const fetchUserProfile = async () => {
     if (route.params?.user) {
-      setProfileUser(route.params.user)
       return
     }
 
@@ -65,30 +80,20 @@ export const UserProfileScreen: React.FC = () => {
       return
     }
 
-    try {
-      setLoading(true)
-      const response = await userAPI.getUserById(route.params.userId)
-      if (response.user) {
-        setProfileUser(response.user)
-      } else {
-        Alert.alert('Error', 'User not found')
-        navigation.goBack()
-      }
-    } catch {
-      Alert.alert('Error', 'Failed to load user profile')
-      navigation.goBack()
-    } finally {
-      setLoading(false)
-    }
+    // Refetch using TanStack Query
+    await refetch()
   }
 
   useEffect(() => {
-    fetchUserProfile()
-  }, [route.params?.userId])
+    if (!route.params?.user && !route.params?.userId) {
+      Alert.alert('Error', 'User information not provided')
+      navigation.goBack()
+    }
+  }, [route.params])
 
   const handleRefresh = async () => {
     setRefreshing(true)
-    await fetchUserProfile()
+    await refetch()
     setRefreshing(false)
   }
 
@@ -191,15 +196,35 @@ export const UserProfileScreen: React.FC = () => {
 
           <ProfileInfo user={profileUser} />
 
-          {isOwnProfile ? (
-            <ProfileActions
-              isOwnProfile={true}
-              onEditProfile={handleEditProfile}
-              onSettings={handleSettings}
-              onWallet={handleWallet}
-              onSignOut={handleSignOut}
-            />
-          ) : (
+          {/* Joined Events Section - Only show for own profile */}
+          {isOwnProfile && userEventsData?.events && userEventsData.events.length > 0 && (
+            <View style={styles.eventsSection}>
+              <View style={styles.sectionHeader}>
+                <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Your Events</Text>
+                <TouchableOpacity onPress={() => navigation.navigate('Events' as never)}>
+                  <Text style={[styles.seeAllText, { color: theme.colors.primary }]}>See All</Text>
+                </TouchableOpacity>
+              </View>
+              <FlatList
+                horizontal
+                data={userEventsData.events.slice(0, 5)}
+                renderItem={({ item }) => (
+                  <View style={styles.eventCardWrapper}>
+                    <EventCard
+                      event={item}
+                      onPress={() => navigation.navigate('EventDetails' as never, { eventId: item.id })}
+                      isAttending={true}
+                    />
+                  </View>
+                )}
+                keyExtractor={item => item.id}
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.eventsListContent}
+              />
+            </View>
+          )}
+
+          {!isOwnProfile && (
             <View style={styles.actionButtons}>
               <TouchableOpacity
                 style={[styles.followButton, { backgroundColor: theme.colors.primary }]}
@@ -218,6 +243,9 @@ export const UserProfileScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
           )}
+          
+          {/* Add some bottom padding for better scrolling */}
+          <View style={{ height: 50 }} />
       </ScrollView>
     </LinearGradient>
   )
@@ -286,5 +314,31 @@ const styles = StyleSheet.create({
   messageButtonText: {
     fontSize: 16,
     fontWeight: '600',
+  },
+  eventsSection: {
+    marginTop: 20,
+    marginBottom: 20,
+  },
+  sectionHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    marginBottom: 16,
+  },
+  sectionTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  seeAllText: {
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  eventCardWrapper: {
+    width: 280,
+    marginRight: 12,
+  },
+  eventsListContent: {
+    paddingHorizontal: 20,
   },
 })

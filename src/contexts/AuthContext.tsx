@@ -1,4 +1,5 @@
 import { usePrivy } from '@privy-io/expo'
+import { useQueryClient } from '@tanstack/react-query'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import type React from 'react'
 import {
@@ -6,9 +7,11 @@ import {
   type ReactNode,
   useContext,
   useEffect,
-  useState,
+  useMemo,
 } from 'react'
-import { setPrivyAccessToken, userAPI } from '../services/api'
+import { useUpdateProfile, useUserProfile } from '../hooks/queries/useUserQueries'
+import { setPrivyAccessToken } from '../utils/privyConfig'
+import { setPrivyInstance } from '../utils/privyUtils'
 
 // User type - only what's needed for auth
 export interface User {
@@ -52,103 +55,84 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 
 // Provider Component
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [user, setUser] = useState<User | null>(null)
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const privy = usePrivy()
+  const { user: privyUser, logout: privyLogout, getAccessToken, isReady } = privy
+  const queryClient = useQueryClient()
   
-  const { user: privyUser, logout: privyLogout, getAccessToken, isReady } = usePrivy()
+  // Use TanStack Query for user profile
+  const { 
+    data: profileData, 
+    isLoading: profileLoading, 
+    error: profileError, 
+    refetch: refetchProfile 
+  } = useUserProfile({
+    enabled: !!privyUser && isReady,
+  })
+  
+  const updateProfileMutation = useUpdateProfile()
 
-  // Set the Privy access token function when it's available
+  // Set the Privy instance and access token function when available
   useEffect(() => {
+    // Set the Privy instance for use outside React components
+    setPrivyInstance(privy)
+    
+    // Set the access token function for backward compatibility
     if (getAccessToken) {
       setPrivyAccessToken(getAccessToken)
     }
-  }, [getAccessToken])
+  }, [privy, getAccessToken])
 
-  // Sync Privy auth state with app state and fetch user from backend
-  useEffect(() => {
-    // Wait for Privy to be ready
-    if (!isReady) {
-      return
-    }
-
-    const fetchUserFromBackend = async () => {
-      if (!privyUser) {
-        // No user, set authenticated to false
-        setIsAuthenticated(false)
-        setUser(null)
-        return
-      }
-
-      // User is present, set authenticated to true
-      setIsAuthenticated(true)
-      setIsLoading(true)
-
-      try {
-        // Fetch user profile from backend
-        const response = await userAPI.getProfile()
-        const backendUser = response.user
-
-        // Map backend user to app user format
-        const appUser: User = {
-          id: backendUser.privy_id,
-          privy_id: backendUser.privy_id,
-          role: backendUser.role || 'user',
-          email: backendUser.email,
-          wallet_address: backendUser.wallet_address,
-          username: backendUser.username,
-          display_name: backendUser.display_name,
-          bio: backendUser.bio,
-          avatar_url: backendUser.avatar_url,
-          cover_image_url: backendUser.cover_image_url,
-          location: backendUser.location,
-          city: backendUser.city,
-          website: backendUser.website,
-          instagram: backendUser.instagram,
-          tiktok: backendUser.tiktok,
-          youtube: backendUser.youtube,
-          twitter: backendUser.twitter,
-          dance_styles: backendUser.dance_styles || [],
-          skill_level: backendUser.skill_level || 'Beginner',
-          age: backendUser.age,
-          pronouns: backendUser.pronouns,
-          created_at: backendUser.created_at,
-          updated_at: backendUser.updated_at,
-        }
-
-        setUser(appUser)
-      } catch (error) {
-        console.error('Error fetching user from backend:', error)
-        setError('Failed to load user profile')
-        
-        // If backend fetch fails, create basic user from Privy data
-        const fallbackUser: User = {
+  // Compute user object from profile data
+  const user = useMemo(() => {
+    if (!profileData?.user) {
+      // If no profile data but we have a Privy user, create fallback
+      if (privyUser && !profileLoading) {
+        return {
           id: privyUser.id || '',
           privy_id: privyUser.id || '',
           email: (privyUser as any).email?.address || (privyUser as any).email || undefined,
           display_name: undefined,
           created_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
-        }
-        setUser(fallbackUser)
-      } finally {
-        setIsLoading(false)
+        } as User
       }
+      return null
     }
-
-    // Fetch user when Privy is ready and we have a user
-    if (privyUser) {
-      fetchUserFromBackend()
-    }
-  }, [isReady, privyUser])
+    
+    const backendUser = profileData.user
+    return {
+      id: backendUser.privy_id,
+      privy_id: backendUser.privy_id,
+      role: backendUser.role || 'user',
+      email: backendUser.email,
+      wallet_address: backendUser.wallet_address,
+      username: backendUser.username,
+      display_name: backendUser.display_name,
+      bio: backendUser.bio,
+      avatar_url: backendUser.avatar_url,
+      cover_image_url: backendUser.cover_image_url,
+      location: backendUser.location,
+      city: backendUser.city,
+      website: backendUser.website,
+      instagram: backendUser.instagram,
+      tiktok: backendUser.tiktok,
+      youtube: backendUser.youtube,
+      twitter: backendUser.twitter,
+      dance_styles: backendUser.dance_styles || [],
+      skill_level: backendUser.skill_level || 'Beginner',
+      age: backendUser.age,
+      pronouns: backendUser.pronouns,
+      created_at: backendUser.created_at,
+      updated_at: backendUser.updated_at,
+    } as User
+  }, [profileData, privyUser, profileLoading])
 
   const logout = async () => {
     try {
       await privyLogout()
       await AsyncStorage.multiRemove(['@danz_wallet', '@danz_sessions'])
-      setUser(null)
-      setIsAuthenticated(false)
+      // Clear all queries when logging out
+      queryClient.clear()
     } catch (error) {
       console.error('Logout error:', error)
     }
@@ -158,18 +142,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     if (!user) return
 
     try {
-      // Update via API
-      const result = await userAPI.updateProfile(updates as any)
-
-      if (result.user) {
-        // Update local state with the returned user data
-        // This ensures we have the latest data including transformed image URLs
-        const updatedUser = {
-          ...user,
-          ...result.user,
-        }
-        setUser(updatedUser)
-      }
+      // Use the mutation to update profile
+      await updateProfileMutation.mutateAsync(updates as any)
     } catch (error) {
       console.error('Error updating profile:', error)
       throw error
@@ -178,60 +152,28 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const refreshUser = async () => {
     if (!privyUser) return
-
-    try {
-      const response = await userAPI.getProfile()
-      const backendUser = response.user
-
-      const appUser: User = {
-        id: backendUser.privy_id,
-        privy_id: backendUser.privy_id,
-        role: backendUser.role || 'user',
-        email: backendUser.email,
-        wallet_address: backendUser.wallet_address,
-        username: backendUser.username,
-        display_name: backendUser.display_name,
-        bio: backendUser.bio,
-        avatar_url: backendUser.avatar_url,
-        cover_image_url: backendUser.cover_image_url,
-        location: backendUser.location,
-        city: backendUser.city,
-        website: backendUser.website,
-        instagram: backendUser.instagram,
-        tiktok: backendUser.tiktok,
-        youtube: backendUser.youtube,
-        twitter: backendUser.twitter,
-        dance_styles: backendUser.dance_styles || [],
-        skill_level: backendUser.skill_level || 'Beginner',
-        age: backendUser.age,
-        pronouns: backendUser.pronouns,
-        created_at: backendUser.created_at,
-        updated_at: backendUser.updated_at,
-      }
-
-      setUser(appUser)
-    } catch (error) {
-      console.error('Error refreshing user:', error)
-    }
+    
+    // Simply refetch the profile query
+    await refetchProfile()
   }
 
-  const value: AuthContextType = {
+  const contextValue: AuthContextType = {
     user,
-    isAuthenticated,
-    isLoading,
-    error,
+    isAuthenticated: !!privyUser && isReady,
+    isLoading: profileLoading || !isReady,
+    error: profileError ? profileError.message : null,
     logout,
     updateProfile,
     refreshUser,
   }
 
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>
 }
 
-// Custom hook to use the auth context
+// Hook to use auth context
 export const useAuth = () => {
   const context = useContext(AuthContext)
-  if (!context) {
+  if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider')
   }
   return context

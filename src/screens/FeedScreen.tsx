@@ -4,7 +4,6 @@ import { LinearGradient } from 'expo-linear-gradient'
 import React, { useState } from 'react'
 import {
   Alert,
-  Dimensions,
   RefreshControl,
   SafeAreaView,
   ScrollView,
@@ -18,8 +17,6 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { designSystem } from '../styles/designSystem'
-
-const { width: screenWidth } = Dimensions.get('window')
 
 interface FeedPost {
   id: string
@@ -160,14 +157,7 @@ export const FeedScreen: React.FC = () => {
           💬 Feed
         </Text>
       </TouchableOpacity>
-      <TouchableOpacity
-        style={[styles.tab, selectedTab === 'bonds' && styles.activeTab]}
-        onPress={() => setSelectedTab('bonds')}
-      >
-        <Text style={[styles.tabText, selectedTab === 'bonds' && styles.activeTabText]}>
-          🤝 Bonds ({state.user?.bonds?.length || 0})
-        </Text>
-      </TouchableOpacity>
+    
     </View>
   )
 
@@ -175,7 +165,7 @@ export const FeedScreen: React.FC = () => {
     <TouchableOpacity style={styles.createPostContainer}>
       <View style={styles.createPostAvatar}>
         <Text style={styles.createPostAvatarText}>
-          {state.user?.name?.charAt(0).toUpperCase() || 'D'}
+          {user?.display_name?.charAt(0).toUpperCase() || 'D'}
         </Text>
       </View>
       <View style={styles.createPostInput}>
@@ -291,54 +281,6 @@ export const FeedScreen: React.FC = () => {
     )
   }
 
-  const renderBonds = () => (
-    <View style={styles.bondsContainer}>
-      {state.user?.bonds && state.user.bonds.length > 0 ? (
-        state.user.bonds.map(bond => (
-          <View key={bond.id} style={styles.bondCard}>
-            <View style={styles.bondHeader}>
-              <View style={styles.bondAvatar}>
-                <Text style={styles.bondAvatarText}>{bond.partnerAvatar || '💃'}</Text>
-              </View>
-              <View style={styles.bondInfo}>
-                <Text style={styles.bondPartnerName}>{bond.partnerName}</Text>
-                <Text style={styles.bondLevel}>Level {bond.level} Bond</Text>
-                <Text style={styles.bondStats}>
-                  {bond.eventCount || 0} events together • {bond.strength || 0}% strength
-                </Text>
-              </View>
-              <View style={styles.bondLevelBadge}>
-                <Text style={styles.bondLevelText}>{bond.level}</Text>
-              </View>
-            </View>
-
-            <View style={styles.bondProgress}>
-              <View style={styles.progressBar}>
-                <View style={[styles.progressFill, { width: `${bond.strength || 0}%` }]} />
-              </View>
-            </View>
-
-            <TouchableOpacity style={styles.bondActionButton}>
-              <Text style={styles.bondActionText}>View Bond Details</Text>
-            </TouchableOpacity>
-          </View>
-        ))
-      ) : (
-        <View style={styles.emptyBonds}>
-          <MaterialCommunityIcons
-            name="account-heart"
-            size={64}
-            color={designSystem.colors.textSecondary}
-          />
-          <Text style={styles.emptyBondsTitle}>No Dance Bonds Yet</Text>
-          <Text style={styles.emptyBondsText}>
-            Tag other dancers in your posts to create meaningful connections!
-          </Text>
-        </View>
-      )}
-    </View>
-  )
-
   const getTimeAgo = (timestamp: Date): string => {
     const now = new Date()
     const diffInHours = Math.floor((now.getTime() - timestamp.getTime()) / (1000 * 60 * 60))
@@ -379,7 +321,7 @@ export const FeedScreen: React.FC = () => {
             {mockFeedPosts.map(renderFeedPost)}
           </>
         ) : (
-          renderBonds()
+          <></>
         )}
         <View style={styles.bottomSpacer} />
       </ScrollView>

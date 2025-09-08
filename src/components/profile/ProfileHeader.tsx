@@ -65,8 +65,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
               <Feather name="arrow-left" size={24} color="#fff" />
             </TouchableOpacity>
           )}
+          <View style={{ flex: 1 }} />
           {isOwnProfile && onEditProfilePress && (
-            <TouchableOpacity onPress={onEditProfilePress} style={styles.actionButton}>
+            <TouchableOpacity onPress={onEditProfilePress} style={[styles.actionButton, styles.editButton]}>
               <Ionicons name="pencil" size={24} color="#fff" />
             </TouchableOpacity>
           )}
@@ -161,7 +162,8 @@ const styles = StyleSheet.create({
     paddingTop: Platform.OS === 'ios' ? 10 : 40,
   },
   backButton: {
-    marginRight: 'auto',
+  },
+  editButton: {
   },
   actionButton: {
     backgroundColor: 'rgba(0, 0, 0, 0.3)',

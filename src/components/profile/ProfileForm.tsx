@@ -15,7 +15,8 @@ import {
 } from 'react-native'
 import type { User } from '../../contexts/AppContext'
 import { useTheme } from '../../contexts/ThemeContext'
-import { uploadAPI, userAPI } from '../../services/api'
+import { useCheckUsername } from '../../hooks/queries/useUserQueries'
+import { useUploadImage } from '../../hooks/queries/useUploadQueries'
 import { compressImage, formatFileSize } from '../../utils/imageUtils'
 import { ImageLoader } from '../ui/ImageLoader'
 
@@ -62,6 +63,16 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
   const [usernameError, setUsernameError] = useState('')
   const [usernameAvailable, setUsernameAvailable] = useState(false)
   const [usernameDebounceTimer, setUsernameDebounceTimer] = useState<NodeJS.Timeout | null>(null)
+  const [usernameToCheck, setUsernameToCheck] = useState('')
+  
+  // Use TanStack Query hooks
+  const uploadImageMutation = useUploadImage()
+  const { data: usernameCheckData, refetch: checkUsernameAvailability } = useCheckUsername(
+    usernameToCheck,
+    {
+      enabled: false, // Manual control
+    }
+  )
 
   const [formData, setFormData] = useState<Partial<User>>({
     username: initialData.username || '',
@@ -163,7 +174,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
         }
 
         // Upload the compressed image
-        const uploadResult = await uploadAPI.uploadImage(compressedAsset, type)
+        const uploadResult = await uploadImageMutation.mutateAsync({ file: compressedAsset, type })
 
         // Update form data with uploaded URL
         if (type === 'avatar') {
@@ -224,9 +235,13 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
     }
 
     setCheckingUsername(true)
+    setUsernameToCheck(username)
+    
     try {
-      const response = await userAPI.checkUsername(username)
-      if (!response.available) {
+      const result = await checkUsernameAvailability()
+      const available = result.data?.available || false
+      
+      if (!available) {
         setUsernameError('Username is already taken')
         setUsernameAvailable(false)
         return false

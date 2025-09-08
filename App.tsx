@@ -21,12 +21,14 @@ const VideoView = Platform.OS === 'web' ? View : require('expo-video').VideoView
 const useVideoPlayer = Platform.OS === 'web' ? () => null : require('expo-video').useVideoPlayer
 
 import { usePrivy } from '@privy-io/expo'
+import { QueryClientProvider } from '@tanstack/react-query'
 // Context Providers for Auth & Payments
 import { PrivyProviderWrapper } from './src/config/privy'
 import { AccessibilityProvider } from './src/contexts/AccessibilityContext'
 // Context Providers
 import { AuthProvider, useAuth } from './src/contexts/AuthContext'
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext'
+import { queryClient } from './src/lib/queryClient'
 
 // import { StripeProviderWrapper } from './src/config/stripe';
 
@@ -39,7 +41,6 @@ import { AuthScreen } from './src/screens/AuthScreen'
 import { CreateEventScreen } from './src/screens/CreateEventScreen'
 import { CryptoPaymentScreen } from './src/screens/CryptoPaymentScreen'
 import { DanceScreen } from './src/screens/DanceScreen'
-import { DashboardScreen } from './src/screens/DashboardScreen'
 import { EditEventScreen } from './src/screens/EditEventScreen'
 import { EditProfileScreen } from './src/screens/EditProfileScreen'
 import { EventDetailsScreen } from './src/screens/EventDetailsScreen'
@@ -47,6 +48,7 @@ import { EventsScreen } from './src/screens/EventsScreen'
 // import { StripeSubscriptionScreen } from './src/screens/StripeSubscriptionScreen'; // Disabled for Expo Go
 import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen'
 import { FeedScreen } from './src/screens/FeedScreen'
+import { HomeScreen } from './src/screens/HomeScreen'
 import { NotificationScreen } from './src/screens/NotificationScreen'
 import { NotificationSettingsScreen } from './src/screens/NotificationSettingsScreen'
 import { OnboardingScreen } from './src/screens/OnboardingScreen'
@@ -67,7 +69,7 @@ function MainTabs() {
         }}
         tabBar={props => <CustomTabBar {...props} onDanzPress={() => setShowDanceModal(true)} />}
       >
-        <Tab.Screen name="Home" component={DashboardScreen} />
+        <Tab.Screen name="Home" component={HomeScreen} />
         <Tab.Screen name="Events" component={EventsScreen} />
         <Tab.Screen name="Feed" component={FeedScreen} />
         <Tab.Screen name="Profile" component={UserScreen} />
@@ -318,16 +320,18 @@ const { width: screenWidth } = Dimensions.get('window')
 export default function App() {
   return (
     <PrivyProviderWrapper>
-      <ThemeProvider>
-        <AccessibilityProvider>
-          <AuthProvider>
-            {/* this app provider is temp, will be removed soon */}
-            <AppProvider>
-              <AppContent />
-            </AppProvider>
-          </AuthProvider>
-        </AccessibilityProvider>
-      </ThemeProvider>
+      <QueryClientProvider client={queryClient}>
+        <ThemeProvider>
+          <AccessibilityProvider>
+            <AuthProvider>
+              {/* this app provider is temp, will be removed soon */}
+              <AppProvider>
+                <AppContent />
+              </AppProvider>
+            </AuthProvider>
+          </AccessibilityProvider>
+        </ThemeProvider>
+      </QueryClientProvider>
     </PrivyProviderWrapper>
   )
 }

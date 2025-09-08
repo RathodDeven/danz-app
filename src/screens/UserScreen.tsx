@@ -8,6 +8,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
 } from 'react-native'
 import { ProfileActions } from '../components/profile/ProfileActions'
@@ -54,6 +55,10 @@ export const UserScreen: React.FC = () => {
     } catch {
       Alert.alert('Error', 'Failed to sign out. Please try again.')
     }
+  }
+  
+  const handleViewProfile = () => {
+    navigation.navigate('UserProfile' as never, { userId: user?.privy_id, user })
   }
 
   if (!user) {
@@ -104,6 +109,7 @@ export const UserScreen: React.FC = () => {
 
           <ProfileActions
             isOwnProfile={true}
+            onViewProfile={handleViewProfile}
             onEditProfile={handleEditProfile}
             onSettings={handleSettings}
             onWallet={handleWallet}

@@ -5,6 +5,7 @@ import { useTheme } from '../../contexts/ThemeContext'
 
 interface ProfileActionsProps {
   onEditProfile?: () => void
+  onViewProfile?: () => void
   onSettings?: () => void
   onSignOut?: () => void
   onWallet?: () => void
@@ -13,6 +14,7 @@ interface ProfileActionsProps {
 
 export const ProfileActions: React.FC<ProfileActionsProps> = ({
   onEditProfile,
+  onViewProfile,
   onSettings,
   onSignOut,
   onWallet,
@@ -40,6 +42,14 @@ export const ProfileActions: React.FC<ProfileActionsProps> = ({
   }
 
   const actions = [
+    {
+      icon: 'eye-outline',
+      iconType: 'ionicons',
+      label: 'View Profile',
+      onPress: onViewProfile,
+      color: theme.colors.secondary,
+      show: isOwnProfile && onViewProfile,
+    },
     {
       icon: 'person-outline',
       iconType: 'ionicons',

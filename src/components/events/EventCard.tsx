@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons'
 import type React from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import type { Event } from '../../services/api'
+import type { Event } from '../../hooks/queries/useEventQueries'
 import { designSystem } from '../../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../../styles/responsive'
 import { getDifficultyColor } from '../../utils/eventHelpers'
@@ -13,44 +13,68 @@ import { ImageLoader } from '../ui/ImageLoader'
 interface EventCardProps {
   event: Event
   onPress: () => void
+  isAttending?: boolean
 }
 
-export const EventCard: React.FC<EventCardProps> = ({ event, onPress }) => {
+export const EventCard: React.FC<EventCardProps> = ({ event, onPress, isAttending }) => {
   const handlePress = () => {
     // Pass the entire event data when navigating
     onPress()
   }
 
   // Check if event is past
-  const isPastEvent = new Date(event.start_date_time) < new Date()
+  const isPastEvent = new Date(event.end_date_time) < new Date()
   const timeRemaining = !isPastEvent ? getTimeUntilEvent(event.start_date_time) : null
+  
+  // Determine attendance status
+  const isRegistered = isAttending || event.is_registered
+  const hasAttended = isRegistered && isPastEvent
   return (
     <TouchableOpacity onPress={handlePress} activeOpacity={0.9} style={styles.eventCardTouchable}>
       <View style={styles.eventCard}>
         {/* Event Image */}
-        {event.image_url ? (
-          <ImageLoader
-            source={{ uri: getCoverUrl(event.image_url, 'thumbnail') }}
-            style={styles.eventImage}
-            placeholderColor={`${designSystem.colors.primary}20`}
-          />
-        ) : (
-          <View style={[styles.eventImage, styles.eventImagePlaceholder]}>
-            <Text style={styles.eventEmoji}>
-              {event.category === 'salsa'
-                ? '💃'
-                : event.category === 'hip-hop'
-                  ? '🎤'
-                  : event.category === 'contemporary'
-                    ? '🩰'
-                    : '🕺'}
-            </Text>
-          </View>
-        )}
+        <View style={styles.imageContainer}>
+          {event.image_url ? (
+            <ImageLoader
+              source={{ uri: getCoverUrl(event.image_url, 'thumbnail') }}
+              style={styles.eventImage}
+              placeholderColor={`${designSystem.colors.primary}20`}
+            />
+          ) : (
+            <View style={[styles.eventImage, styles.eventImagePlaceholder]}>
+              <Text style={styles.eventEmoji}>
+                {event.category === 'salsa'
+                  ? '💃'
+                  : event.category === 'hip-hop'
+                    ? '🎤'
+                    : event.category === 'contemporary'
+                      ? '🩰'
+                      : '🕺'}
+              </Text>
+            </View>
+          )}
+          
+          {/* Attending/Attended Indicator */}
+          {isRegistered && (
+            <View style={[
+              styles.attendingBadge,
+              hasAttended && styles.attendedBadge
+            ]}>
+              <Ionicons 
+                name={hasAttended ? "checkmark-done" : "calendar-outline"} 
+                size={16} 
+                color="#FFFFFF" 
+              />
+              <Text style={styles.attendingText}>
+                {hasAttended ? 'Attended' : 'Attending'}
+              </Text>
+            </View>
+          )}
+        </View>
 
         {/* Content Container */}
         <View style={styles.eventContent}>
-          {/* Header with Title and Price */}
+          {/* Header with Title and Participants */}
           <View style={styles.eventHeader}>
             <View style={styles.titleSection}>
               <Text style={styles.eventTitle} numberOfLines={2}>
@@ -58,15 +82,13 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress }) => {
               </Text>
               {timeRemaining && <Text style={styles.timeRemaining}>{timeRemaining}</Text>}
             </View>
-            {event.price_usd && event.price_usd > 0 ? (
-              <View style={styles.priceTag}>
-                <Text style={styles.priceText}>${event.price_usd}</Text>
-              </View>
-            ) : (
-              <View style={[styles.priceTag, styles.freeTag]}>
-                <Text style={styles.freeText}>FREE</Text>
-              </View>
-            )}
+            <View style={styles.participantsTag}>
+              <Ionicons name="people" size={16} color={designSystem.colors.white} />
+              <Text style={styles.participantsText}>
+                {event.registration_count || 0}
+                {event.max_capacity ? `/${event.max_capacity}` : ''}
+              </Text>
+            </View>
           </View>
 
           {/* Date and Time */}
@@ -97,35 +119,23 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress }) => {
             </Text>
           </View>
 
-          {/* Footer with Stats and Action */}
-          <View style={styles.eventFooter}>
-            <View style={styles.eventStats}>
-              {/* Attendees */}
-              <View style={styles.statItem}>
-                <Ionicons name="people-outline" size={16} color={designSystem.colors.primary} />
-                <Text style={styles.statText}>
-                  {event.registration_count || 0}
-                  {event.max_capacity ? `/${event.max_capacity}` : ''}
+          {/* Footer with Skill Level */}
+          {event.skill_level && event.skill_level !== 'all' && (
+            <View style={styles.eventFooter}>
+              <View
+                style={[
+                  styles.skillBadge,
+                  { backgroundColor: `${getDifficultyColor(event.skill_level)}15` },
+                ]}
+              >
+                <Text
+                  style={[styles.skillText, { color: getDifficultyColor(event.skill_level) }]}
+                >
+                  {event.skill_level.charAt(0).toUpperCase() + event.skill_level.slice(1)}
                 </Text>
               </View>
-
-              {/* Skill Level */}
-              {event.skill_level && event.skill_level !== 'all' && (
-                <View
-                  style={[
-                    styles.skillBadge,
-                    { backgroundColor: `${getDifficultyColor(event.skill_level)}15` },
-                  ]}
-                >
-                  <Text
-                    style={[styles.skillText, { color: getDifficultyColor(event.skill_level) }]}
-                  >
-                    {event.skill_level.charAt(0).toUpperCase() + event.skill_level.slice(1)}
-                  </Text>
-                </View>
-              )}
             </View>
-          </View>
+          )}
         </View>
       </View>
     </TouchableOpacity>
@@ -143,6 +153,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: `${designSystem.colors.white}10`,
   },
+  imageContainer: {
+    position: 'relative',
+  },
   eventImage: {
     width: '100%',
     height: verticalScale(180),
@@ -155,6 +168,26 @@ const styles = StyleSheet.create({
   },
   eventEmoji: {
     fontSize: moderateScale(48),
+  },
+  attendingBadge: {
+    position: 'absolute',
+    top: scale(12),
+    right: scale(12),
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: designSystem.colors.primary,
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(6),
+    borderRadius: moderateScale(20),
+    gap: scale(4),
+  },
+  attendedBadge: {
+    backgroundColor: `${designSystem.colors.textSecondary}90`,
+  },
+  attendingText: {
+    fontSize: moderateScale(12),
+    fontWeight: '600',
+    color: designSystem.colors.white,
   },
   eventContent: {
     padding: moderateScale(16),
@@ -181,23 +214,18 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginTop: verticalScale(2),
   },
-  priceTag: {
-    backgroundColor: designSystem.colors.primary,
-    paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(4),
+  participantsTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: `${designSystem.colors.primary}20`,
+    paddingHorizontal: scale(10),
+    paddingVertical: verticalScale(6),
     borderRadius: moderateScale(12),
+    gap: scale(4),
   },
-  freeTag: {
-    backgroundColor: designSystem.colors.success,
-  },
-  priceText: {
-    fontSize: moderateScale(14),
-    fontWeight: '700',
-    color: designSystem.colors.white,
-  },
-  freeText: {
-    fontSize: moderateScale(12),
-    fontWeight: '700',
+  participantsText: {
+    fontSize: moderateScale(13),
+    fontWeight: '600',
     color: designSystem.colors.white,
   },
   eventDateTime: {

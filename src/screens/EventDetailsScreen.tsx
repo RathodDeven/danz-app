@@ -3,7 +3,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import * as Haptics from 'expo-haptics'
 import { LinearGradient } from 'expo-linear-gradient'
 import type React from 'react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
@@ -13,51 +13,39 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import Toast from 'react-native-toast-message'
 import { ImageLoader } from '../components/ui/ImageLoader'
 import { useAuth } from '../contexts/AuthContext'
-import { type Event, eventAPI } from '../services/api'
+import {
+  useCancelRegistration,
+  useEvent,
+  useRegisterForEvent,
+} from '../hooks/queries/useEventQueries'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
-import { getEventStatus, isEventOngoing, isEventPast, isEventUpcoming } from '../utils/eventStatusHelpers'
+import {
+  getEventStatus,
+  isEventOngoing,
+  isEventPast,
+  isEventUpcoming,
+} from '../utils/eventStatusHelpers'
 import { getTimeUntilEvent } from '../utils/formatters/timeFormatter'
 import { getCoverUrl } from '../utils/supabaseTransforms'
-import { formatEventDateTimeRange } from '../utils/timezone/timezoneHelpers'
+import { formatEventTimes, getTimezone } from '../utils/eventDateHelpers'
 
 export const EventDetailsScreen: React.FC = () => {
   const { user } = useAuth()
   const navigation = useNavigation<any>()
   const route = useRoute<any>()
-  const { eventId, eventData, refresh } = route.params // Accept eventId, eventData, and refresh trigger
+  const { eventId } = route.params // Only need eventId now
 
-  const [event, setEvent] = useState<Event | null>(eventData || null)
-  const [loading, setLoading] = useState(!eventData) // Only load if no data passed
   const [actionLoading, setActionLoading] = useState(false)
 
-  useEffect(() => {
-    // Fetch if we don't have event data or if refresh is triggered
-    if ((!event && eventId) || refresh) {
-      fetchEventDetails()
-    }
-  }, [eventId, refresh])
+  // Use TanStack Query to fetch event
+  const { data: eventData, isLoading: loading } = useEvent(eventId)
+  const registerMutation = useRegisterForEvent()
+  const cancelRegistrationMutation = useCancelRegistration()
 
-  const fetchEventDetails = async () => {
-    try {
-      setLoading(true)
-      const response = await eventAPI.getEvent(eventId)
-      setEvent(response.event)
-    } catch (error) {
-      console.error('Error fetching event:', error)
-      Toast.show({
-        type: 'error',
-        text1: 'Error',
-        text2: 'Failed to load event details',
-        position: 'top',
-      })
-    } finally {
-      setLoading(false)
-    }
-  }
+  const event = eventData?.event || null
 
   const handleJoinEvent = async () => {
     if (!user) {
@@ -72,29 +60,10 @@ export const EventDetailsScreen: React.FC = () => {
 
     try {
       setActionLoading(true)
-      await eventAPI.joinEvent(event.id)
-
+      await registerMutation.mutateAsync(event.id)
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      Toast.show({
-        type: 'success',
-        text1: 'Joined Successfully! 🎉',
-        text2: 'You have registered for this event',
-        position: 'top',
-      })
-
-      // Update local state
-      setEvent({ ...event, is_registered: true })
-
-      // Optionally refresh to get updated participant count
-      fetchEventDetails()
     } catch (error: any) {
       console.error('Error joining event:', error)
-      Toast.show({
-        type: 'error',
-        text1: 'Error',
-        text2: error.response?.data?.error || 'Failed to join event',
-        position: 'top',
-      })
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
     } finally {
       setActionLoading(false)
@@ -112,29 +81,10 @@ export const EventDetailsScreen: React.FC = () => {
 
           try {
             setActionLoading(true)
-            await eventAPI.leaveEvent(event.id)
-
+            await cancelRegistrationMutation.mutateAsync(event.id)
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-            Toast.show({
-              type: 'info',
-              text1: 'Registration Cancelled',
-              text2: 'You have left this event',
-              position: 'top',
-            })
-
-            // Update local state
-            setEvent({ ...event, is_registered: false })
-
-            // Optionally refresh to get updated participant count
-            fetchEventDetails()
           } catch (error: any) {
             console.error('Error leaving event:', error)
-            Toast.show({
-              type: 'error',
-              text1: 'Error',
-              text2: error.response?.data?.error || 'Failed to leave event',
-              position: 'top',
-            })
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
           } finally {
             setActionLoading(false)
@@ -235,8 +185,13 @@ export const EventDetailsScreen: React.FC = () => {
               placeholderColor={`${designSystem.colors.white}10`}
             />
           ) : (
-            <View style={styles.placeholderImage}>
-              <Ionicons name="image-outline" size={60} color={designSystem.colors.textSecondary} />
+            <View style={[styles.eventImage, styles.placeholderImage]}>
+              <LinearGradient
+                colors={['#1a1a1a', '#2a2a2a']}
+                style={StyleSheet.absoluteFillObject}
+              />
+              <Ionicons name="musical-notes" size={60} color={`${designSystem.colors.primary}40`} />
+              <Text style={styles.placeholderText}>Dance Event</Text>
             </View>
           )}
 
@@ -335,7 +290,13 @@ export const EventDetailsScreen: React.FC = () => {
               <Ionicons name="calendar-outline" size={20} color={designSystem.colors.primary} />
               <View style={styles.dateTimeInfo}>
                 <Text style={styles.infoText}>
-                  {formatEventDateTimeRange(event.start_date_time, event.end_date_time, true)}
+                  {formatEventTimes(event.start_date_time, event.end_date_time).date}
+                </Text>
+                <Text style={styles.infoSubText}>
+                  {formatEventTimes(event.start_date_time, event.end_date_time).time} ({getTimezone()})
+                </Text>
+                <Text style={styles.durationText}>
+                  Duration: {formatEventTimes(event.start_date_time, event.end_date_time).duration}
                 </Text>
               </View>
             </View>
@@ -390,11 +351,6 @@ export const EventDetailsScreen: React.FC = () => {
                       event.facilitator.username ||
                       event.facilitator_name}
                   </Text>
-                  {event.facilitator.bio && (
-                    <Text style={styles.facilitatorBio} numberOfLines={2}>
-                      {event.facilitator.bio}
-                    </Text>
-                  )}
                 </View>
                 <Ionicons
                   name="chevron-forward"
@@ -489,48 +445,78 @@ export const EventDetailsScreen: React.FC = () => {
 
       {/* Action Button - Show based on event status */}
       <View style={styles.actionButtonContainer}>
-        {isUpcoming && !isOwner ? (
-          <TouchableOpacity
-            style={[
-              styles.actionButton,
-              event.is_registered && styles.leaveButton,
-              actionLoading && styles.disabledButton,
-            ]}
-            onPress={event.is_registered ? handleLeaveEvent : handleJoinEvent}
-            disabled={actionLoading}
-          >
-            <LinearGradient
-              colors={event.is_registered ? ['#666', '#444'] : designSystem.colors.gradients.primary}
-              style={styles.actionButtonGradient}
+        {/* Show join/leave button for upcoming events (including owners) */}
+        {isUpcoming ? (
+          <>
+            {isOwner && (
+              <View style={styles.ownerInfoContainer}>
+                <Ionicons
+                  name="shield-checkmark-outline"
+                  size={20}
+                  color={designSystem.colors.primary}
+                />
+                <Text style={styles.ownerInfoText}>
+                  You are hosting this event
+                </Text>
+              </View>
+            )}
+            <TouchableOpacity
+              style={[
+                styles.actionButton,
+                event.is_registered && styles.leaveButton,
+                actionLoading && styles.disabledButton,
+              ]}
+              onPress={event.is_registered ? handleLeaveEvent : handleJoinEvent}
+              disabled={actionLoading}
             >
-              {actionLoading ? (
-                <ActivityIndicator color={designSystem.colors.white} />
-              ) : (
-                <>
-                  <Ionicons
-                    name={event.is_registered ? 'exit-outline' : 'add-circle-outline'}
-                    size={24}
-                    color={designSystem.colors.white}
-                  />
-                  <Text style={styles.actionButtonText}>
-                    {event.is_registered ? 'Leave Event' : 'Join Event'}
-                  </Text>
-                </>
-              )}
-            </LinearGradient>
-          </TouchableOpacity>
-        ) : (
+              <LinearGradient
+                colors={
+                  event.is_registered ? ['#666', '#444'] : designSystem.colors.gradients.primary
+                }
+                style={styles.actionButtonGradient}
+              >
+                {actionLoading ? (
+                  <ActivityIndicator color={designSystem.colors.white} />
+                ) : (
+                  <>
+                    <Ionicons
+                      name={event.is_registered ? 'exit-outline' : 'add-circle-outline'}
+                      size={24}
+                      color={designSystem.colors.white}
+                    />
+                    <Text style={styles.actionButtonText}>
+                      {event.is_registered ? 'Leave Event' : 'Join Event'}
+                    </Text>
+                  </>
+                )}
+              </LinearGradient>
+            </TouchableOpacity>
+          </>
+        ) : isOngoing ? (
+          /* Show ongoing status */
           <View style={styles.statusInfoContainer}>
-            <Ionicons 
-              name={isOngoing ? 'time-outline' : 'checkmark-circle-outline'} 
-              size={24} 
-              color={isOngoing ? designSystem.colors.primary : designSystem.colors.textSecondary} 
+            <Ionicons
+              name="time-outline"
+              size={24}
+              color={designSystem.colors.primary}
             />
             <Text style={styles.statusInfoText}>
-              {isOngoing ? 'Event is currently ongoing' : 'Event has ended'}
+              Event is currently ongoing
             </Text>
           </View>
-        )}
+        ) : isPastEvent ? (
+          /* Show ended status */
+          <View style={styles.statusInfoContainer}>
+            <Ionicons
+              name="checkmark-circle-outline"
+              size={24}
+              color={designSystem.colors.textSecondary}
+            />
+            <Text style={styles.statusInfoText}>
+              Event has ended
+            </Text>
+          </View>
+        ) : null}
       </View>
     </View>
   )
@@ -545,7 +531,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   scrollContent: {
-    paddingBottom: verticalScale(100),
+    paddingBottom: verticalScale(150), // Increased to prevent content hiding
   },
   loadingContainer: {
     flex: 1,
@@ -591,8 +577,8 @@ const styles = StyleSheet.create({
   },
   headerBackButton: {
     position: 'absolute',
-    top: verticalScale(50),
-    left: scale(20),
+    top: verticalScale(20), // Reduced top padding
+    left: scale(12), // Reduced side padding
   },
   backButtonCircle: {
     width: scale(40),
@@ -604,8 +590,8 @@ const styles = StyleSheet.create({
   },
   editButton: {
     position: 'absolute',
-    top: verticalScale(50),
-    right: scale(20),
+    top: verticalScale(20), // Reduced top padding
+    right: scale(12), // Reduced side padding
   },
   editButtonCircle: {
     width: scale(40),
@@ -855,9 +841,16 @@ const styles = StyleSheet.create({
     bottom: 0,
     left: 0,
     right: 0,
-    padding: scale(20),
-    paddingBottom: verticalScale(40),
+    padding: scale(16),
+    paddingBottom: verticalScale(30),
     backgroundColor: designSystem.colors.dark,
+    borderTopWidth: 1,
+    borderTopColor: `${designSystem.colors.white}10`,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 5,
   },
   actionButton: {
     borderRadius: moderateScale(24),
@@ -871,7 +864,7 @@ const styles = StyleSheet.create({
   },
   actionButtonGradient: {
     flexDirection: 'row',
-    paddingVertical: verticalScale(16),
+    paddingVertical: verticalScale(14), // Reduced padding
     alignItems: 'center',
     justifyContent: 'center',
     gap: scale(8),
@@ -892,5 +885,30 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(16),
     fontWeight: '500',
     color: designSystem.colors.textSecondary,
+  },
+  ownerInfoContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: verticalScale(8), // Reduced padding
+    gap: scale(6),
+    marginBottom: verticalScale(8), // Reduced margin
+  },
+  ownerInfoText: {
+    fontSize: moderateScale(14),
+    fontWeight: '500',
+    color: designSystem.colors.primary,
+  },
+  placeholderText: {
+    fontSize: moderateScale(16),
+    color: designSystem.colors.textSecondary,
+    marginTop: verticalScale(10),
+    fontWeight: '500',
+  },
+  durationText: {
+    fontSize: moderateScale(14),
+    color: designSystem.colors.primary,
+    marginTop: verticalScale(4),
+    fontWeight: '500',
   },
 })
