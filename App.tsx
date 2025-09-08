@@ -21,14 +21,13 @@ const VideoView = Platform.OS === 'web' ? View : require('expo-video').VideoView
 const useVideoPlayer = Platform.OS === 'web' ? () => null : require('expo-video').useVideoPlayer
 
 import { usePrivy } from '@privy-io/expo'
-import { QueryClientProvider } from '@tanstack/react-query'
 // Context Providers for Auth & Payments
 import { PrivyProviderWrapper } from './src/config/privy'
 import { AccessibilityProvider } from './src/contexts/AccessibilityContext'
 // Context Providers
 import { AuthProvider, useAuth } from './src/contexts/AuthContext'
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext'
-import { queryClient } from './src/lib/queryClient'
+import { QueryProvider } from './src/providers/QueryProvider'
 
 // import { StripeProviderWrapper } from './src/config/stripe';
 
@@ -320,7 +319,7 @@ const { width: screenWidth } = Dimensions.get('window')
 export default function App() {
   return (
     <PrivyProviderWrapper>
-      <QueryClientProvider client={queryClient}>
+      <QueryProvider>
         <ThemeProvider>
           <AccessibilityProvider>
             <AuthProvider>
@@ -331,7 +330,7 @@ export default function App() {
             </AuthProvider>
           </AccessibilityProvider>
         </ThemeProvider>
-      </QueryClientProvider>
+      </QueryProvider>
     </PrivyProviderWrapper>
   )
 }

@@ -1,22 +1,16 @@
 // Central export for all TanStack Query hooks
 
+// Re-export query keys for convenience
+export { queryKeys } from '../../lib/queryKeys'
+// Re-export API for convenience
+export { api } from '../../providers/QueryProvider'
 // Event hooks
 export * from './useEventQueries'
-
-// User hooks
-export * from './useUserQueries'
-
 // Feed hooks
 export * from './useFeedQueries'
-
 // Upload hooks
 export * from './useUploadQueries'
-
 // Export specific upload hooks for convenience
 export { useUploadImage } from './useUploadQueries'
-
-// Re-export query keys for convenience
-export { queryKeys } from '@/lib/queryClient'
-
-// Re-export API client hook
-export { useApiClient } from '../useApiClient'
+// User hooks
+export * from './useUserQueries'

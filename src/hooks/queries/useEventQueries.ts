@@ -6,8 +6,8 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import Toast from 'react-native-toast-message'
-import { queryKeys } from '../../lib/queryClient'
-import { useApiClient } from '../useApiClient'
+import { queryKeys } from '../../lib/queryKeys'
+import { api } from '../../providers/QueryProvider'
 
 // Types
 export interface Event {
@@ -96,7 +96,7 @@ export interface EventRegistration {
   payment_amount?: number
 }
 
-// Note: API functions are now created inside each hook to use the useApiClient hook
+// Note: API functions use the authenticated client from QueryProvider
 
 // Query Hooks
 
@@ -105,11 +105,9 @@ export const useEvents = (
   filters?: EventFilters,
   options?: Omit<UseQueryOptions<{ events: Event[] }, Error>, 'queryKey' | 'queryFn'>,
 ) => {
-  const api = useApiClient()
-
   return useQuery({
     queryKey: queryKeys.eventsList(filters),
-    queryFn: () => api.get<{ events: Event[] }>('/api/events', { params: filters }),
+    queryFn: () => api.get<{ events: Event[] }>('/api/events', filters),
     staleTime: 1000 * 60 * 2, // 2 minutes
     ...options,
   })
@@ -120,8 +118,6 @@ export const useEvent = (
   eventId: string,
   options?: Omit<UseQueryOptions<{ event: Event }, Error>, 'queryKey' | 'queryFn'>,
 ) => {
-  const api = useApiClient()
-
   return useQuery({
     queryKey: queryKeys.event(eventId),
     queryFn: () => api.get<{ event: Event }>(`/api/events/${eventId}`),
@@ -135,8 +131,6 @@ export const useEvent = (
 export const useUserEvents = (
   options?: Omit<UseQueryOptions<{ events: Event[] }, Error>, 'queryKey' | 'queryFn'>,
 ) => {
-  const api = useApiClient()
-
   return useQuery({
     queryKey: queryKeys.userEvents('me'),
     queryFn: () => api.get<{ events: Event[] }>('/api/events/user/events'),
@@ -149,8 +143,6 @@ export const useUserEvents = (
 export const useMyCreatedEvents = (
   options?: Omit<UseQueryOptions<{ events: Event[] }, Error>, 'queryKey' | 'queryFn'>,
 ) => {
-  const api = useApiClient()
-
   return useQuery({
     queryKey: queryKeys.myCreatedEvents(),
     queryFn: () => api.get<{ events: Event[] }>('/api/events/user/created-events'),
@@ -163,8 +155,6 @@ export const useMyCreatedEvents = (
 export const usePastEvents = (
   options?: Omit<UseQueryOptions<{ events: Event[] }, Error>, 'queryKey' | 'queryFn'>,
 ) => {
-  const api = useApiClient()
-
   return useQuery({
     queryKey: queryKeys.pastEvents(),
     queryFn: () => api.get<{ events: Event[] }>('/api/events/past'),
@@ -179,7 +169,6 @@ export const usePastEvents = (
 export const useCreateEvent = (
   options?: UseMutationOptions<{ event: Event }, Error, CreateEventData>,
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -215,7 +204,6 @@ export const useUpdateEvent = (
     { id: string; data: Partial<CreateEventData> }
   >,
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -249,7 +237,6 @@ export const useUpdateEvent = (
 export const useDeleteEvent = (
   options?: UseMutationOptions<{ message: string }, Error, string>,
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -283,7 +270,6 @@ export const useDeleteEvent = (
 export const useRegisterForEvent = (
   options?: UseMutationOptions<{ registration: EventRegistration }, Error, string>,
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -320,7 +306,6 @@ export const useRegisterForEvent = (
 export const useCancelRegistration = (
   options?: UseMutationOptions<{ message: string }, Error, string>,
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
 
   return useMutation({

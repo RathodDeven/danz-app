@@ -6,8 +6,8 @@ import {
   useQueryClient,
 } from '@tanstack/react-query'
 import Toast from 'react-native-toast-message'
-import { queryKeys } from '../../lib/queryClient'
-import { useApiClient } from '../useApiClient'
+import { queryKeys } from '../../lib/queryKeys'
+import { api } from '../../providers/QueryProvider'
 
 // Types
 export interface User {
@@ -67,7 +67,6 @@ export interface UpdateProfileData {
 export const useUserProfile = (
   options?: Omit<UseQueryOptions<{ user: User }, Error>, 'queryKey' | 'queryFn'>,
 ) => {
-  const api = useApiClient()
 
   return useQuery({
     queryKey: queryKeys.userProfile(),
@@ -82,7 +81,6 @@ export const useUser = (
   userId: string,
   options?: Omit<UseQueryOptions<{ user: User }, Error>, 'queryKey' | 'queryFn'>,
 ) => {
-  const api = useApiClient()
 
   return useQuery({
     queryKey: queryKeys.user(userId),
@@ -98,7 +96,6 @@ export const useUserByUsername = (
   username: string,
   options?: Omit<UseQueryOptions<{ user: User }, Error>, 'queryKey' | 'queryFn'>,
 ) => {
-  const api = useApiClient()
 
   return useQuery({
     queryKey: queryKeys.userByUsername(username),
@@ -114,7 +111,6 @@ export const useCheckUsername = (
   username: string,
   options?: Omit<UseQueryOptions<{ available: boolean }, Error>, 'queryKey' | 'queryFn'>,
 ) => {
-  const api = useApiClient()
 
   return useQuery({
     queryKey: queryKeys.checkUsername(username),
@@ -131,7 +127,6 @@ export const useCheckUsername = (
 export const useUpdateProfile = (
   options?: UseMutationOptions<{ user: User }, Error, UpdateProfileData>,
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -176,7 +171,6 @@ export const useUpdateProfile = (
 export const useDeleteAccount = (
   options?: UseMutationOptions<{ message: string }, Error, void>,
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -205,7 +199,6 @@ export const useDeleteAccount = (
 
 // Follow/Unfollow user (for future implementation)
 export const useFollowUser = (options?: UseMutationOptions<{ message: string }, Error, string>) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
 
   return useMutation({
@@ -236,7 +229,6 @@ export const useFollowUser = (options?: UseMutationOptions<{ message: string }, 
 export const useUnfollowUser = (
   options?: UseMutationOptions<{ message: string }, Error, string>,
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
 
   return useMutation({

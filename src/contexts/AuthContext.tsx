@@ -6,12 +6,9 @@ import {
   createContext,
   type ReactNode,
   useContext,
-  useEffect,
   useMemo,
 } from 'react'
 import { useUpdateProfile, useUserProfile } from '../hooks/queries/useUserQueries'
-import { setPrivyAccessToken } from '../utils/privyConfig'
-import { setPrivyInstance } from '../utils/privyUtils'
 
 // User type - only what's needed for auth
 export interface User {
@@ -56,7 +53,7 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 // Provider Component
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const privy = usePrivy()
-  const { user: privyUser, logout: privyLogout, getAccessToken, isReady } = privy
+  const { user: privyUser, logout: privyLogout, isReady } = privy
   const queryClient = useQueryClient()
   
   // Use TanStack Query for user profile
@@ -71,16 +68,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   
   const updateProfileMutation = useUpdateProfile()
 
-  // Set the Privy instance and access token function when available
-  useEffect(() => {
-    // Set the Privy instance for use outside React components
-    setPrivyInstance(privy)
-    
-    // Set the access token function for backward compatibility
-    if (getAccessToken) {
-      setPrivyAccessToken(getAccessToken)
-    }
-  }, [privy, getAccessToken])
 
   // Compute user object from profile data
   const user = useMemo(() => {

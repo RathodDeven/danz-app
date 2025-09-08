@@ -7,8 +7,8 @@ import {
   useInfiniteQuery,
   UseInfiniteQueryOptions
 } from '@tanstack/react-query'
-import { useApiClient } from '../useApiClient'
-import { queryKeys } from '@/lib/queryClient'
+import { api } from '@/providers/QueryProvider'
+import { queryKeys } from '@/lib/queryKeys'
 import Toast from 'react-native-toast-message'
 
 // Types
@@ -71,14 +71,11 @@ export const useFeedPosts = (
   filters?: { tag?: string; user_id?: string },
   options?: Omit<UseInfiniteQueryOptions<{ posts: FeedPost[]; hasMore: boolean }, Error>, 'queryKey' | 'queryFn'>
 ) => {
-  const api = useApiClient()
   
   return useInfiniteQuery({
     queryKey: queryKeys.feedPosts(filters),
     queryFn: ({ pageParam = 0 }) => 
-      api.get<{ posts: FeedPost[]; hasMore: boolean }>('/api/feed', {
-        params: { ...filters, offset: pageParam, limit: 10 }
-      }),
+      api.get<{ posts: FeedPost[]; hasMore: boolean }>('/api/feed', { ...filters, offset: pageParam, limit: 10 }),
     getNextPageParam: (lastPage, pages) => {
       if (!lastPage.hasMore) return undefined
       return pages.length * 10 // Offset for next page
@@ -93,7 +90,6 @@ export const useFeedPost = (
   postId: string,
   options?: Omit<UseQueryOptions<{ post: FeedPost }, Error>, 'queryKey' | 'queryFn'>
 ) => {
-  const api = useApiClient()
   
   return useQuery({
     queryKey: queryKeys.feedPost(postId),
@@ -109,7 +105,6 @@ export const useUserFeedPosts = (
   userId: string,
   options?: Omit<UseQueryOptions<{ posts: FeedPost[] }, Error>, 'queryKey' | 'queryFn'>
 ) => {
-  const api = useApiClient()
   
   return useQuery({
     queryKey: queryKeys.userFeedPosts(userId),
@@ -126,7 +121,6 @@ export const useUserFeedPosts = (
 export const useCreatePost = (
   options?: UseMutationOptions<{ post: FeedPost }, Error, CreatePostData>
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
   
   return useMutation({
@@ -164,7 +158,6 @@ export const useCreatePost = (
 export const useUpdatePost = (
   options?: UseMutationOptions<{ post: FeedPost }, Error, { id: string; data: Partial<CreatePostData> }>
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
   
   return useMutation({
@@ -205,7 +198,6 @@ export const useUpdatePost = (
 export const useDeletePost = (
   options?: UseMutationOptions<{ message: string }, Error, string>
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
   
   return useMutation({
@@ -240,7 +232,6 @@ export const useDeletePost = (
 export const useLikePost = (
   options?: UseMutationOptions<{ message: string }, Error, string>
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
   
   return useMutation({
@@ -282,7 +273,6 @@ export const useLikePost = (
 export const useUnlikePost = (
   options?: UseMutationOptions<{ message: string }, Error, string>
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
   
   return useMutation({
@@ -324,7 +314,6 @@ export const useUnlikePost = (
 export const useAddComment = (
   options?: UseMutationOptions<{ comment: Comment }, Error, { postId: string; data: CreateCommentData }>
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
   
   return useMutation({
@@ -358,7 +347,6 @@ export const useAddComment = (
 export const useDeleteComment = (
   options?: UseMutationOptions<{ message: string }, Error, { postId: string; commentId: string }>
 ) => {
-  const api = useApiClient()
   const queryClient = useQueryClient()
   
   return useMutation({

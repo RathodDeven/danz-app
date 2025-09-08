@@ -19,11 +19,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import Toast from 'react-native-toast-message'
 import { ImageLoader } from '../components/ui/ImageLoader'
 import { DANCE_STYLES } from '../constants/eventConstants'
 import { useAuth } from '../contexts/AuthContext'
-import { useCreateEvent, type CreateEventData } from '../hooks/queries/useEventQueries'
+import { type CreateEventData, useCreateEvent } from '../hooks/queries/useEventQueries'
 import { useUploadImage } from '../hooks/queries/useUploadQueries'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
@@ -38,9 +37,6 @@ export const CreateEventScreen: React.FC = () => {
 
   // Check if user has permission
   const canCreateEvents = user?.role && ['manager', 'admin'].includes(user.role)
-
-  console.log('[CreateEventScreen] User role:', user?.role)
-  console.log('[CreateEventScreen] Can create events:', canCreateEvents)
 
   const [loading, setLoading] = useState(false)
   const [currentStep, setCurrentStep] = useState(1)
