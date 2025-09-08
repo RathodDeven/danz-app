@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Alert,
   Animated,
-  Dimensions,
   RefreshControl,
   SafeAreaView,
   ScrollView,
@@ -22,8 +21,6 @@ import { useApp } from '../contexts/AppContext'
 import { designSystem } from '../styles/designSystem'
 import { fs, hs, ms, vs } from '../utils/responsive'
 
-const { width: screenWidth } = Dimensions.get('window')
-
 interface Transaction {
   id: string
   type: 'earned' | 'spent' | 'received' | 'sent' | 'reward' | 'bonus'
@@ -37,7 +34,7 @@ interface Transaction {
 
 export const WalletScreen: React.FC = () => {
   const navigation = useNavigation<any>()
-  const { state, dispatch } = useApp()
+  const { state } = useApp()
   const { wallet } = state
   const insets = useSafeAreaInsets()
 

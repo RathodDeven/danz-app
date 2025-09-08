@@ -14,7 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { useApp } from '../contexts/AppContext'
+import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { designSystem } from '../styles/designSystem'
 
@@ -33,7 +33,7 @@ interface Facilitator {
 }
 
 export const FacilitatorSupportScreen: React.FC = () => {
-  const { state } = useApp()
+  const { user } = useAuth()
   const { theme } = useTheme()
   const navigation = useNavigation()
   const [selectedType, setSelectedType] = useState<SupportType>('tip')
@@ -79,7 +79,7 @@ export const FacilitatorSupportScreen: React.FC = () => {
 
     // Check if user has enough DANZ
     if (paymentMethod === 'danz') {
-      const danzBalance = state.user?.danz_balance || 0
+      const danzBalance = user?.danz_balance || 0
       if (danzBalance < amount) {
         Alert.alert('Insufficient DANZ', `You need ${amount} DANZ but only have ${danzBalance}`, [
           { text: 'Cancel', style: 'cancel' },
@@ -364,7 +364,7 @@ export const FacilitatorSupportScreen: React.FC = () => {
         >
           <Text style={styles.danzIcon}>🪙</Text>
           <Text style={styles.paymentMethodText}>DANZ</Text>
-          <Text style={styles.balanceText}>Balance: {state.user?.danz_balance || 0}</Text>
+          <Text style={styles.balanceText}>Balance: {user?.danz_balance || 0}</Text>
         </TouchableOpacity>
 
         <TouchableOpacity

@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons'
-import { LinearGradient } from 'expo-linear-gradient'
 import React from 'react'
 import {
   StyleSheet,
@@ -12,18 +11,23 @@ import { designSystem } from '../../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../../styles/responsive'
 import { formatEventDate, formatTime } from '../../utils/formatters/dateFormatter'
 import { getDifficultyColor } from '../../utils/eventHelpers'
+import { getCoverUrl } from '../../utils/supabaseTransforms'
 import { ImageLoader } from '../ui/ImageLoader'
 
 interface EventCardProps {
   event: Event
   onPress: () => void
-  onJoinPress: (event: Event) => void
 }
 
-export const EventCard: React.FC<EventCardProps> = ({ event, onPress, onJoinPress }) => {
+export const EventCard: React.FC<EventCardProps> = ({ event, onPress }) => {
+  const handlePress = () => {
+    // Pass the entire event data when navigating
+    onPress()
+  }
+  
   return (
     <TouchableOpacity 
-      onPress={onPress}
+      onPress={handlePress}
       activeOpacity={0.9}
       style={styles.eventCardTouchable}
     >
@@ -31,7 +35,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, onJoinPres
         {/* Event Image */}
         {event.image_url ? (
           <ImageLoader
-            source={{ uri: event.image_url }}
+            source={{ uri: getCoverUrl(event.image_url, 'thumbnail') }}
             style={styles.eventImage}
             placeholderColor={`${designSystem.colors.primary}20`}
           />
@@ -125,25 +129,6 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, onJoinPres
               )}
             </View>
 
-            {/* Join Button */}
-            <TouchableOpacity 
-              style={styles.joinButton}
-              onPress={(e) => {
-                e.stopPropagation()
-                onJoinPress(event)
-              }}
-            >
-              <LinearGradient
-                colors={event.is_registered ? ['#4a4a4a', '#3a3a3a'] : designSystem.colors.gradients.primary}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={styles.joinButtonGradient}
-              >
-                <Text style={styles.joinButtonText}>
-                  {event.is_registered ? 'Joined' : 'Join'}
-                </Text>
-              </LinearGradient>
-            </TouchableOpacity>
           </View>
         </View>
       </View>
@@ -264,18 +249,5 @@ const styles = StyleSheet.create({
   skillText: {
     fontSize: moderateScale(11),
     fontWeight: '600',
-  },
-  joinButton: {
-    borderRadius: moderateScale(20),
-    overflow: 'hidden',
-  },
-  joinButtonGradient: {
-    paddingHorizontal: scale(20),
-    paddingVertical: verticalScale(8),
-  },
-  joinButtonText: {
-    color: designSystem.colors.white,
-    fontSize: moderateScale(13),
-    fontWeight: '700',
   },
 })

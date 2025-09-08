@@ -16,7 +16,6 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { NotificationItem, type NotificationItemProps } from '../components/NotificationItem'
-import { useApp } from '../contexts/AppContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { designSystem } from '../styles/designSystem'
 
@@ -135,7 +134,6 @@ const generateDummyNotifications = (): Notification[] => {
 export const NotificationScreen: React.FC = () => {
   const navigation = useNavigation()
   const { theme } = useTheme()
-  const { state } = useApp()
   const insets = useSafeAreaInsets()
 
   const [notifications, setNotifications] = useState<Notification[]>(generateDummyNotifications())

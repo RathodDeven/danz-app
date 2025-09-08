@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import * as Haptics from 'expo-haptics'
 import { LinearGradient } from 'expo-linear-gradient'
-import React, { useEffect, useState } from 'react'
+import type React from 'react'
+import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
@@ -14,65 +15,27 @@ import {
 } from 'react-native'
 import Toast from 'react-native-toast-message'
 import { ImageLoader } from '../components/ui/ImageLoader'
-import { useApp } from '../contexts/AppContext'
-import { eventAPI } from '../services/api'
+import { useAuth } from '../contexts/AuthContext'
+import { type Event, eventAPI } from '../services/api'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
-
-type Event = {
-  id: string
-  title: string
-  description?: string
-  category?: string
-  image_url?: string
-  date: string
-  start_time: string
-  end_time?: string
-  duration?: number
-  location_name: string
-  location_address?: string
-  location_city?: string
-  location_latitude?: number
-  location_longitude?: number
-  facilitator_id?: string
-  facilitator_name?: string
-  facilitator?: {
-    privy_id: string
-    username?: string
-    display_name?: string
-    avatar_url?: string
-    bio?: string
-  }
-  max_capacity?: number
-  current_capacity?: number
-  price_usd?: number
-  currency?: string
-  status?: string
-  is_featured?: boolean
-  skill_level?: string
-  is_virtual?: boolean
-  virtual_link?: string
-  requirements?: string
-  tags?: string[]
-  dance_styles?: string[]
-  is_registered?: boolean
-  user_registration_status?: string
-  participants?: any[]
-  registration_count?: number
-}
+import { getCoverUrl } from '../utils/supabaseTransforms'
 
 export const EventDetailsScreen: React.FC = () => {
-  const { state } = useApp()
+  const { user } = useAuth()
   const navigation = useNavigation<any>()
   const route = useRoute<any>()
-  const { eventId } = route.params
+  const { eventId, eventData } = route.params // Accept both eventId and eventData
 
-  const [event, setEvent] = useState<Event | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [event, setEvent] = useState<Event | null>(eventData || null)
+  const [loading, setLoading] = useState(!eventData) // Only load if no data passed
   const [actionLoading, setActionLoading] = useState(false)
 
   useEffect(() => {
-    fetchEventDetails()
+    // Only fetch if we don't have event data
+    if (!event && eventId) {
+      fetchEventDetails()
+    }
   }, [eventId])
 
   const fetchEventDetails = async () => {
@@ -94,7 +57,7 @@ export const EventDetailsScreen: React.FC = () => {
   }
 
   const handleJoinEvent = async () => {
-    if (!state.user) {
+    if (!user) {
       Alert.alert('Login Required', 'Please login to join events', [
         { text: 'Cancel', style: 'cancel' },
         { text: 'Login', onPress: () => navigation.navigate('Auth') },
@@ -102,10 +65,12 @@ export const EventDetailsScreen: React.FC = () => {
       return
     }
 
+    if (!event) return
+
     try {
       setActionLoading(true)
-      await eventAPI.joinEvent(eventId)
-      
+      await eventAPI.joinEvent(event.id)
+
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       Toast.show({
         type: 'success',
@@ -114,8 +79,11 @@ export const EventDetailsScreen: React.FC = () => {
         position: 'top',
       })
 
-      // Refresh event details
-      await fetchEventDetails()
+      // Update local state
+      setEvent({ ...event, is_registered: true })
+      
+      // Optionally refresh to get updated participant count
+      fetchEventDetails()
     } catch (error: any) {
       console.error('Error joining event:', error)
       Toast.show({
@@ -131,45 +99,46 @@ export const EventDetailsScreen: React.FC = () => {
   }
 
   const handleLeaveEvent = async () => {
-    Alert.alert(
-      'Leave Event',
-      'Are you sure you want to cancel your registration?',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Leave',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              setActionLoading(true)
-              await eventAPI.leaveEvent(eventId)
-              
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-              Toast.show({
-                type: 'info',
-                text1: 'Registration Cancelled',
-                text2: 'You have left this event',
-                position: 'top',
-              })
+    Alert.alert('Leave Event', 'Are you sure you want to cancel your registration?', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Leave',
+        style: 'destructive',
+        onPress: async () => {
+          if (!event) return
+          
+          try {
+            setActionLoading(true)
+            await eventAPI.leaveEvent(event.id)
 
-              // Refresh event details
-              await fetchEventDetails()
-            } catch (error: any) {
-              console.error('Error leaving event:', error)
-              Toast.show({
-                type: 'error',
-                text1: 'Error',
-                text2: error.response?.data?.error || 'Failed to leave event',
-                position: 'top',
-              })
-              Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
-            } finally {
-              setActionLoading(false)
-            }
-          },
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
+            Toast.show({
+              type: 'info',
+              text1: 'Registration Cancelled',
+              text2: 'You have left this event',
+              position: 'top',
+            })
+
+            // Update local state
+            setEvent({ ...event, is_registered: false })
+            
+            // Optionally refresh to get updated participant count
+            fetchEventDetails()
+          } catch (error: any) {
+            console.error('Error leaving event:', error)
+            Toast.show({
+              type: 'error',
+              text1: 'Error',
+              text2: error.response?.data?.error || 'Failed to leave event',
+              position: 'top',
+            })
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
+          } finally {
+            setActionLoading(false)
+          }
         },
-      ]
-    )
+      },
+    ])
   }
 
   const formatDate = (dateStr: string) => {
@@ -243,10 +212,7 @@ export const EventDetailsScreen: React.FC = () => {
         />
         <View style={styles.errorContainer}>
           <Text style={styles.errorText}>Event not found</Text>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => navigation.goBack()}
-          >
+          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
             <Text style={styles.backButtonText}>Go Back</Text>
           </TouchableOpacity>
         </View>
@@ -254,8 +220,14 @@ export const EventDetailsScreen: React.FC = () => {
     )
   }
 
-  const isOwner = event.facilitator_id === state.user?.privyId
-  const canEdit = isOwner || state.user?.role === 'admin'
+  const isOwner = event.facilitator_id === user?.privy_id
+  const canEdit = isOwner || user?.role === 'admin'
+  
+  // Check if event is past (completed, cancelled, or date passed)
+  const isPastEvent = event.status === 'completed' || 
+                      event.status === 'cancelled' || 
+                      new Date(event.date) < new Date(new Date().toDateString())
+
 
   return (
     <View style={styles.container}>
@@ -273,25 +245,18 @@ export const EventDetailsScreen: React.FC = () => {
         <View style={styles.imageContainer}>
           {event.image_url ? (
             <ImageLoader
-              source={{ uri: event.image_url }}
+              source={{ uri: getCoverUrl(event.image_url, 'full') }}
               style={styles.eventImage}
               placeholderColor={`${designSystem.colors.white}10`}
             />
           ) : (
             <View style={styles.placeholderImage}>
-              <Ionicons
-                name="image-outline"
-                size={60}
-                color={designSystem.colors.textSecondary}
-              />
+              <Ionicons name="image-outline" size={60} color={designSystem.colors.textSecondary} />
             </View>
           )}
-          
+
           {/* Back Button Overlay */}
-          <TouchableOpacity
-            style={styles.headerBackButton}
-            onPress={() => navigation.goBack()}
-          >
+          <TouchableOpacity style={styles.headerBackButton} onPress={() => navigation.goBack()}>
             <View style={styles.backButtonCircle}>
               <Ionicons name="arrow-back" size={24} color={designSystem.colors.white} />
             </View>
@@ -301,7 +266,7 @@ export const EventDetailsScreen: React.FC = () => {
           {canEdit && (
             <TouchableOpacity
               style={styles.editButton}
-              onPress={() => navigation.navigate('EditEvent', { eventId })}
+              onPress={() => navigation.navigate('EditEvent', { eventId: event.id })}
             >
               <View style={styles.editButtonCircle}>
                 <Ionicons name="pencil" size={20} color={designSystem.colors.white} />
@@ -314,10 +279,15 @@ export const EventDetailsScreen: React.FC = () => {
           {/* Title and Status */}
           <View style={styles.titleRow}>
             <Text style={styles.title}>{event.title}</Text>
-            {event.status && (
-              <View style={[styles.statusBadge, { backgroundColor: `${getStatusColor(event.status)}20` }]}>
-                <Text style={[styles.statusText, { color: getStatusColor(event.status) }]}>
-                  {event.status.charAt(0).toUpperCase() + event.status.slice(1)}
+            {(event.status || isPastEvent) && (
+              <View
+                style={[
+                  styles.statusBadge,
+                  { backgroundColor: `${getStatusColor(isPastEvent && !event.status ? 'completed' : event.status)}20` },
+                ]}
+              >
+                <Text style={[styles.statusText, { color: getStatusColor(isPastEvent && !event.status ? 'completed' : event.status) }]}>
+                  {isPastEvent && !event.status ? 'Past Event' : event.status?.charAt(0).toUpperCase() + (event.status?.slice(1) || '')}
                 </Text>
               </View>
             )}
@@ -331,9 +301,16 @@ export const EventDetailsScreen: React.FC = () => {
               </View>
             )}
             {event.skill_level && (
-              <View style={[styles.tag, { backgroundColor: `${getSkillLevelColor(event.skill_level)}20` }]}>
+              <View
+                style={[
+                  styles.tag,
+                  { backgroundColor: `${getSkillLevelColor(event.skill_level)}20` },
+                ]}
+              >
                 <Text style={[styles.tagText, { color: getSkillLevelColor(event.skill_level) }]}>
-                  {event.skill_level === 'all' ? 'All Levels' : event.skill_level.charAt(0).toUpperCase() + event.skill_level.slice(1)}
+                  {event.skill_level === 'all'
+                    ? 'All Levels'
+                    : event.skill_level.charAt(0).toUpperCase() + event.skill_level.slice(1)}
                 </Text>
               </View>
             )}
@@ -416,7 +393,9 @@ export const EventDetailsScreen: React.FC = () => {
                 )}
                 <View style={styles.facilitatorInfo}>
                   <Text style={styles.facilitatorName}>
-                    {event.facilitator.display_name || event.facilitator.username || event.facilitator_name}
+                    {event.facilitator.display_name ||
+                      event.facilitator.username ||
+                      event.facilitator_name}
                   </Text>
                   {event.facilitator.bio && (
                     <Text style={styles.facilitatorBio} numberOfLines={2}>
@@ -424,7 +403,11 @@ export const EventDetailsScreen: React.FC = () => {
                     </Text>
                   )}
                 </View>
-                <Ionicons name="chevron-forward" size={20} color={designSystem.colors.textSecondary} />
+                <Ionicons
+                  name="chevron-forward"
+                  size={20}
+                  color={designSystem.colors.textSecondary}
+                />
               </TouchableOpacity>
             </View>
           )}
@@ -458,7 +441,9 @@ export const EventDetailsScreen: React.FC = () => {
               <View style={styles.statItem}>
                 <Ionicons name="pricetag-outline" size={20} color={designSystem.colors.primary} />
                 <Text style={styles.statText}>
-                  {event.price_usd === 0 ? 'Free' : `$${event.price_usd} ${event.currency || 'USD'}`}
+                  {event.price_usd === 0
+                    ? 'Free'
+                    : `$${event.price_usd} ${event.currency || 'USD'}`}
                 </Text>
               </View>
             )}
@@ -473,7 +458,9 @@ export const EventDetailsScreen: React.FC = () => {
                   <TouchableOpacity
                     key={participant.privy_id || index}
                     style={styles.participantItem}
-                    onPress={() => navigation.navigate('UserProfile', { userId: participant.privy_id })}
+                    onPress={() =>
+                      navigation.navigate('UserProfile', { userId: participant.privy_id })
+                    }
                   >
                     {participant.avatar_url ? (
                       <ImageLoader
@@ -482,7 +469,11 @@ export const EventDetailsScreen: React.FC = () => {
                       />
                     ) : (
                       <View style={styles.participantAvatarPlaceholder}>
-                        <Ionicons name="person" size={16} color={designSystem.colors.textSecondary} />
+                        <Ionicons
+                          name="person"
+                          size={16}
+                          color={designSystem.colors.textSecondary}
+                        />
                       </View>
                     )}
                     <Text style={styles.participantName} numberOfLines={1}>
@@ -492,7 +483,9 @@ export const EventDetailsScreen: React.FC = () => {
                 ))}
                 {event.participants.length > 10 && (
                   <View style={styles.moreParticipants}>
-                    <Text style={styles.moreParticipantsText}>+{event.participants.length - 10}</Text>
+                    <Text style={styles.moreParticipantsText}>
+                      +{event.participants.length - 10}
+                    </Text>
                   </View>
                 )}
               </ScrollView>
@@ -501,8 +494,8 @@ export const EventDetailsScreen: React.FC = () => {
         </View>
       </ScrollView>
 
-      {/* Action Button */}
-      {!isOwner && event.status === 'upcoming' && (
+      {/* Action Button - Show for non-owners on upcoming events */}
+      
         <View style={styles.actionButtonContainer}>
           <TouchableOpacity
             style={[
@@ -515,9 +508,7 @@ export const EventDetailsScreen: React.FC = () => {
           >
             <LinearGradient
               colors={
-                event.is_registered
-                  ? ['#666', '#444']
-                  : designSystem.colors.gradients.primary
+                event.is_registered ? ['#666', '#444'] : designSystem.colors.gradients.primary
               }
               style={styles.actionButtonGradient}
             >
@@ -538,7 +529,6 @@ export const EventDetailsScreen: React.FC = () => {
             </LinearGradient>
           </TouchableOpacity>
         </View>
-      )}
     </View>
   )
 }
@@ -687,12 +677,12 @@ const styles = StyleSheet.create({
   danceStyleTag: {
     paddingHorizontal: scale(10),
     paddingVertical: verticalScale(4),
-    backgroundColor: `${designSystem.colors.accentPurple}20`,
+    backgroundColor: `${designSystem.colors.accent}20`,
     borderRadius: moderateScale(10),
   },
   danceStyleText: {
     fontSize: moderateScale(11),
-    color: designSystem.colors.accentPurple,
+    color: designSystem.colors.accent,
     fontWeight: '500',
   },
   infoSection: {
@@ -771,7 +761,7 @@ const styles = StyleSheet.create({
   },
   description: {
     fontSize: moderateScale(15),
-    color: designSystem.colors.textPrimary,
+    color: designSystem.colors.text,
     lineHeight: moderateScale(22),
   },
   requirementsSection: {
@@ -784,7 +774,7 @@ const styles = StyleSheet.create({
   },
   requirements: {
     fontSize: moderateScale(14),
-    color: designSystem.colors.textPrimary,
+    color: designSystem.colors.text,
     lineHeight: moderateScale(20),
   },
   statsRow: {

@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native'
 import { GradientButton } from '../components/ui/AnimatedComponents'
-import { useApp } from '../contexts/AppContext'
+import { useAuth } from '../contexts/AuthContext'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
 import { EmailLoginScreen } from './EmailLoginScreen'
@@ -25,11 +25,11 @@ interface AuthScreenProps {
 }
 
 export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
-  const { login: appLogin, state } = useApp()
   const [isLoading, setIsLoading] = useState(false)
   const [showEmailLogin, setShowEmailLogin] = useState(false)
+  const { isAuthenticated, user } = useAuth()
 
-  const { user, isReady } = usePrivy()
+  const { isReady } = usePrivy()
 
   // OAuth login hook (Privy will handle provider selection)
   const { login: oauthLogin } = useLoginWithOAuth()
@@ -43,13 +43,6 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
       // The user object from Privy is already available
 
       if (user) {
-        // Update app context with Privy user data
-        // No need to call backend or store tokens
-        await appLogin(
-          (user as any)?.email?.address || '',
-          '', // No password needed with Privy
-        )
-
         // Navigate to onboarding or main app based on user state
         if (navigation) {
           // Check if user needs onboarding
@@ -66,14 +59,14 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
     } finally {
       setIsLoading(false)
     }
-  }, [user, appLogin, navigation])
+  }, [user, navigation])
 
   // Auto-sync with backend when Privy auth changes
   useEffect(() => {
-    if (user && !state.isAuthenticated) {
+    if (user && !isAuthenticated) {
       // Only sync if Privy user exists but app state is not authenticated
       handlePrivyAuthentication()
-    } else if (user && state.isAuthenticated) {
+    } else if (user && isAuthenticated) {
       if (navigation) {
         navigation.reset({
           index: 0,
@@ -81,7 +74,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
         })
       }
     }
-  }, [user, state.isAuthenticated, navigation, handlePrivyAuthentication])
+  }, [user, isAuthenticated, navigation, handlePrivyAuthentication])
 
   const handleEmailLogin = () => {
     setShowEmailLogin(true)

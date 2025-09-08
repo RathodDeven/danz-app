@@ -44,4 +44,8 @@ export const userAPI = {
   getUserByUsername: async (username: string): Promise<GetUserByUsernameResponse> => {
     return apiWithAuth<GetUserByUsernameResponse>('GET', `/api/users/username/${username}`)
   },
+
+  getUserById: async (id: string): Promise<{ user: any }> => {
+    return apiWithAuth<{ user: any }>('GET', `/api/users/${id}`)
+  },
 }

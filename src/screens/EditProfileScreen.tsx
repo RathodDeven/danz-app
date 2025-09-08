@@ -3,15 +3,14 @@ import { useNavigation } from '@react-navigation/native'
 import type React from 'react'
 import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { ProfileForm } from '../components/profile/ProfileForm'
-import { useApp } from '../contexts/AppContext'
+import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
 
 export const EditProfileScreen: React.FC = () => {
   const navigation = useNavigation()
   const { theme } = useTheme()
-  const { state, updateProfile } = useApp()
-  const { user } = state
+  const { user, updateProfile } = useAuth()
 
   const handleSave = async (userData: any) => {
     try {

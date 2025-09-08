@@ -1,14 +1,14 @@
 import React from 'react'
 import {
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
 } from 'react-native'
 import { designSystem } from '../../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../../styles/responsive'
 
-export type EventTabType = 'upcoming' | 'joined' | 'created'
+export type EventTabType = 'upcoming' | 'joined' | 'past' | 'created'
 
 interface EventTabsProps {
   selectedTab: EventTabType
@@ -22,7 +22,12 @@ export const EventTabs: React.FC<EventTabsProps> = ({
   showCreatedTab = false,
 }) => {
   return (
-    <View style={styles.tabs}>
+    <ScrollView 
+      horizontal 
+      showsHorizontalScrollIndicator={false}
+      style={styles.tabsContainer}
+      contentContainerStyle={styles.tabsContent}
+    >
       <TouchableOpacity
         style={[styles.tab, selectedTab === 'upcoming' && styles.activeTab]}
         onPress={() => onTabChange('upcoming')}
@@ -40,6 +45,15 @@ export const EventTabs: React.FC<EventTabsProps> = ({
           Joined
         </Text>
       </TouchableOpacity>
+
+      <TouchableOpacity
+        style={[styles.tab, selectedTab === 'past' && styles.activeTab]}
+        onPress={() => onTabChange('past')}
+      >
+        <Text style={[styles.tabText, selectedTab === 'past' && styles.activeTabText]}>
+          Past
+        </Text>
+      </TouchableOpacity>
       
       {showCreatedTab && (
         <TouchableOpacity
@@ -51,32 +65,40 @@ export const EventTabs: React.FC<EventTabsProps> = ({
           </Text>
         </TouchableOpacity>
       )}
-    </View>
+    </ScrollView>
   )
 }
 
 const styles = StyleSheet.create({
-  tabs: {
-    flexDirection: 'row',
+  tabsContainer: {
+    marginBottom: verticalScale(16),
+    maxHeight: verticalScale(40),
+  },
+  tabsContent: {
     paddingHorizontal: scale(20),
-    marginBottom: verticalScale(20),
-    gap: scale(12),
+    gap: scale(10),
+    flexDirection: 'row',
+    alignItems: 'center',
   },
   tab: {
     paddingVertical: verticalScale(8),
-    paddingHorizontal: scale(16),
+    paddingHorizontal: scale(20),
     borderRadius: moderateScale(20),
-    backgroundColor: `${designSystem.colors.white}10`,
+    backgroundColor: `${designSystem.colors.white}08`,
+    borderWidth: 1,
+    borderColor: `${designSystem.colors.white}10`,
   },
   activeTab: {
     backgroundColor: designSystem.colors.primary,
+    borderColor: designSystem.colors.primary,
   },
   tabText: {
     fontSize: moderateScale(14),
     color: designSystem.colors.textSecondary,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   activeTabText: {
     color: designSystem.colors.white,
+    fontWeight: '700',
   },
 })

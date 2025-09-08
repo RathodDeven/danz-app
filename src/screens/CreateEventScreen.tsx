@@ -20,10 +20,19 @@ import {
   View,
 } from 'react-native'
 import { ImageLoader } from '../components/ui/ImageLoader'
+import {
+  DANCE_STYLES,
+  EVENT_CATEGORIES,
+  EVENT_CATEGORIES_DISPLAY,
+  EVENT_DEFAULTS,
+  SKILL_LEVELS,
+  SKILL_LEVELS_DISPLAY,
+} from '../constants/eventConstants'
 import { useApp } from '../contexts/AppContext'
 import { eventAPI, type CreateEventData } from '../services/api'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
+import { getCoverUrl } from '../utils/supabaseTransforms'
 import Toast from 'react-native-toast-message'
 
 export const CreateEventScreen: React.FC = () => {
@@ -138,28 +147,6 @@ export const CreateEventScreen: React.FC = () => {
     { id: 'advanced', title: 'Advanced', color: designSystem.colors.error },
   ]
 
-  const danceStyleOptions = [
-    'Salsa',
-    'Bachata',
-    'Hip-Hop',
-    'Breaking',
-    'Popping',
-    'Locking',
-    'Contemporary',
-    'Ballet',
-    'Jazz',
-    'Tap',
-    'Ballroom',
-    'Latin',
-    'Afrobeat',
-    'Dancehall',
-    'Voguing',
-    'Waacking',
-    'House',
-    'Krump',
-    'Ecstatic',
-    'Contact Improv',
-  ]
 
   const handleImagePick = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -403,7 +390,7 @@ export const CreateEventScreen: React.FC = () => {
 
             <Text style={styles.label}>Dance Styles (Select Multiple)</Text>
             <View style={styles.danceStylesGrid}>
-              {danceStyleOptions.map(style => {
+              {DANCE_STYLES.map(style => {
                 const isSelected = eventData.dance_styles.includes(style)
                 return (
                   <TouchableOpacity
@@ -474,7 +461,7 @@ export const CreateEventScreen: React.FC = () => {
               {eventData.image_url || localImageUri ? (
                 <View style={styles.imageContainer}>
                   <ImageLoader
-                    source={{ uri: localImageUri || eventData.image_url || '' }}
+                    source={{ uri: localImageUri || (eventData.image_url ? getCoverUrl(eventData.image_url, 'thumbnail') : '') }}
                     style={styles.uploadedImage}
                     placeholderColor={`${designSystem.colors.white}10`}
                   />

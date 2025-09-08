@@ -25,32 +25,32 @@ import { usePrivy } from '@privy-io/expo'
 import { PrivyProviderWrapper } from './src/config/privy'
 import { AccessibilityProvider } from './src/contexts/AccessibilityContext'
 // Context Providers
-import { AppProvider, useApp } from './src/contexts/AppContext'
+import { AuthProvider, useAuth } from './src/contexts/AuthContext'
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext'
 
 // import { StripeProviderWrapper } from './src/config/stripe';
 
 import { CustomTabBar } from './src/components/CustomTabBar'
 import { DanceStartModal } from './src/components/DanceStartModal'
-import { StreakRewardModal } from './src/components/StreakRewardModal'
 import { ThemePreviewOverlay } from './src/components/ThemePreviewOverlay'
+import { AppProvider } from './src/contexts/AppContext'
 import { AccessibilitySettingsScreen } from './src/screens/AccessibilitySettingsScreen'
 import { AuthScreen } from './src/screens/AuthScreen'
 import { CreateEventScreen } from './src/screens/CreateEventScreen'
 import { CryptoPaymentScreen } from './src/screens/CryptoPaymentScreen'
 import { DanceScreen } from './src/screens/DanceScreen'
 import { DashboardScreen } from './src/screens/DashboardScreen'
+import { EditEventScreen } from './src/screens/EditEventScreen'
 import { EditProfileScreen } from './src/screens/EditProfileScreen'
 import { EventDetailsScreen } from './src/screens/EventDetailsScreen'
-import { EventRegistrationScreen } from './src/screens/EventRegistrationScreen'
 import { EventsScreen } from './src/screens/EventsScreen'
-import { EventTemplateScreen } from './src/screens/EventTemplateScreen'
 // import { StripeSubscriptionScreen } from './src/screens/StripeSubscriptionScreen'; // Disabled for Expo Go
 import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen'
 import { FeedScreen } from './src/screens/FeedScreen'
 import { NotificationScreen } from './src/screens/NotificationScreen'
 import { NotificationSettingsScreen } from './src/screens/NotificationSettingsScreen'
 import { OnboardingScreen } from './src/screens/OnboardingScreen'
+import { UserProfileScreen } from './src/screens/UserProfileScreen'
 import { UserScreen } from './src/screens/UserScreen'
 import { WalletScreen } from './src/screens/WalletScreen'
 
@@ -79,9 +79,9 @@ function MainTabs() {
 
 function MainApp() {
   const { user } = usePrivy()
-  const { state } = useApp()
+  const { user: authUser } = useAuth()
   const isAuthenticated = !!user
-  const needsOnboarding = isAuthenticated && state.user && !state.user.username
+  const needsOnboarding = isAuthenticated && authUser && !authUser.username
 
   return (
     <Stack.Navigator
@@ -100,6 +100,14 @@ function MainApp() {
       <Stack.Screen
         name="EventDetails"
         component={EventDetailsScreen}
+        options={{
+          presentation: 'modal',
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen
+        name="EditEvent"
+        component={EditEventScreen}
         options={{
           presentation: 'modal',
           gestureEnabled: true,
@@ -149,14 +157,6 @@ function MainApp() {
         }}
       />
       <Stack.Screen
-        name="EventTemplate"
-        component={EventTemplateScreen}
-        options={{
-          presentation: 'modal',
-          gestureEnabled: true,
-        }}
-      />
-      <Stack.Screen
         name="CreateEvent"
         component={CreateEventScreen}
         options={{
@@ -189,16 +189,16 @@ function MainApp() {
         }}
       />
       <Stack.Screen
-        name="EventRegistration"
-        component={EventRegistrationScreen}
+        name="EditProfile"
+        component={EditProfileScreen}
         options={{
           presentation: 'modal',
           gestureEnabled: true,
         }}
       />
       <Stack.Screen
-        name="EditProfile"
-        component={EditProfileScreen}
+        name="UserProfile"
+        component={UserProfileScreen}
         options={{
           presentation: 'modal',
           gestureEnabled: true,
@@ -209,10 +209,9 @@ function MainApp() {
 }
 
 function AppContent() {
-  const { state, checkAndUpdateStreak, clearStreakModal } = useApp()
+  const { isLoading } = useAuth()
   const { theme } = useTheme()
   const [showSplash, setShowSplash] = React.useState(true)
-  const [hasCheckedStreak, setHasCheckedStreak] = React.useState(false)
 
   // Initialize video player for splash screen (mobile only)
   interface VideoPlayer {
@@ -246,18 +245,7 @@ function AppContent() {
     return () => clearTimeout(timer)
   }, [])
 
-  // Check streak after splash screen and user is authenticated
-  React.useEffect(() => {
-    const hasUser = state.user?.id && state.user?.id !== 'demo-user'
-    if (!showSplash && hasUser && !hasCheckedStreak && !state.isLoading) {
-      // Delay streak check slightly to ensure smooth transition
-      const streakTimer = setTimeout(() => {
-        checkAndUpdateStreak()
-        setHasCheckedStreak(true)
-      }, 500)
-      return () => clearTimeout(streakTimer)
-    }
-  }, [showSplash, state.user, hasCheckedStreak, state.isLoading, checkAndUpdateStreak])
+  // Removed streak checking - can be added back if needed
 
   // Show splash screen
   if (showSplash) {
@@ -293,7 +281,7 @@ function AppContent() {
   }
 
   // Show loading state
-  if (state.isLoading) {
+  if (isLoading) {
     return (
       <LinearGradient
         colors={[theme.colors.background, theme.colors.surface]}
@@ -320,13 +308,7 @@ function AppContent() {
       <StatusBar style="light" />
       <MainApp />
       <ThemePreviewOverlay />
-      {state.streakData && (
-        <StreakRewardModal
-          visible={!!state.streakData}
-          onClose={clearStreakModal}
-          streakData={state.streakData}
-        />
-      )}
+      {/* Streak modal removed - can be added back if needed */}
     </NavigationContainer>
   )
 }
@@ -338,9 +320,12 @@ export default function App() {
     <PrivyProviderWrapper>
       <ThemeProvider>
         <AccessibilityProvider>
-          <AppProvider>
-            <AppContent />
-          </AppProvider>
+          <AuthProvider>
+            {/* this app provider is temp, will be removed soon */}
+            <AppProvider>
+              <AppContent />
+            </AppProvider>
+          </AuthProvider>
         </AccessibilityProvider>
       </ThemeProvider>
     </PrivyProviderWrapper>

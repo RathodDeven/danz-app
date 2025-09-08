@@ -3,7 +3,7 @@ import { useNavigation } from '@react-navigation/native'
 import * as Haptics from 'expo-haptics'
 import { LinearGradient } from 'expo-linear-gradient'
 import type React from 'react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import {
   Animated,
   Dimensions,
@@ -17,10 +17,9 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Defs, Stop, LinearGradient as SvgGradient } from 'react-native-svg'
 import { useApp } from '../contexts/AppContext'
-import { useTheme } from '../contexts/ThemeContext'
 import { ms } from '../utils/responsive'
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
+const { width: screenWidth } = Dimensions.get('window')
 
 // Ring dimensions for dance timer
 const RING_SIZE = screenWidth * 0.75
@@ -29,8 +28,7 @@ const RADIUS = (RING_SIZE - STROKE_WIDTH) / 2
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 
 export const DanceScreen: React.FC = () => {
-  const { state, stopDancing, updateDanceSession } = useApp()
-  const { theme } = useTheme()
+  const { stopDancing, updateDanceSession } = useApp()
   const navigation = useNavigation()
   const insets = useSafeAreaInsets()
 
@@ -162,6 +160,8 @@ export const DanceScreen: React.FC = () => {
     navigation.goBack()
   }
 
+  const id = useId()
+
   const renderHeader = () => (
     <View style={styles.header}>
       <TouchableOpacity style={styles.closeButton} onPress={handleStop}>
@@ -226,7 +226,7 @@ export const DanceScreen: React.FC = () => {
       {/* SVG Progress Ring */}
       <Svg width={RING_SIZE} height={RING_SIZE} style={styles.progressRing}>
         <Defs>
-          <SvgGradient id="danceGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+          <SvgGradient  id={id} x1="0%" y1="0%" x2="100%" y2="100%">
             <Stop offset="0%" stopColor="#FF6B6B" />
             <Stop offset="50%" stopColor="#FF1493" />
             <Stop offset="100%" stopColor="#B967FF" />

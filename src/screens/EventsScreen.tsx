@@ -14,19 +14,20 @@ import { EventCard } from '../components/events/EventCard'
 import { EventEmptyState } from '../components/events/EventEmptyState'
 import { EventsHeader } from '../components/events/EventsHeader'
 import { EventTabs, type EventTabType } from '../components/events/EventTabs'
-import { useApp } from '../contexts/AppContext'
+import { useAuth } from '../contexts/AuthContext'
 import { type Event, eventAPI } from '../services/api'
 import { designSystem } from '../styles/designSystem'
 import { verticalScale } from '../styles/responsive'
 
 export const EventsScreen = () => {
   const navigation = useNavigation<any>()
-  const { state: appState } = useApp()
+  const { user } = useAuth()
   
   // State
   const [selectedTab, setSelectedTab] = useState<EventTabType>('upcoming')
   const [events, setEvents] = useState<Event[]>([])
   const [joinedEvents, setJoinedEvents] = useState<Event[]>([])
+  const [pastEvents, setPastEvents] = useState<Event[]>([])
   const [createdEvents, setCreatedEvents] = useState<Event[]>([])
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
@@ -36,15 +37,18 @@ export const EventsScreen = () => {
   const scrollY = useRef(new Animated.Value(0)).current
 
   // Check if user can create events (manager or admin)
-  const canCreateEvents = appState.user?.role && ['manager', 'admin'].includes(appState.user.role)
+  const canCreateEvents = user?.role && ['manager', 'admin'].includes(user.role)
 
   // Fetch events from backend
-  const fetchEvents = useCallback(async () => {
+  const fetchEvents = useCallback(async (isRefresh = false) => {
     try {
-      setLoading(true)
+      if (!isRefresh) {
+        setLoading(true)
+      }
       const promises = [
         eventAPI.getEvents(),
-        appState.user ? eventAPI.getUserEvents() : Promise.resolve({ events: [] }),
+        user ? eventAPI.getUserEvents() : Promise.resolve({ events: [] }),
+        eventAPI.getPastEvents(),
       ]
       
       // Add created events fetch for managers/admins
@@ -56,8 +60,9 @@ export const EventsScreen = () => {
       
       setEvents(results[0].events)
       setJoinedEvents(results[1].events)
-      if (canCreateEvents && results[2]) {
-        setCreatedEvents(results[2].events)
+      setPastEvents(results[2].events)
+      if (canCreateEvents && results[3]) {
+        setCreatedEvents(results[3].events)
       }
     } catch (error) {
       console.error('Error fetching events:', error)
@@ -66,60 +71,41 @@ export const EventsScreen = () => {
       setLoading(false)
       setRefreshing(false)
     }
-  }, [appState.user, canCreateEvents])
+  }, [user?.privy_id, canCreateEvents])
 
+  // Initial load
   useEffect(() => {
     fetchEvents()
-  }, [fetchEvents])
+  }, [])
 
   // Refresh events when screen comes into focus (e.g., after creating an event)
   useFocusEffect(
     useCallback(() => {
       // Only refresh if we're coming back from another screen
       // and not on initial mount
-      if (!loading) {
-        fetchEvents()
-      }
-    }, [loading, fetchEvents])
+      const unsubscribe = navigation.addListener('focus', () => {
+        if (!loading) {
+          fetchEvents(true)
+        }
+      })
+      
+      return unsubscribe
+    }, [navigation])
   )
 
   const onRefresh = () => {
     setRefreshing(true)
-    fetchEvents()
+    fetchEvents(true)
   }
 
-  const handleJoinEvent = async (event: Event) => {
-    console.log("Join/Cancel event:", event)
-    if (!appState.user) {
-      Alert.alert('Login Required', 'Please login to join events')
-      return
-    }
-
-    try {
-      if (event.is_registered) {
-        // Cancel registration
-        await eventAPI.cancelRegistration(event.id)
-        Alert.alert('Success', 'You have unregistered from this event')
-      } else {
-        // Register for event
-        await eventAPI.registerForEvent(event.id)
-        Alert.alert('Success', 'You have successfully registered for this event!')
-      }
-
-      // Refresh events
-      fetchEvents()
-    } catch (error: any) {
-      console.log("Error joining/canceling event:", error)
-      Alert.alert('Error', error.message || 'Failed to process registration')
-    }
-  }
 
   const handleCreateEvent = () => {
     navigation.navigate('CreateEvent')
   }
 
   const handleEventPress = (event: Event) => {
-    navigation.navigate('EventDetails', { eventId: event.id })
+    // Pass both eventId and full event data
+    navigation.navigate('EventDetails', { eventId: event.id, eventData: event })
   }
 
   const switchTab = (tab: EventTabType) => {
@@ -143,11 +129,11 @@ export const EventsScreen = () => {
     <EventCard
       event={item}
       onPress={() => handleEventPress(item)}
-      onJoinPress={handleJoinEvent}
     />
   )
 
   const currentEvents = selectedTab === 'joined' ? joinedEvents : 
+                        selectedTab === 'past' ? pastEvents :
                         selectedTab === 'created' ? createdEvents : events
 
   return (

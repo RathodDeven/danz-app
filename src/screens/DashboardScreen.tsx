@@ -16,7 +16,7 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useApp } from '../contexts/AppContext'
+import { useAuth } from '../contexts/AuthContext'
 import { fs, hs, ms, vs } from '../utils/responsive'
 
 // Move AnimatedCard component outside to avoid recreation on every render
@@ -58,7 +58,7 @@ const AnimatedCard = ({ children, delay = 0 }: { children: React.ReactNode; dela
 
 export const DashboardScreen = () => {
   const navigation = useNavigation<any>()
-  const { state } = useApp()
+  const { user } = useAuth()
   const { width } = useWindowDimensions()
   const insets = useSafeAreaInsets()
   const isSmallScreen = width < 350
@@ -66,14 +66,11 @@ export const DashboardScreen = () => {
   const slideAnim = useRef(new Animated.Value(50)).current
 
   // Calculate actual stats from dance sessions
-  const todayMinutes = state.currentSession?.duration
-    ? Math.floor(state.currentSession.duration / 60)
-    : 0
-  const todayCalories = state.currentSession?.caloriesBurned || 0
-  const todaySongs = state.currentSession?.duration
-    ? Math.floor(state.currentSession.duration / 30)
-    : 0
-  const streak = state.wallet?.streak || 0
+  // These values are now placeholders - integrate with your dance tracking system
+  const todayMinutes = 0
+  const todayCalories = 0
+  const todaySongs = 0
+  const streak = 0
 
   useEffect(() => {
     Animated.parallel([
@@ -168,7 +165,7 @@ export const DashboardScreen = () => {
                     {isSmallScreen ? 'Lvl' : 'Level'}
                   </Text>
                   <Text style={styles.progressStatValue} numberOfLines={1} ellipsizeMode="tail">
-                    {state.user?.level || 'Beginner'}
+                    {'Beginner'}
                   </Text>
                 </View>
                 <View style={styles.progressStatDivider} />
@@ -182,7 +179,7 @@ export const DashboardScreen = () => {
                     {isSmallScreen ? 'XP' : 'Total XP'}
                   </Text>
                   <Text style={[styles.progressStatValue, { color: '#B967FF' }]} numberOfLines={1}>
-                    {state.user?.xp || 0}
+                    {0}
                   </Text>
                 </View>
               </View>

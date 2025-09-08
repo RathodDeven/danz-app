@@ -2,14 +2,14 @@ import { useNavigation } from '@react-navigation/native'
 import React, { useState } from 'react'
 import { Animated, Image, SafeAreaView, StyleSheet, Text, View } from 'react-native'
 import { ProfileForm } from '../components/profile/ProfileForm'
-import { useApp } from '../contexts/AppContext'
+import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
 
 export const OnboardingScreen: React.FC = () => {
   const navigation = useNavigation()
   const { theme } = useTheme()
-  const { state, updateProfile, completeOnboarding } = useApp()
+  const { user, updateProfile } = useAuth()
   const [currentStep, setCurrentStep] = useState(0)
   const fadeAnim = React.useRef(new Animated.Value(1)).current
 
@@ -17,9 +17,6 @@ export const OnboardingScreen: React.FC = () => {
     try {
       // Update profile with backend
       await updateProfile(userData)
-
-      // Mark onboarding as complete
-      await completeOnboarding(userData)
 
       // Animate transition
       Animated.timing(fadeAnim, {
@@ -78,7 +75,7 @@ export const OnboardingScreen: React.FC = () => {
 
           <View style={styles.formContainer}>
             <ProfileForm
-              initialData={state.user || {}}
+              initialData={user || {}}
               onComplete={handleComplete}
               isOnboarding={true}
               currentStep={0}

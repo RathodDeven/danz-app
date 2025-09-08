@@ -107,6 +107,27 @@ export const eventAPI = {
     }
   },
 
+  // Get past events (completed, cancelled, or date passed)
+  getPastEvents: async (filters?: EventFilters): Promise<{ events: Event[] }> => {
+    try {
+      const queryParams = new URLSearchParams()
+      if (filters?.category) queryParams.append('category', filters.category)
+      if (filters?.skill_level) queryParams.append('skill_level', filters.skill_level)
+      if (filters?.location_city) queryParams.append('city', filters.location_city)
+      if (filters?.dance_style) queryParams.append('dance_style', filters.dance_style)
+
+      const queryString = queryParams.toString()
+      const url = `/api/events/past${queryString ? `?${queryString}` : ''}`
+
+      // Use regular api call without auth (optional auth handled by backend)
+      const response = await api.get(url)
+      return response.data
+    } catch (error) {
+      console.error('Error fetching past events:', error)
+      throw error
+    }
+  },
+
   // Get single event by ID
   getEvent: async (eventId: string): Promise<{ event: Event }> => {
     try {

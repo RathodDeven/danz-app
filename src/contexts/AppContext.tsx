@@ -1,51 +1,11 @@
-import { usePrivy } from '@privy-io/expo'
-import AsyncStorage from '@react-native-async-storage/async-storage'
 import type React from 'react'
 import {
   createContext,
   type ReactNode,
   useCallback,
   useContext,
-  useEffect,
   useReducer,
 } from 'react'
-import { setPrivyAccessToken, userAPI } from '../services/api'
-
-// Types
-export interface User {
-  id: string
-  privy_id: string
-  role?: 'user' | 'manager' | 'admin'
-  email?: string
-  wallet_address?: string
-  username?: string
-  display_name?: string
-  bio?: string
-  avatar_url?: string
-  cover_image_url?: string
-  location?: string
-  city?: string
-  website?: string
-  instagram?: string
-  tiktok?: string
-  youtube?: string
-  twitter?: string
-  dance_styles?: string[]
-  skill_level?: string
-  age?: number
-  pronouns?: string
-  created_at: string
-  updated_at: string
-  // App-specific fields (computed/additional)
-  name?: string // Display name or username
-  level?: 'Beginner' | 'Mover' | 'Groover' | 'Flow Master' | 'Legend'
-  xp?: number
-  danz_balance?: number
-  subscription_tier?: 'free' | 'mover' | 'groover' | 'legend'
-  subscription_id?: string
-  achievements?: Achievement[]
-  bonds?: DanceBond[]
-}
 
 export interface WalletData {
   balance: number
@@ -149,8 +109,6 @@ export interface FeedPost {
 }
 
 export interface AppState {
-  // Auth & User
-  user: User | null
   isAuthenticated: boolean // true when we have a privyUser
   isOnboardingComplete: boolean
   isLoading: boolean
@@ -189,7 +147,6 @@ export interface AppState {
 }
 
 type AppAction =
-  | { type: 'SET_USER'; payload: User | null }
   | { type: 'SET_AUTHENTICATED'; payload: boolean }
   | { type: 'SET_LOADING'; payload: boolean }
   | { type: 'SET_ERROR'; payload: string | null }
@@ -215,7 +172,6 @@ type AppAction =
   | { type: 'UPDATE_CHALLENGE_PROGRESS'; payload: { id: string; progress: number } }
   | { type: 'REGISTER_FOR_EVENT'; payload: string }
   | { type: 'SET_SELECTED_EVENT'; payload: Event }
-  | { type: 'UPDATE_PROFILE'; payload: Partial<User> }
   | { type: 'LIKE_POST'; payload: string }
   | { type: 'ADD_FEED_POST'; payload: FeedPost }
   | { type: 'CREATE_DANCE_BOND'; payload: DanceBond }
@@ -239,7 +195,6 @@ type AppAction =
 
 // Initial state
 const initialState: AppState = {
-  user: null,
   isAuthenticated: false,
   isOnboardingComplete: false,
   isLoading: false,
@@ -276,9 +231,6 @@ const initialState: AppState = {
 // Reducer
 const appReducer = (state: AppState, action: AppAction): AppState => {
   switch (action.type) {
-    case 'SET_USER':
-      return { ...state, user: action.payload }
-
     case 'SET_AUTHENTICATED':
       return { ...state, isAuthenticated: action.payload }
 
@@ -308,10 +260,6 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
 
     case 'SET_ONBOARDING_COMPLETE':
       return { ...state, isOnboardingComplete: action.payload }
-
-    case 'UPDATE_PROFILE':
-      if (!state.user) return state
-      return { ...state, user: { ...state.user, ...action.payload } }
 
     case 'ADD_DANZ':
       return {
@@ -460,18 +408,12 @@ const appReducer = (state: AppState, action: AppAction): AppState => {
 interface AppContextType {
   state: AppState
   dispatch: React.Dispatch<AppAction>
-  // Helper functions
-  login: (email: string, password: string) => Promise<void>
-  logout: () => Promise<void>
-  register: (name: string, email: string, password: string) => Promise<{ user: User } | null>
-  completeOnboarding: (userData: Partial<User>) => Promise<void>
   startDancing: () => void
   stopDancing: () => void
   endDancing: () => void
   updateDanceSession: (updates: any) => void
   joinChallenge: (challengeId: string) => void
   registerForEvent: (eventId: string) => void
-  updateProfile: (updates: Partial<User>) => Promise<void>
   selectEvent: (event: Event) => void
   likePost: (postId: string) => void
   addFeedPost: (post: Omit<FeedPost, 'id' | 'timestamp'>) => void
@@ -480,7 +422,6 @@ interface AppContextType {
   closeDanzNowPopup: () => void
   checkAndUpdateStreak: () => void
   clearStreakModal: () => void
-  updateUser: (updates: Partial<User>) => Promise<void>
   updateUserSubscription: (subscriptionData: any) => Promise<void>
 }
 
@@ -489,296 +430,6 @@ const AppContext = createContext<AppContextType | undefined>(undefined)
 // Provider Component
 export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [state, dispatch] = useReducer(appReducer, initialState)
-  const { user: privyUser, logout: privyLogout, getAccessToken, isReady } = usePrivy()
-
-  const loadStoredData = useCallback(async () => {
-    try {
-      // Only load wallet and sessions - user data comes from backend
-      const [walletStr, sessionsStr] = await AsyncStorage.multiGet([
-        '@danz_wallet',
-        '@danz_sessions',
-      ])
-
-      if (walletStr[1]) {
-        const wallet = JSON.parse(walletStr[1])
-        dispatch({ type: 'UPDATE_WALLET', payload: wallet })
-      }
-
-      if (sessionsStr[1]) {
-        const sessions = JSON.parse(sessionsStr[1])
-        sessions.forEach((session: MovementSession) => {
-          dispatch({ type: 'ADD_SESSION_TO_HISTORY', payload: session })
-        })
-      }
-    } catch (error) {
-      console.error('Error loading stored data:', error)
-    }
-  }, [])
-
-  // Set the Privy access token function when it's available
-  useEffect(() => {
-    if (getAccessToken) {
-      setPrivyAccessToken(getAccessToken)
-    }
-  }, [getAccessToken])
-
-  // Sync Privy auth state with app state and fetch user from backend
-  useEffect(() => {
-    // Wait for Privy to be ready
-    if (!isReady) {
-      return
-    }
-
-    const fetchUserFromBackend = async () => {
-      if (!privyUser) {
-        // No user, set authenticated to false
-        dispatch({ type: 'SET_AUTHENTICATED', payload: false })
-        dispatch({ type: 'SET_USER', payload: null })
-        // Clear stored data
-        AsyncStorage.multiRemove(['@danz_wallet', '@danz_sessions']).catch(console.error)
-        return
-      }
-
-      // User is present, set authenticated to true
-      dispatch({ type: 'SET_AUTHENTICATED', payload: true })
-      dispatch({ type: 'SET_LOADING', payload: true })
-
-      try {
-        // Fetch user profile from backend
-        const response = await userAPI.getProfile()
-        const backendUser = response.user
-
-        // Map backend user to app user format
-        const appUser: User = {
-          id: backendUser.privy_id,
-          privy_id: backendUser.privy_id,
-          role: backendUser.role || 'user',
-          email: backendUser.email,
-          wallet_address: backendUser.wallet_address,
-          username: backendUser.username,
-          display_name: backendUser.display_name, // Keep display_name from backend as-is
-          bio: backendUser.bio,
-          avatar_url: backendUser.avatar_url,
-          cover_image_url: backendUser.cover_image_url,
-          location: backendUser.location,
-          city: backendUser.city,
-          website: backendUser.website,
-          instagram: backendUser.instagram,
-          tiktok: backendUser.tiktok,
-          youtube: backendUser.youtube,
-          twitter: backendUser.twitter,
-          dance_styles: backendUser.dance_styles || [],
-          skill_level: backendUser.skill_level || 'Beginner',
-          age: backendUser.age,
-          pronouns: backendUser.pronouns,
-          created_at: backendUser.created_at,
-          updated_at: backendUser.updated_at,
-          // App-specific computed fields
-          level: 'Beginner',
-          xp: 0,
-          achievements: [],
-          bonds: [],
-        }
-
-        dispatch({ type: 'SET_USER', payload: appUser })
-
-        // Load wallet and session data from storage
-        loadStoredData()
-      } catch (error) {
-        console.error('Error fetching user from backend:', error)
-        // If backend fetch fails, create basic user from Privy data
-        const fallbackUser: User = {
-          id: privyUser.id || '',
-          privy_id: privyUser.id || '',
-          email: (privyUser as any).email?.address || (privyUser as any).email || undefined,
-          display_name: undefined, // Don't set a default, let backend handle it
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }
-        dispatch({ type: 'SET_USER', payload: fallbackUser })
-      } finally {
-        dispatch({ type: 'SET_LOADING', payload: false })
-      }
-    }
-
-    // Fetch user when Privy is ready and we have a user
-    if (privyUser) {
-      fetchUserFromBackend()
-    }
-  }, [isReady, privyUser, loadStoredData])
-
-  // Load stored data on mount
-  useEffect(() => {
-    loadStoredData()
-  }, [loadStoredData])
-
-  // Save wallet data whenever it changes
-  useEffect(() => {
-    if (state.wallet) {
-      AsyncStorage.setItem('@danz_wallet', JSON.stringify(state.wallet)).catch(console.error)
-    }
-  }, [state.wallet])
-
-  // Save session history whenever it changes
-  useEffect(() => {
-    if (state.sessionHistory.length > 0) {
-      AsyncStorage.setItem(
-        '@danz_sessions',
-        JSON.stringify(state.sessionHistory.slice(0, 50)), // Keep last 50 sessions
-      ).catch(console.error)
-    }
-  }, [state.sessionHistory])
-
-  // Sample data for development
-  useEffect(() => {
-    // Load sample challenges
-    const sampleChallenges: Challenge[] = [
-      {
-        id: '1',
-        title: '7-Day Streak',
-        description: 'Dance every day for 7 days straight',
-        type: 'weekly',
-        reward: 500,
-        progress: state.wallet.streak,
-        target: 7,
-        isCompleted: state.wallet.streak >= 7,
-        isJoined: true,
-        startDate: new Date(),
-        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      },
-      {
-        id: '2',
-        title: 'Dance Marathon',
-        description: 'Dance for 60 minutes total this week',
-        type: 'weekly',
-        reward: 300,
-        progress: Math.min(state.totalActiveMinutes, 60),
-        target: 60,
-        isCompleted: state.totalActiveMinutes >= 60,
-        isJoined: false,
-        startDate: new Date(),
-        endDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      },
-      {
-        id: '3',
-        title: 'Social Butterfly',
-        description: 'Create 3 dance bonds',
-        type: 'monthly',
-        reward: 1000,
-        progress: state.danceBonds.length,
-        target: 3,
-        isCompleted: state.danceBonds.length >= 3,
-        isJoined: true,
-        startDate: new Date(),
-        endDate: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000),
-      },
-    ]
-    dispatch({ type: 'SET_CHALLENGES', payload: sampleChallenges })
-
-    // Load sample events
-    const sampleEvents: Event[] = [
-      {
-        id: '1',
-        title: 'Salsa Night',
-        facilitator: 'Maria Rodriguez',
-        date: '2024-02-15',
-        time: '20:00',
-        duration: 90,
-        location: 'Dance Studio Central',
-        price: 20,
-        participants: 15,
-        maxParticipants: 30,
-        category: 'salsa',
-        level: 'all',
-        image: 'https://picsum.photos/400/200',
-      },
-      {
-        id: '2',
-        title: 'Hip-Hop Workshop',
-        facilitator: 'DJ Fresh',
-        date: '2024-02-16',
-        time: '18:00',
-        duration: 120,
-        location: 'Urban Movement Center',
-        price: 25,
-        participants: 20,
-        maxParticipants: 25,
-        category: 'hip-hop',
-        level: 'intermediate',
-        image: 'https://picsum.photos/400/201',
-      },
-    ]
-    dispatch({ type: 'SET_EVENTS', payload: sampleEvents })
-
-    // Load sample feed posts
-    const samplePosts: FeedPost[] = [
-      {
-        id: '1',
-        userId: 'user1',
-        userName: 'Sarah Dance',
-        userAvatar: 'https://i.pravatar.cc/150?u=sarah',
-        content: 'Just crushed a 30-minute dance session! Feeling amazing! 💃',
-        likes: 42,
-        comments: 5,
-        isLiked: false,
-        timestamp: new Date(Date.now() - 3600000),
-      },
-      {
-        id: '2',
-        userId: 'user2',
-        userName: 'Mike Moves',
-        userAvatar: 'https://i.pravatar.cc/150?u=mike',
-        content: 'New personal record: 7-day streak! 🔥',
-        media: {
-          type: 'image',
-          url: 'https://picsum.photos/400/300',
-        },
-        likes: 128,
-        comments: 12,
-        isLiked: true,
-        timestamp: new Date(Date.now() - 7200000),
-      },
-    ]
-    dispatch({ type: 'SET_FEED_POSTS', payload: samplePosts })
-  }, [state.wallet.streak, state.totalActiveMinutes, state.danceBonds.length])
-
-  // Helper functions
-  const login = async (_email: string, _password: string) => {
-    try {
-      dispatch({ type: 'SET_LOADING', payload: true })
-      // Login is handled by Privy in AuthScreen
-      // This method is kept for compatibility
-      // The actual authentication happens through Privy OAuth providers
-    } catch (error) {
-      dispatch({ type: 'SET_ERROR', payload: 'Login failed' })
-      throw error
-    } finally {
-      dispatch({ type: 'SET_LOADING', payload: false })
-    }
-  }
-
-  const logout = async () => {
-    try {
-      await privyLogout()
-      await AsyncStorage.multiRemove(['@danz_wallet', '@danz_sessions'])
-      dispatch({ type: 'RESET_STATE' })
-    } catch (error) {
-      console.error('Logout error:', error)
-    }
-  }
-
-  const register = async (_name: string, _email: string, _password: string) => {
-    try {
-      dispatch({ type: 'SET_LOADING', payload: true })
-      return null
-    } catch (error) {
-      dispatch({ type: 'SET_ERROR', payload: 'Registration failed' })
-      console.error('Registration error:', error)
-      return null
-    } finally {
-      dispatch({ type: 'SET_LOADING', payload: false })
-    }
-  }
 
   const startDancing = () => {
     const session: MovementSession = {
@@ -835,46 +486,6 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   const registerForEvent = (eventId: string) => {
     dispatch({ type: 'REGISTER_FOR_EVENT', payload: eventId })
-  }
-
-  const updateProfile = async (updates: Partial<User>) => {
-    if (!state.user) return
-
-    try {
-      // Update via API
-      const result = await userAPI.updateProfile(updates as any)
-
-      if (result.user) {
-        // Update local state with the returned user data
-        // This ensures we have the latest data including transformed image URLs
-        const updatedUser = {
-          ...state.user,
-          ...result.user,
-        }
-        dispatch({ type: 'SET_USER', payload: updatedUser })
-      }
-    } catch (error) {
-      console.error('Error updating profile:', error)
-      throw error
-    }
-  }
-
-  const completeOnboarding = async (userData: Partial<User>) => {
-    if (!state.user) return
-
-    const updatedUser = { ...state.user, ...userData }
-    dispatch({ type: 'SET_USER', payload: updatedUser })
-    dispatch({ type: 'SET_ONBOARDING_COMPLETE', payload: true })
-
-    // Save onboarding completion status
-    await AsyncStorage.setItem(
-      '@danz_onboarding',
-      JSON.stringify({ completed: true, timestamp: new Date().toISOString() }),
-    )
-  }
-
-  const selectEvent = (event: Event) => {
-    dispatch({ type: 'SET_SELECTED_EVENT', payload: event })
   }
 
   const likePost = (postId: string) => {
@@ -978,39 +589,15 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     dispatch({ type: 'CLEAR_STREAK_MODAL' })
   }
 
-  const updateUser = async (updates: Partial<User>) => {
-    if (!state.user) return
-
-    dispatch({ type: 'SET_USER', payload: { ...state.user, ...updates } })
-  }
-
-  const updateUserSubscription = async (subscriptionData: any) => {
-    if (!state.user) return
-
-    const updatedUser = {
-      ...state.user,
-      subscription_tier: subscriptionData.tier,
-      subscription_id: subscriptionData.id,
-    }
-
-    dispatch({ type: 'SET_USER', payload: updatedUser })
-  }
-
   const value: AppContextType = {
     state,
     dispatch,
-    login,
-    logout,
-    register,
-    completeOnboarding,
     startDancing,
     stopDancing,
     endDancing,
     updateDanceSession,
     joinChallenge,
     registerForEvent,
-    updateProfile,
-    selectEvent,
     likePost,
     addFeedPost,
     createDanceBond,
@@ -1018,8 +605,12 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     closeDanzNowPopup,
     checkAndUpdateStreak,
     clearStreakModal,
-    updateUser,
-    updateUserSubscription,
+    selectEvent: (event: Event): void => {
+      throw new Error('Function not implemented.')
+    },
+    updateUserSubscription: (subscriptionData: any): Promise<void> => {
+      throw new Error('Function not implemented.')
+    },
   }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

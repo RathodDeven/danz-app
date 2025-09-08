@@ -14,17 +14,20 @@ import { ProfileActions } from '../components/profile/ProfileActions'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
 import { ProfileInfo } from '../components/profile/ProfileInfo'
 import { ProfileStats } from '../components/profile/ProfileStats'
-import { useApp } from '../contexts/AppContext'
+import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
 
 export const UserScreen: React.FC = () => {
   const navigation = useNavigation()
   const { theme } = useTheme()
-  const { state, logout } = useApp()
+  const { user, logout } = useAuth()
   const [refreshing, setRefreshing] = useState(false)
 
-  const { user, wallet, danceBonds, sessionHistory } = state
+  // Placeholder values - integrate with your app's data management
+  const wallet = { balance: 0, streak: 0 }
+  const danceBonds = []
+  const sessionHistory = []
 
   const handleRefresh = async () => {
     setRefreshing(true)

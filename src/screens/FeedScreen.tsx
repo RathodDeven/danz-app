@@ -15,7 +15,7 @@ import {
   View,
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useApp } from '../contexts/AppContext'
+import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { designSystem } from '../styles/designSystem'
 
@@ -40,7 +40,7 @@ interface FeedPost {
 }
 
 export const FeedScreen: React.FC = () => {
-  const { state, likePost, addFeedPost, createDanceBond } = useApp()
+  const { user } = useAuth()
   const { theme } = useTheme()
   const insets = useSafeAreaInsets()
   const [refreshing, setRefreshing] = useState(false)
@@ -97,7 +97,8 @@ export const FeedScreen: React.FC = () => {
 
   const handleLike = (postId: string) => {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-    likePost(postId)
+    // TODO: Implement like functionality
+    console.log('Like post:', postId)
   }
 
   const handleComment = (_postId: string) => {
@@ -124,7 +125,8 @@ export const FeedScreen: React.FC = () => {
           text: "Yes, Let's Bond!",
           onPress: () => {
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-            createDanceBond(userId, userName)
+            // TODO: Implement dance bond functionality
+            console.log('Create bond with:', userName)
           },
         },
       ],

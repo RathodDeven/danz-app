@@ -14,6 +14,7 @@ import {
   View,
 } from 'react-native'
 import { useApp } from '../contexts/AppContext'
+import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { designSystem } from '../styles/designSystem'
 
@@ -21,11 +22,11 @@ type SubscriptionTier = 'free' | 'mover' | 'groover' | 'legend'
 type PaymentMethod = 'card' | 'crypto'
 
 export const SubscriptionScreen: React.FC = () => {
-  const { state, updateUser } = useApp()
+  const { user } = useAuth()
   const { theme } = useTheme()
   const navigation = useNavigation()
   const [selectedTier, setSelectedTier] = useState<SubscriptionTier>(
-    state.user?.subscription_tier || 'free',
+    user?.subscription_tier || 'free',
   )
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('crypto')
   const [expandedFAQ, setExpandedFAQ] = useState<number | null>(null)
@@ -147,7 +148,7 @@ export const SubscriptionScreen: React.FC = () => {
     }
 
     // Check if user is already on this tier
-    if (state.user?.subscription_tier === selectedTier) {
+    if (user?.subscription_tier === selectedTier) {
       Alert.alert('Current Plan', `You're already on the ${selectedTier} plan!`)
       return
     }
@@ -178,7 +179,7 @@ export const SubscriptionScreen: React.FC = () => {
 
   const renderTier = (tier: (typeof tiers)[0]) => {
     const isSelected = selectedTier === tier.id
-    const isCurrent = state.user?.subscription_tier === tier.id
+    const isCurrent = user?.subscription_tier === tier.id
 
     return (
       <TouchableOpacity

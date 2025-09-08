@@ -69,8 +69,6 @@ danz-mobile/
 │   │   ├── WaitlistScreen.tsx
 │   │   ├── NotificationPermissionScreen.tsx
 │   │   └── SubscriptionScreen.tsx
-│   ├── navigation/        # Navigation setup
-│   │   └── AppNavigator.tsx
 │   ├── services/          # API services
 │   │   └── payment.ts     # Payment integrations
 │   ├── styles/            # Theme and styling
