@@ -8,34 +8,9 @@ import {
   useContext,
   useMemo,
 } from 'react'
-import { useUpdateProfile, useUserProfile } from '../hooks/queries/useUserQueries'
+import { useUpdateProfile, useUserProfile, type User } from '../hooks/queries/useUserQueries'
 
-// User type - only what's needed for auth
-export interface User {
-  id: string
-  privy_id: string
-  role?: 'user' | 'manager' | 'admin'
-  email?: string
-  wallet_address?: string
-  username?: string
-  display_name?: string
-  bio?: string
-  avatar_url?: string
-  cover_image_url?: string
-  location?: string
-  city?: string
-  website?: string
-  instagram?: string
-  tiktok?: string
-  youtube?: string
-  twitter?: string
-  dance_styles?: string[]
-  skill_level?: string
-  age?: number
-  pronouns?: string
-  created_at: string
-  updated_at: string
-}
+// User type is imported from useUserQueries - single source of truth
 
 // Auth context type
 interface AuthContextType {
@@ -75,7 +50,6 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       // If no profile data but we have a Privy user, create fallback
       if (privyUser && !profileLoading) {
         return {
-          id: privyUser.id || '',
           privy_id: privyUser.id || '',
           email: (privyUser as any).email?.address || (privyUser as any).email || undefined,
           display_name: undefined,
@@ -86,32 +60,8 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       return null
     }
     
-    const backendUser = profileData.user
-    return {
-      id: backendUser.privy_id,
-      privy_id: backendUser.privy_id,
-      role: backendUser.role || 'user',
-      email: backendUser.email,
-      wallet_address: backendUser.wallet_address,
-      username: backendUser.username,
-      display_name: backendUser.display_name,
-      bio: backendUser.bio,
-      avatar_url: backendUser.avatar_url,
-      cover_image_url: backendUser.cover_image_url,
-      location: backendUser.location,
-      city: backendUser.city,
-      website: backendUser.website,
-      instagram: backendUser.instagram,
-      tiktok: backendUser.tiktok,
-      youtube: backendUser.youtube,
-      twitter: backendUser.twitter,
-      dance_styles: backendUser.dance_styles || [],
-      skill_level: backendUser.skill_level || 'Beginner',
-      age: backendUser.age,
-      pronouns: backendUser.pronouns,
-      created_at: backendUser.created_at,
-      updated_at: backendUser.updated_at,
-    } as User
+    // Directly use the user from backend without transformation
+    return profileData.user
   }, [profileData, privyUser, profileLoading])
 
   const logout = async () => {

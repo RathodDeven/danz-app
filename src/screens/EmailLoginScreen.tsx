@@ -38,6 +38,14 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
   const slideAnim = useRef(new Animated.Value(50)).current
   const codeInputRefs = useRef<TextInput[]>([])
 
+  // Email validation function
+  const isValidEmail = (email: string): boolean => {
+    const trimmed = email.trim()
+    // Basic email regex pattern
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    return emailRegex.test(trimmed)
+  }
+
   useEffect(() => {
     Animated.parallel([
       Animated.timing(fadeAnim, {
@@ -247,23 +255,38 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
       <Text style={styles.subtitle}>We'll send you a verification code to sign in</Text>
 
       <View style={styles.inputContainer}>
-        <TextInput
-          style={styles.emailInput}
-          placeholder="your@email.com"
-          placeholderTextColor={designSystem.colors.textSecondary}
-          value={email}
-          onChangeText={setEmail}
-          keyboardType="email-address"
-          autoCapitalize="none"
-          autoComplete="email"
-          editable={!isLoading}
-        />
+        <View style={styles.emailInputWrapper}>
+          <TextInput
+            style={[
+              styles.emailInput,
+              email && isValidEmail(email) && styles.emailInputValid,
+              email && !isValidEmail(email) && styles.emailInputInvalid,
+            ]}
+            placeholder="your@email.com"
+            placeholderTextColor={designSystem.colors.textSecondary}
+            value={email}
+            onChangeText={setEmail}
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoComplete="email"
+            editable={!isLoading}
+          />
+          {email && (
+            <View style={styles.emailValidationIcon}>
+              {isValidEmail(email) ? (
+                <Ionicons name="checkmark-circle" size={20} color="#4CAF50" />
+              ) : (
+                <Ionicons name="close-circle" size={20} color={designSystem.colors.textSecondary} />
+              )}
+            </View>
+          )}
+        </View>
       </View>
 
       <TouchableOpacity
-        style={[styles.continueButton, (!email || isLoading) && styles.disabledButton]}
+        style={[styles.continueButton, (!isValidEmail(email) || isLoading) && styles.disabledButton]}
         onPress={handleSendCode}
-        disabled={!email || isLoading}
+        disabled={!isValidEmail(email) || isLoading}
       >
         <LinearGradient
           colors={[designSystem.colors.primary, designSystem.colors.secondary]}
@@ -467,15 +490,35 @@ const styles = StyleSheet.create({
   inputContainer: {
     marginTop: verticalScale(30),
     marginBottom: verticalScale(24),
+    width: '100%',
+  },
+  emailInputWrapper: {
+    position: 'relative',
+    width: '100%',
   },
   emailInput: {
     backgroundColor: designSystem.colors.surface,
     borderRadius: scale(12),
     padding: scale(16),
+    paddingRight: scale(45),
     fontSize: moderateScale(16),
     color: designSystem.colors.text,
     borderWidth: 1,
     borderColor: `${designSystem.colors.textSecondary}20`,
+    width: '100%',
+  },
+  emailInputValid: {
+    borderColor: '#4CAF50',
+    borderWidth: 2,
+  },
+  emailInputInvalid: {
+    borderColor: `${designSystem.colors.textSecondary}40`,
+  },
+  emailValidationIcon: {
+    position: 'absolute',
+    right: scale(15),
+    top: '50%',
+    transform: [{ translateY: -10 }],
   },
   codeInputContainer: {
     flexDirection: 'row',

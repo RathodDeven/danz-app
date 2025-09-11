@@ -35,8 +35,11 @@ export const CreateEventScreen: React.FC = () => {
   const createEventMutation = useCreateEvent()
   const uploadImageMutation = useUploadImage()
 
-  // Check if user has permission
-  const canCreateEvents = user?.role && ['manager', 'admin'].includes(user.role)
+  // Check if user has permission - include approved organizers
+  const canCreateEvents = 
+    user?.role === 'admin' ||
+    user?.role === 'manager' ||
+    (user?.role === 'organizer' && user?.is_organizer_approved === true)
 
   const [loading, setLoading] = useState(false)
   const [currentStep, setCurrentStep] = useState(1)
@@ -105,13 +108,21 @@ export const CreateEventScreen: React.FC = () => {
 
   React.useEffect(() => {
     if (!canCreateEvents) {
+      let message = `You need permission to create events. Your current role is: ${user?.role || 'user'}.`
+      
+      if (user?.role === 'organizer' && !user?.is_organizer_approved) {
+        message = 'Your organizer application is pending approval. Once approved, you will be able to create events.'
+      } else if (user?.role === 'user') {
+        message = 'To create events, you need to become an organizer. Go to your profile to apply.'
+      }
+      
       Alert.alert(
         'Permission Required',
-        `Only managers and admins can create events. Your current role is: ${user?.role || 'user'}. Please contact an admin to upgrade your account.`,
+        message,
         [{ text: 'OK', onPress: () => navigation.goBack() }],
       )
     }
-  }, [canCreateEvents, navigation, user?.role])
+  }, [canCreateEvents, navigation, user?.role, user?.is_organizer_approved])
 
   const categories = [
     // Event types only (these match the database schema)

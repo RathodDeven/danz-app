@@ -196,6 +196,78 @@ export const UserProfileScreen: React.FC = () => {
 
           <ProfileInfo user={profileUser} />
 
+          {/* Organizer Information Section */}
+          {profileUser.role === 'organizer' && profileUser.is_organizer_approved && (
+            <View style={styles.organizerSection}>
+              <View style={[styles.organizerInfoCard, { backgroundColor: theme.colors.surface }]}>
+                <View style={styles.organizerHeader}>
+                  <Feather name="award" size={24} color={theme.colors.primary} />
+                  <Text style={[styles.organizerTitle, { color: theme.colors.text }]}>
+                    Verified Event Organizer
+                  </Text>
+                </View>
+                
+                {profileUser.company_name && (
+                  <View style={styles.organizerDetail}>
+                    <Feather name="briefcase" size={18} color={theme.colors.textSecondary} />
+                    <Text style={[styles.organizerDetailText, { color: theme.colors.text }]}>
+                      {profileUser.company_name}
+                    </Text>
+                  </View>
+                )}
+                
+                {profileUser.organizer_bio && (
+                  <Text style={[styles.organizerDescription, { color: theme.colors.textSecondary }]}>
+                    {profileUser.organizer_bio}
+                  </Text>
+                )}
+                
+                {profileUser.website_url && (
+                  <View style={styles.organizerDetail}>
+                    <Feather name="globe" size={18} color={theme.colors.textSecondary} />
+                    <Text style={[styles.organizerDetailText, { color: theme.colors.primary }]}>
+                      {profileUser.website_url}
+                    </Text>
+                  </View>
+                )}
+                
+                {profileUser.event_types && profileUser.event_types.length > 0 && (
+                  <View style={styles.organizerDetail}>
+                    <Feather name="calendar" size={18} color={theme.colors.textSecondary} />
+                    <View style={styles.eventTypesContainer}>
+                      {profileUser.event_types.map((eventType, index) => (
+                        <View key={index} style={[styles.eventTypeTag, { backgroundColor: `${theme.colors.primary}20` }]}>
+                          <Text style={[styles.eventTypeTagText, { color: theme.colors.primary }]}>
+                            {eventType}
+                          </Text>
+                        </View>
+                      ))}
+                    </View>
+                  </View>
+                )}
+                
+                <View style={styles.organizerStats}>
+                  <View style={styles.organizerStat}>
+                    <Text style={[styles.organizerStatValue, { color: theme.colors.primary }]}>
+                      {profileUser.events_created || 0}
+                    </Text>
+                    <Text style={[styles.organizerStatLabel, { color: theme.colors.textSecondary }]}>
+                      Events Created
+                    </Text>
+                  </View>
+                  <View style={styles.organizerStat}>
+                    <Text style={[styles.organizerStatValue, { color: theme.colors.primary }]}>
+                      {profileUser.total_attendees || 0}
+                    </Text>
+                    <Text style={[styles.organizerStatLabel, { color: theme.colors.textSecondary }]}>
+                      Total Attendees
+                    </Text>
+                  </View>
+                </View>
+              </View>
+            </View>
+          )}
+
           {/* Joined Events Section - Only show for own profile */}
           {isOwnProfile && userEventsData?.events && userEventsData.events.length > 0 && (
             <View style={styles.eventsSection}>
@@ -340,5 +412,80 @@ const styles = StyleSheet.create({
   },
   eventsListContent: {
     paddingHorizontal: 20,
+  },
+  organizerSection: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+  },
+  organizerInfoCard: {
+    padding: 20,
+    borderRadius: 16,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  organizerHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 16,
+    gap: 12,
+  },
+  organizerTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  organizerDetail: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 12,
+    gap: 10,
+  },
+  organizerDetailText: {
+    fontSize: 15,
+    flex: 1,
+  },
+  organizerDescription: {
+    fontSize: 14,
+    lineHeight: 20,
+    marginBottom: 16,
+  },
+  organizerStats: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginTop: 20,
+    paddingTop: 16,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(0,0,0,0.1)',
+  },
+  organizerStat: {
+    alignItems: 'center',
+  },
+  organizerStatValue: {
+    fontSize: 24,
+    fontWeight: '700',
+    marginBottom: 4,
+  },
+  organizerStatLabel: {
+    fontSize: 12,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
+  },
+  eventTypesContainer: {
+    flex: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 6,
+    marginLeft: 10,
+  },
+  eventTypeTag: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  eventTypeTagText: {
+    fontSize: 12,
+    fontWeight: '500',
   },
 })

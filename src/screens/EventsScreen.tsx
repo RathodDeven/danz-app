@@ -36,8 +36,11 @@ export const EventsScreen = () => {
   const fadeAnim = useRef(new Animated.Value(1)).current
   const scrollY = useRef(new Animated.Value(0)).current
 
-  // Check if user can create events (manager or admin)
-  const canCreateEvents = user?.role && ['manager', 'admin'].includes(user.role)
+  // Check if user can create events (manager, admin, or approved organizer)
+  const canCreateEvents = 
+    user?.role === 'admin' ||
+    user?.role === 'manager' ||
+    (user?.role === 'organizer' && user?.is_organizer_approved === true)
 
   // Use TanStack Query hooks
   const { data: eventsData, isLoading: eventsLoading, refetch: refetchEvents } = useEvents()

@@ -1,8 +1,8 @@
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
 import type React from 'react'
 import { Platform, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import type { User } from '../../contexts/AppContext'
 import { useTheme } from '../../contexts/ThemeContext'
+import type { User } from '../../hooks/queries'
 import { LinearGradientCompat as LinearGradient } from '../../utils/platformUtils'
 import { transformPresets } from '../../utils/supabaseTransforms'
 import { ImageLoader } from '../ui/ImageLoader'
@@ -61,13 +61,19 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
       <SafeAreaView style={styles.headerSafeArea}>
         <View style={styles.headerActions}>
           {onBackPress && (
-            <TouchableOpacity onPress={onBackPress} style={[styles.actionButton, styles.backButton]}>
+            <TouchableOpacity
+              onPress={onBackPress}
+              style={[styles.actionButton, styles.backButton]}
+            >
               <Feather name="arrow-left" size={24} color="#fff" />
             </TouchableOpacity>
           )}
           <View style={{ flex: 1 }} />
           {isOwnProfile && onEditProfilePress && (
-            <TouchableOpacity onPress={onEditProfilePress} style={[styles.actionButton, styles.editButton]}>
+            <TouchableOpacity
+              onPress={onEditProfilePress}
+              style={[styles.actionButton, styles.editButton]}
+            >
               <Ionicons name="pencil" size={24} color="#fff" />
             </TouchableOpacity>
           )}
@@ -111,11 +117,22 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
 
       {user.bio && <Text style={[styles.bio, { color: theme.colors.text }]}>{user.bio}</Text>}
 
-      <View style={styles.levelContainer}>
-        <MaterialCommunityIcons name="trophy" size={16} color={theme.colors.primary} />
-        <Text style={[styles.levelText, { color: theme.colors.text }]}>
-          {user.level || 'Beginner'} • {user.xp || 0} XP
-        </Text>
+      <View style={styles.badgesContainer}>
+        <View style={styles.levelContainer}>
+          <MaterialCommunityIcons name="trophy" size={16} color={theme.colors.primary} />
+          <Text style={[styles.levelText, { color: theme.colors.text }]}>
+            {user.skill_level || 'Beginner'} • {0} XP
+          </Text>
+        </View>
+        
+        {user.role === 'organizer' && user.is_organizer_approved && (
+          <View style={[styles.organizerBadge, { backgroundColor: `${theme.colors.success}20` }]}>
+            <Feather name="calendar" size={16} color={theme.colors.success} />
+            <Text style={[styles.organizerBadgeText, { color: theme.colors.success }]}>
+              Event Organizer
+            </Text>
+          </View>
+        )}
       </View>
     </View>
   )
@@ -161,10 +178,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingTop: Platform.OS === 'ios' ? 10 : 40,
   },
-  backButton: {
-  },
-  editButton: {
-  },
+  backButton: {},
+  editButton: {},
   actionButton: {
     backgroundColor: 'rgba(0, 0, 0, 0.3)',
     borderRadius: 20,
@@ -225,10 +240,17 @@ const styles = StyleSheet.create({
     marginTop: 8,
     lineHeight: 20,
   },
+  badgesContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginTop: 12,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
   levelContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 12,
     backgroundColor: 'rgba(147, 51, 234, 0.1)',
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -236,6 +258,18 @@ const styles = StyleSheet.create({
   },
   levelText: {
     marginLeft: 6,
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  organizerBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 20,
+    gap: 6,
+  },
+  organizerBadgeText: {
     fontSize: 14,
     fontWeight: '600',
   },

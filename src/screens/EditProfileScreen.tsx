@@ -1,21 +1,63 @@
-import { Ionicons } from '@expo/vector-icons'
+import { Feather, Ionicons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
 import type React from 'react'
-import { SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { useState } from 'react'
+import {
+  Alert,
+  SafeAreaView,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from 'react-native'
+import { OrganizerOnboarding } from '../components/onboarding/OrganizerOnboarding'
 import { ProfileForm } from '../components/profile/ProfileForm'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
 
+// Event types that organizers can host
+const EVENT_TYPE_OPTIONS = [
+  'Social Dance',
+  'Classes',
+  'Workshops',
+  'Festivals',
+  'Competitions',
+  'Performances',
+  'Practice Sessions',
+  'Flash Mobs',
+  'Dance Battles',
+  'Other',
+]
+
 export const EditProfileScreen: React.FC = () => {
   const navigation = useNavigation()
   const { theme } = useTheme()
   const { user, updateProfile } = useAuth()
+  const [showOrganizerForm, setShowOrganizerForm] = useState(false)
+  const [organizerData, setOrganizerData] = useState({
+    company_name: user?.company_name || '',
+    website_url: user?.website_url || '',
+    organizer_bio: user?.organizer_bio || '',
+    event_types: user?.event_types || [],
+  })
 
   const handleSave = async (userData: any) => {
     try {
+      // Include organizer data if user is an organizer (approved or not)
+      const profileData = { ...userData }
+      if (user?.role === 'organizer') {
+        profileData.company_name = organizerData.company_name
+        profileData.website_url = organizerData.website_url
+        profileData.organizer_bio = organizerData.organizer_bio
+        profileData.event_types = organizerData.event_types
+        // Note: invited_by is not updated after initial application
+      }
+      
       // Update profile will now properly update the AppContext state
-      await updateProfile(userData)
+      await updateProfile(profileData)
 
       // Navigate back after successful update
       navigation.goBack()
@@ -25,6 +67,35 @@ export const EditProfileScreen: React.FC = () => {
     }
   }
 
+  const handleBecomeOrganizer = () => {
+    if (user?.role === 'organizer') {
+      if (user.is_organizer_approved) {
+        Alert.alert('Already an Organizer', 'You are already an approved organizer.')
+      } else if (user.organizer_rejection_reason) {
+        Alert.alert(
+          'Application Status',
+          `Your organizer application was rejected. Reason: ${user.organizer_rejection_reason}\n\nYou can submit a new application.`,
+          [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Apply Again', onPress: () => setShowOrganizerForm(true) },
+          ],
+        )
+      } else {
+        Alert.alert(
+          'Application Pending',
+          'Your organizer application is currently under review. We will notify you once it has been processed.',
+        )
+      }
+    } else {
+      setShowOrganizerForm(true)
+    }
+  }
+
+  const handleOrganizerComplete = () => {
+    setShowOrganizerForm(false)
+    navigation.goBack()
+  }
+
   return (
     <LinearGradient
       colors={[theme.colors.background, theme.colors.surface]}
@@ -32,14 +103,166 @@ export const EditProfileScreen: React.FC = () => {
     >
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.header}>
-          <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
+          <TouchableOpacity
+            style={styles.backButton}
+            onPress={() => (showOrganizerForm ? setShowOrganizerForm(false) : navigation.goBack())}
+          >
             <Ionicons name="arrow-back" size={24} color={theme.colors.text} />
           </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: theme.colors.text }]}>Edit Profile</Text>
+          <Text style={[styles.headerTitle, { color: theme.colors.text }]}>
+            {showOrganizerForm ? 'Become an Organizer' : 'Edit Profile'}
+          </Text>
           <View style={styles.placeholder} />
         </View>
 
-        <ProfileForm initialData={user || {}} onComplete={handleSave} isOnboarding={false} />
+        {showOrganizerForm ? (
+          <OrganizerOnboarding
+            onComplete={handleOrganizerComplete}
+            initialData={{
+              username: user?.username,
+              display_name: user?.display_name,
+              bio: user?.bio,
+              dance_styles: user?.dance_styles,
+              skill_level: user?.skill_level,
+            }}
+          />
+        ) : (
+          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+            {/* Organizer Section - show for regular users who want to become organizers */}
+            {user?.role === 'user' && (
+              <View style={styles.organizerSection}>
+                <TouchableOpacity
+                  style={[styles.organizerCard, { backgroundColor: theme.colors.surface }]}
+                  onPress={handleBecomeOrganizer}
+                >
+                  <Feather name="calendar" size={24} color={theme.colors.primary} />
+                  <View style={styles.organizerCardContent}>
+                    <Text style={[styles.organizerCardTitle, { color: theme.colors.text }]}>
+                      Become an Event Organizer
+                    </Text>
+                    <Text
+                      style={[styles.organizerCardDescription, { color: `${theme.colors.text}80` }]}
+                    >
+                      Create and manage dance events on DANZ
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={20} color={`${theme.colors.text}60`} />
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {/* Organizer Information - Show fields for all organizers */}
+            {user?.role === 'organizer' && (
+              <View style={styles.statusSection}>
+                <View style={[styles.organizerFieldsCard, { backgroundColor: theme.colors.surface }]}>
+                  <View style={styles.organizerFieldsHeader}>
+                    <Feather name="award" size={20} color={theme.colors.primary} />
+                    <Text style={[styles.organizerFieldsTitle, { color: theme.colors.text }]}>
+                      Organizer Information
+                    </Text>
+                    {!user.is_organizer_approved && (
+                      <View style={[styles.statusBadge, { backgroundColor: user.organizer_rejection_reason ? `${theme.colors.error}20` : `${theme.colors.warning}20` }]}>
+                        <Text style={[styles.statusBadgeText, { color: user.organizer_rejection_reason ? theme.colors.error : theme.colors.warning }]}>
+                          {user.organizer_rejection_reason ? 'Rejected' : 'Pending'}
+                        </Text>
+                      </View>
+                    )}
+                  </View>
+                    
+                    <View style={styles.organizerFields}>
+                      <View style={styles.inputGroup}>
+                        <Text style={[styles.label, { color: theme.colors.text }]}>Company/Organization Name</Text>
+                        <TextInput
+                          style={[styles.input, { color: theme.colors.text, backgroundColor: theme.colors.background }]}
+                          value={organizerData.company_name}
+                          onChangeText={(text: string) => setOrganizerData({ ...organizerData, company_name: text })}
+                          placeholder="Your company or organization name"
+                          placeholderTextColor={`${theme.colors.text}60`}
+                        />
+                      </View>
+                      
+                      <View style={styles.inputGroup}>
+                        <Text style={[styles.label, { color: theme.colors.text }]}>Website</Text>
+                        <TextInput
+                          style={[styles.input, { color: theme.colors.text, backgroundColor: theme.colors.background }]}
+                          value={organizerData.website_url}
+                          onChangeText={(text: string) => setOrganizerData({ ...organizerData, website_url: text })}
+                          placeholder="https://your-website.com"
+                          placeholderTextColor={`${theme.colors.text}60`}
+                          autoCapitalize="none"
+                          keyboardType="url"
+                        />
+                      </View>
+                      
+                      
+                      <View style={styles.inputGroup}>
+                        <Text style={[styles.label, { color: theme.colors.text }]}>Event Types You Organize</Text>
+                        <View style={styles.eventTypesGrid}>
+                          {EVENT_TYPE_OPTIONS.map(eventType => {
+                            const isSelected = organizerData.event_types.includes(eventType)
+                            return (
+                              <TouchableOpacity
+                                key={eventType}
+                                style={[
+                                  styles.eventTypeChip,
+                                  { 
+                                    backgroundColor: isSelected ? theme.colors.primary : theme.colors.surface,
+                                    borderColor: isSelected ? theme.colors.primary : `${theme.colors.text}20`,
+                                  }
+                                ]}
+                                onPress={() => {
+                                  setOrganizerData({
+                                    ...organizerData,
+                                    event_types: isSelected
+                                      ? organizerData.event_types.filter(t => t !== eventType)
+                                      : [...organizerData.event_types, eventType]
+                                  })
+                                }}
+                              >
+                                <Text
+                                  style={[
+                                    styles.eventTypeText,
+                                    { color: isSelected ? '#fff' : theme.colors.text }
+                                  ]}
+                                >
+                                  {eventType}
+                                </Text>
+                              </TouchableOpacity>
+                            )
+                          })}
+                        </View>
+                      </View>
+                      
+                      <View style={styles.inputGroup}>
+                        <Text style={[styles.label, { color: theme.colors.text }]}>About Your Organization</Text>
+                        <TextInput
+                          style={[styles.textArea, { color: theme.colors.text, backgroundColor: theme.colors.background }]}
+                          value={organizerData.organizer_bio}
+                          onChangeText={(text: string) => setOrganizerData({ ...organizerData, organizer_bio: text })}
+                          placeholder="Tell dancers about your organization and what makes your events special..."
+                          placeholderTextColor={`${theme.colors.text}60`}
+                          multiline
+                          numberOfLines={4}
+                          textAlignVertical="top"
+                        />
+                      </View>
+                      
+                      {user.organizer_rejection_reason && (
+                        <View style={[styles.rejectionNotice, { backgroundColor: `${theme.colors.error}10` }]}>
+                          <Feather name="alert-circle" size={16} color={theme.colors.error} />
+                          <Text style={[styles.rejectionNoticeText, { color: theme.colors.error }]}>
+                            Previous application was rejected: {user.organizer_rejection_reason}
+                          </Text>
+                        </View>
+                      )}
+                  </View>
+                </View>
+              </View>
+            )}
+
+            <ProfileForm initialData={user || {}} onComplete={handleSave} isOnboarding={false} />
+          </ScrollView>
+        )}
       </SafeAreaView>
     </LinearGradient>
   )
@@ -68,5 +291,155 @@ const styles = StyleSheet.create({
   },
   placeholder: {
     width: 40,
+  },
+  organizerSection: {
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+  },
+  organizerCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 16,
+    borderRadius: 12,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  organizerCardContent: {
+    flex: 1,
+    marginLeft: 12,
+  },
+  organizerCardTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginBottom: 4,
+  },
+  organizerCardDescription: {
+    fontSize: 14,
+  },
+  statusSection: {
+    paddingHorizontal: 20,
+    paddingVertical: 8,
+  },
+  statusCard: {
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  statusHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  statusTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    marginLeft: 8,
+  },
+  statusText: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginBottom: 4,
+  },
+  companyName: {
+    fontSize: 14,
+  },
+  rejectionBox: {
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 8,
+  },
+  rejectionText: {
+    fontSize: 14,
+    marginBottom: 12,
+  },
+  reapplyButton: {
+    paddingVertical: 8,
+    paddingHorizontal: 16,
+    borderRadius: 6,
+    alignSelf: 'flex-start',
+  },
+  organizerFieldsCard: {
+    padding: 16,
+    borderRadius: 12,
+    marginBottom: 16,
+  },
+  organizerFieldsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  organizerFieldsTitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    marginLeft: 10,
+  },
+  organizerFields: {
+    gap: 16,
+  },
+  inputGroup: {
+    marginBottom: 4,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: '500',
+    marginBottom: 8,
+  },
+  input: {
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 0, 0, 0.1)',
+  },
+  textArea: {
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    fontSize: 15,
+    borderWidth: 1,
+    borderColor: 'rgba(0, 0, 0, 0.1)',
+    minHeight: 100,
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+    marginLeft: 'auto',
+  },
+  statusBadgeText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+  rejectionNotice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    borderRadius: 8,
+    marginTop: 12,
+    gap: 8,
+  },
+  rejectionNoticeText: {
+    fontSize: 13,
+    flex: 1,
+  },
+  eventTypesGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginTop: 8,
+  },
+  eventTypeChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 20,
+    borderWidth: 1,
+  },
+  eventTypeText: {
+    fontSize: 13,
+    fontWeight: '500',
   },
 })

@@ -1,5 +1,7 @@
 import { useNavigation } from '@react-navigation/native'
+import { useQueryClient } from '@tanstack/react-query'
 import type React from 'react'
+import type { RootStackNavigationProp } from '../types/navigation'
 import { useState } from 'react'
 import {
   Alert,
@@ -8,36 +10,56 @@ import {
   ScrollView,
   StyleSheet,
   Text,
-  TouchableOpacity,
   View,
 } from 'react-native'
 import { ProfileActions } from '../components/profile/ProfileActions'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
 import { ProfileInfo } from '../components/profile/ProfileInfo'
 import { ProfileStats } from '../components/profile/ProfileStats'
+import type { DanceBond, WalletData } from '../contexts/AppContext'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
+import { queryKeys } from '../lib/queryKeys'
 import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
 
 export const UserScreen: React.FC = () => {
-  const navigation = useNavigation()
+  const navigation = useNavigation<RootStackNavigationProp<'TabNavigator'>>()
   const { theme } = useTheme()
-  const { user, logout } = useAuth()
+  const { user, logout, refreshUser } = useAuth()
+  const queryClient = useQueryClient()
   const [refreshing, setRefreshing] = useState(false)
 
   // Placeholder values - integrate with your app's data management
-  const wallet = { balance: 0, streak: 0 }
-  const danceBonds = []
-  const sessionHistory = []
+  const wallet: WalletData = {
+    balance: 0,
+    streak: 0,
+    todayEarnings: 0,
+    weeklyEarnings: 0,
+    totalEarnings: 0,
+    bestStreak: 0,
+    lastActiveDate: new Date().toISOString(),
+  }
+  const danceBonds: DanceBond[] = []
+  const sessionHistory: any[] = []
 
   const handleRefresh = async () => {
     setRefreshing(true)
-    // Here you could refresh user data from the backend
-    setTimeout(() => setRefreshing(false), 1000)
+    try {
+      // Refresh user profile
+      await refreshUser()
+      // Invalidate related queries
+      await queryClient.invalidateQueries({ queryKey: queryKeys.userProfile() })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.events() })
+      await queryClient.invalidateQueries({ queryKey: queryKeys.feedPosts() })
+    } catch (error) {
+      console.error('Error refreshing data:', error)
+    } finally {
+      setRefreshing(false)
+    }
   }
 
   const handleEditProfile = () => {
-    navigation.navigate('EditProfile' as never)
+    navigation.navigate('EditProfile')
   }
 
   const handleSettings = () => {
@@ -46,7 +68,7 @@ export const UserScreen: React.FC = () => {
   }
 
   const handleWallet = () => {
-    navigation.navigate('Wallet' as never)
+    navigation.navigate('Wallet')
   }
 
   const handleSignOut = async () => {
@@ -56,9 +78,11 @@ export const UserScreen: React.FC = () => {
       Alert.alert('Error', 'Failed to sign out. Please try again.')
     }
   }
-  
+
   const handleViewProfile = () => {
-    navigation.navigate('UserProfile' as never, { userId: user?.privy_id, user })
+    if (user) {
+      navigation.navigate('UserProfile', { userId: user.privy_id, user })
+    }
   }
 
   if (!user) {
@@ -101,7 +125,7 @@ export const UserScreen: React.FC = () => {
           <ProfileStats
             wallet={wallet}
             bonds={danceBonds}
-            achievements={user.achievements}
+            achievements={user.achievements || []}
             totalSessions={sessionHistory.length}
           />
 

@@ -179,31 +179,31 @@ export const DanceScreen: React.FC = () => {
     </View>
   )
 
-  const renderDeviceStatus = () => (
-    <View style={styles.deviceStatusContainer}>
-      <View style={styles.deviceStatus}>
-        <View style={styles.deviceIconContainer}>
-          <MaterialCommunityIcons name="watch" size={20} color="#05FFA1" />
-          <Animated.View
-            style={[
-              styles.connectionPulse,
-              {
-                opacity: glowAnim,
-                transform: [{ scale: pulseAnim }],
-              },
-            ]}
-          />
-        </View>
-        <View style={styles.deviceInfo}>
-          <Text style={styles.deviceName}>DANZ Band Active</Text>
-          <View style={styles.deviceStatusRow}>
-            <View style={styles.connectedDot} />
-            <Text style={styles.deviceStatusText}>Connected • 98% Battery</Text>
-          </View>
-        </View>
-      </View>
-    </View>
-  )
+  // const renderDeviceStatus = () => (
+  //   <View style={styles.deviceStatusContainer}>
+  //     <View style={styles.deviceStatus}>
+  //       <View style={styles.deviceIconContainer}>
+  //         <MaterialCommunityIcons name="watch" size={20} color="#05FFA1" />
+  //         <Animated.View
+  //           style={[
+  //             styles.connectionPulse,
+  //             {
+  //               opacity: glowAnim,
+  //               transform: [{ scale: pulseAnim }],
+  //             },
+  //           ]}
+  //         />
+  //       </View>
+  //       <View style={styles.deviceInfo}>
+  //         <Text style={styles.deviceName}>DANZ Band Active</Text>
+  //         <View style={styles.deviceStatusRow}>
+  //           <View style={styles.connectedDot} />
+  //           <Text style={styles.deviceStatusText}>Connected • 98% Battery</Text>
+  //         </View>
+  //       </View>
+  //     </View>
+  //   </View>
+  // )
 
   const renderProgressRing = () => (
     <View style={styles.progressContainer}>
@@ -328,7 +328,7 @@ export const DanceScreen: React.FC = () => {
 
         <Animated.View style={{ opacity: fadeAnim, flex: 1 }}>
           {renderHeader()}
-          {renderDeviceStatus()}
+          {/* {renderDeviceStatus()} */}
 
           <View style={styles.content}>
             {renderProgressRing()}

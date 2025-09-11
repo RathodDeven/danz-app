@@ -9,11 +9,10 @@ import Toast from 'react-native-toast-message'
 import { queryKeys } from '../../lib/queryKeys'
 import { api } from '../../providers/QueryProvider'
 
-// Types
+// Types - Single source of truth for User type
 export interface User {
-  id: string
   privy_id: string
-  role?: 'user' | 'manager' | 'admin'
+  role?: 'user' | 'manager' | 'admin' | 'organizer'
   email?: string
   wallet_address?: string
   username?: string
@@ -32,6 +31,21 @@ export interface User {
   skill_level?: string
   age?: number
   pronouns?: string
+  // Organizer specific fields
+  is_organizer_approved?: boolean
+  organizer_approved_by?: string
+  organizer_approved_at?: string
+  company_name?: string
+  event_types?: string[]
+  invited_by?: string
+  social_media_links?: Record<string, string>
+  website_url?: string  // This is the organizer's website
+  organizer_bio?: string  // This is the organizer's description
+  organizer_requested_at?: string
+  organizer_rejection_reason?: string
+  // Computed fields (not in database, but may be returned by API)
+  events_created?: number
+  total_attendees?: number
   created_at: string
   updated_at: string
   achievements?: any[]
@@ -59,6 +73,15 @@ export interface UpdateProfileData {
   skill_level?: string
   age?: number
   pronouns?: string
+  // Organizer fields for role change
+  role?: 'user' | 'manager' | 'admin' | 'organizer'
+  company_name?: string
+  event_types?: string[]
+  invited_by?: string
+  social_media_links?: Record<string, string>
+  website_url?: string  // Organizer's website
+  organizer_bio?: string  // Organizer's description
+  organizer_requested_at?: string
 }
 
 // Query Hooks

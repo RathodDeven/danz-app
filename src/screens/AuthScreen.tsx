@@ -102,22 +102,22 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
     }
   }
 
-  const handleWalletConnect = async () => {
-    try {
-      setIsLoading(true)
-      // For wallet connection, we'd use the OAuth flow
-      await oauthLogin({ provider: 'google' })
-    } catch (error) {
-      console.error('Wallet connection error details:', error)
-      Alert.alert(
-        'Connection Failed',
-        (error as any)?.message || 'Failed to connect wallet. Please check your app configuration.',
-        [{ text: 'OK' }],
-      )
-    } finally {
-      setIsLoading(false)
-    }
-  }
+  // const handleWalletConnect = async () => {
+  //   try {
+  //     setIsLoading(true)
+  //     // For wallet connection, we'd use the OAuth flow
+  //     await oauthLogin({ provider: 'google' })
+  //   } catch (error) {
+  //     console.error('Wallet connection error details:', error)
+  //     Alert.alert(
+  //       'Connection Failed',
+  //       (error as any)?.message || 'Failed to connect wallet. Please check your app configuration.',
+  //       [{ text: 'OK' }],
+  //     )
+  //   } finally {
+  //     setIsLoading(false)
+  //   }
+  // }
 
   if (showEmailLogin) {
     return (
@@ -193,7 +193,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
           </TouchableOpacity>
 
           {/* Wallet Connect */}
-          <TouchableOpacity
+          {/* <TouchableOpacity
             style={[styles.walletButton, isLoading && styles.disabledButton]}
             onPress={handleWalletConnect}
             disabled={isLoading}
@@ -205,7 +205,7 @@ export const AuthScreen: React.FC<AuthScreenProps> = ({ navigation }) => {
               <Ionicons name="wallet" size={20} color={designSystem.colors.primary} />
               <Text style={styles.walletButtonText}>Connect Wallet</Text>
             </LinearGradient>
-          </TouchableOpacity>
+          </TouchableOpacity> */}
         </View>
 
         {/* Benefits */}

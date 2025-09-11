@@ -13,6 +13,8 @@ import {
 } from 'react-native'
 import { getTransformedUrl, type TransformOptions } from '../../utils/supabaseTransforms'
 
+const disableImageTransforms = true // Set to true to disable Supabase image transformations globally
+
 interface ImageLoaderProps extends Omit<ImageProps, 'source'> {
   source: { uri: string } | number
   style?: ImageStyle | ImageStyle[]
@@ -80,7 +82,7 @@ export const ImageLoader: React.FC<ImageLoaderProps> = ({
 
   // Apply Supabase transformations if source is a URI and transform options are provided
   const imageSource = React.useMemo(() => {
-    if (typeof source === 'object' && 'uri' in source && source.uri && transformOptions) {
+    if (typeof source === 'object' && 'uri' in source && source.uri && transformOptions && !disableImageTransforms) {
       return { uri: getTransformedUrl(source.uri, transformOptions) }
     }
     return source
