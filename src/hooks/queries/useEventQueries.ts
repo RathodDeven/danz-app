@@ -48,6 +48,7 @@ export interface Event {
   status?: 'upcoming' | 'ongoing' | 'past'
   is_registered?: boolean
   user_registration_status?: string
+  distance?: number // Distance in km when using location-based queries
   registration_count?: number
   participants?: any[]
 }
@@ -99,6 +100,31 @@ export interface EventRegistration {
 // Note: API functions use the authenticated client from QueryProvider
 
 // Query Hooks
+
+// Get events near a location
+export const useEventsNearLocation = (
+  latitude?: number,
+  longitude?: number,
+  radius?: number,
+  options?: Omit<UseQueryOptions<{ events: Event[] }, Error>, 'queryKey' | 'queryFn'>,
+) => {
+  return useQuery({
+    queryKey: ['events', 'near', latitude, longitude, radius],
+    queryFn: () => {
+      if (!latitude || !longitude) {
+        return Promise.resolve({ events: [] })
+      }
+      return api.get<{ events: Event[] }>('/api/events/near', {
+        latitude,
+        longitude,
+        radius: radius !== undefined ? radius : 10,
+      })
+    },
+    enabled: !!latitude && !!longitude,
+    staleTime: 1000 * 60 * 2, // 2 minutes
+    ...options,
+  })
+}
 
 // Get all events with filters
 export const useEvents = (

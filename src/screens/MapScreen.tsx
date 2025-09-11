@@ -68,7 +68,7 @@ export const MapScreen: React.FC = () => {
     return () => {
       scrollY.removeListener(listener)
     }
-  }, [mapHeight.setValue, requestLocationPermission, scrollY.addListener, scrollY.removeListener])
+  }, [mapHeight.setValue, scrollY.addListener, scrollY.removeListener])
 
   const requestLocationPermission = async () => {
     try {

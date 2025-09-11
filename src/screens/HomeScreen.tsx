@@ -203,7 +203,7 @@ export const HomeScreen = () => {
 
               <TouchableOpacity
                 style={styles.actionButton}
-                onPress={() => navigation.navigate('Discover')}
+                onPress={() => navigation.navigate('FindEventsNearYou')}
               >
                 <LinearGradient colors={['#B967FF', '#FF1493']} style={styles.actionGradient}>
                   <MaterialCommunityIcons name="map-marker" size={ms(28)} color="white" />

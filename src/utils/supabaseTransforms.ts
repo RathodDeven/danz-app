@@ -11,11 +11,16 @@ export interface TransformOptions {
   format?: 'origin' | 'webp' | 'avif'
 }
 
+const disableImageTransforms = true // Set to true to disable Supabase image transformations globally
+
+
 /**
  * Apply Supabase image transformations to a storage URL
  */
 export const getTransformedUrl = (originalUrl: string, options: TransformOptions): string => {
   if (!originalUrl) return ''
+
+  if (disableImageTransforms) return originalUrl
 
   // Check if URL is from Supabase Storage
   if (!originalUrl.includes('/storage/v1/object/public/')) {

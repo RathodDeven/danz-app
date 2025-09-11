@@ -4,11 +4,10 @@ import { useNavigation } from '@react-navigation/native'
 import * as Haptics from 'expo-haptics'
 import * as ImagePicker from 'expo-image-picker'
 import { LinearGradient } from 'expo-linear-gradient'
-import React, { useRef, useState } from 'react'
+import React, { useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
-  Animated,
   KeyboardAvoidingView,
   Platform,
   ScrollView,
@@ -19,6 +18,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { AddressAutocomplete, type PlaceDetails } from '../components/AddressAutocomplete'
 import { ImageLoader } from '../components/ui/ImageLoader'
 import { DANCE_STYLES } from '../constants/eventConstants'
 import { useAuth } from '../contexts/AuthContext'
@@ -31,7 +31,6 @@ import { getCoverUrl } from '../utils/supabaseTransforms'
 export const CreateEventScreen: React.FC = () => {
   const { user } = useAuth()
   const navigation = useNavigation<any>()
-  const overlayOpacity = useRef(new Animated.Value(0)).current
   const createEventMutation = useCreateEvent()
   const uploadImageMutation = useUploadImage()
 
@@ -62,6 +61,8 @@ export const CreateEventScreen: React.FC = () => {
     location_name: string
     location_address: string
     location_city: string
+    location_latitude?: number
+    location_longitude?: number
     is_virtual: boolean
     virtual_link: string
     max_capacity: number
@@ -145,7 +146,7 @@ export const CreateEventScreen: React.FC = () => {
 
   const handleImagePick = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: 'images' as any,
       allowsEditing: true,
       aspect: [16, 9],
       quality: 0.8,
@@ -204,8 +205,9 @@ export const CreateEventScreen: React.FC = () => {
           Alert.alert('Required', 'Please enter a location name')
           return false
         }
-        if (!eventData.is_virtual && !eventData.location_city.trim()) {
-          Alert.alert('Required', 'Please enter a city')
+        // Allow proceeding if we have coordinates, even without city name
+        if (!eventData.is_virtual && !eventData.location_address.trim()) {
+          Alert.alert('Required', 'Please select a location address')
           return false
         }
         if (eventData.is_virtual && !eventData.virtual_link.trim()) {
@@ -253,6 +255,8 @@ export const CreateEventScreen: React.FC = () => {
         location_name: eventData.location_name,
         location_address: eventData.location_address || undefined,
         location_city: eventData.location_city || undefined,
+        location_latitude: eventData.location_latitude || undefined,
+        location_longitude: eventData.location_longitude || undefined,
         is_virtual: eventData.is_virtual,
         virtual_link: eventData.is_virtual ? eventData.virtual_link : undefined,
         max_capacity: eventData.max_capacity,
@@ -410,28 +414,19 @@ export const CreateEventScreen: React.FC = () => {
               })}
             </View>
 
-            <Text style={styles.label}>Cover Image</Text>
+            <View style={styles.imageSection}>
+              <Text style={styles.label}>Cover Image</Text>
+              {(eventData.image_url || localImageUri) && !eventData.uploadingImage && (
+                <TouchableOpacity onPress={handleImagePick} style={styles.changeCoverButton}>
+                  <Text style={styles.changeCoverText}>Change Cover</Text>
+                </TouchableOpacity>
+              )}
+            </View>
             <TouchableOpacity
               style={styles.imageUploadBox}
               onPress={handleImagePick}
-              onPressIn={() => {
-                if ((eventData.image_url || localImageUri) && !eventData.uploadingImage) {
-                  Animated.timing(overlayOpacity, {
-                    toValue: 1,
-                    duration: 150,
-                    useNativeDriver: true,
-                  }).start()
-                }
-              }}
-              onPressOut={() => {
-                Animated.timing(overlayOpacity, {
-                  toValue: 0,
-                  duration: 150,
-                  useNativeDriver: true,
-                }).start()
-              }}
               disabled={eventData.uploadingImage}
-              activeOpacity={0.95}
+              activeOpacity={0.8}
             >
               {eventData.image_url || localImageUri ? (
                 <View style={styles.imageContainer}>
@@ -444,16 +439,11 @@ export const CreateEventScreen: React.FC = () => {
                     style={styles.uploadedImage}
                     placeholderColor={`${designSystem.colors.white}10`}
                   />
-                  {eventData.uploadingImage ? (
+                  {eventData.uploadingImage && (
                     <View style={styles.uploadOverlay}>
                       <ActivityIndicator size="large" color={designSystem.colors.white} />
                       <Text style={styles.uploadProgressText}>Uploading...</Text>
                     </View>
-                  ) : (
-                    <Animated.View style={[styles.imageEditOverlay, { opacity: overlayOpacity }]}>
-                      <Ionicons name="camera" size={32} color={designSystem.colors.white} />
-                      <Text style={styles.imageEditText}>Change Cover</Text>
-                    </Animated.View>
                   )}
                 </View>
               ) : (
@@ -519,23 +509,34 @@ export const CreateEventScreen: React.FC = () => {
                   onChangeText={text => setEventData({ ...eventData, location_name: text })}
                 />
 
-                <Text style={styles.label}>Address</Text>
-                <TextInput
-                  style={styles.input}
-                  placeholder="Street address"
-                  placeholderTextColor={designSystem.colors.textSecondary}
+                <Text style={styles.label}>Location</Text>
+                <AddressAutocomplete
                   value={eventData.location_address}
-                  onChangeText={text => setEventData({ ...eventData, location_address: text })}
-                />
-
-                <Text style={styles.label}>City</Text>
-                <TextInput
+                  onSelect={(place: PlaceDetails) => {
+                    setEventData({
+                      ...eventData,
+                      location_address: place.address,
+                      location_city: place.city || '',
+                      location_latitude: place.coordinates?.latitude,
+                      location_longitude: place.coordinates?.longitude,
+                    })
+                  }}
+                  placeholder="Search for address..."
                   style={styles.input}
-                  placeholder="e.g., Los Angeles"
-                  placeholderTextColor={designSystem.colors.textSecondary}
-                  value={eventData.location_city}
-                  onChangeText={text => setEventData({ ...eventData, location_city: text })}
                 />
+                
+                {eventData.location_address && (
+                  <View style={styles.locationInfoContainer}>
+                    {eventData.location_city ? (
+                      <Text style={styles.selectedCity}>City: {eventData.location_city}</Text>
+                    ) : null}
+                    {eventData.location_latitude && eventData.location_longitude ? (
+                      <Text style={styles.coordinatesText}>
+                        📍 Location coordinates saved
+                      </Text>
+                    ) : null}
+                  </View>
+                )}
               </>
             )}
           </View>
@@ -568,9 +569,7 @@ export const CreateEventScreen: React.FC = () => {
               </Text>
             </TouchableOpacity>
 
-            {showStartDateTimePicker && (
-              <>
-                {Platform.OS === 'ios' ? (
+            {showStartDateTimePicker && (Platform.OS === 'ios' ? (
                   <View style={styles.pickerContainer}>
                     <View style={styles.pickerHeader}>
                       <TouchableOpacity
@@ -634,8 +633,7 @@ export const CreateEventScreen: React.FC = () => {
                     }}
                     minimumDate={new Date()}
                   />
-                )}
-              </>
+                )
             )}
 
             <Text style={styles.label}>End Date & Time</Text>
@@ -660,9 +658,7 @@ export const CreateEventScreen: React.FC = () => {
               </Text>
             </TouchableOpacity>
 
-            {showEndDateTimePicker && (
-              <>
-                {Platform.OS === 'ios' ? (
+            {showEndDateTimePicker && (Platform.OS === 'ios' ? (
                   <View style={styles.pickerContainer}>
                     <View style={styles.pickerHeader}>
                       <TouchableOpacity
@@ -714,8 +710,7 @@ export const CreateEventScreen: React.FC = () => {
                     }}
                     minimumDate={eventData.start_date_time}
                   />
-                )}
-              </>
+                )
             )}
           </View>
         )
@@ -850,9 +845,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: scale(20),
-    paddingTop: verticalScale(60),
-    paddingBottom: verticalScale(20),
+    padding: scale(20)
   },
   backButton: {
     width: scale(40),
@@ -1086,6 +1079,37 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(14),
     marginTop: verticalScale(8),
     fontWeight: '600',
+  },
+  selectedCity: {
+    fontSize: moderateScale(14),
+    color: designSystem.colors.textSecondary,
+  },
+  locationInfoContainer: {
+    marginTop: verticalScale(8),
+    marginBottom: verticalScale(16),
+    gap: verticalScale(4),
+  },
+  coordinatesText: {
+    fontSize: moderateScale(13),
+    color: designSystem.colors.success,
+    marginTop: verticalScale(4),
+  },
+  imageSection: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: verticalScale(8),
+  },
+  changeCoverButton: {
+    paddingHorizontal: scale(12),
+    paddingVertical: verticalScale(6),
+    backgroundColor: designSystem.colors.primary,
+    borderRadius: moderateScale(16),
+  },
+  changeCoverText: {
+    fontSize: moderateScale(13),
+    fontWeight: '600',
+    color: designSystem.colors.white,
   },
   footer: {
     position: 'absolute',

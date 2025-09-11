@@ -3,7 +3,7 @@ import { useNavigation, useRoute } from '@react-navigation/native'
 import * as Haptics from 'expo-haptics'
 import { LinearGradient } from 'expo-linear-gradient'
 import type React from 'react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
@@ -15,6 +15,7 @@ import {
 } from 'react-native'
 import { ImageLoader } from '../components/ui/ImageLoader'
 import { useAuth } from '../contexts/AuthContext'
+import { useLocation } from '../contexts/LocationContext'
 import {
   useCancelRegistration,
   useEvent,
@@ -22,6 +23,7 @@ import {
 } from '../hooks/queries/useEventQueries'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
+import { formatEventTimes, getTimezone } from '../utils/eventDateHelpers'
 import {
   getEventStatus,
   isEventOngoing,
@@ -29,16 +31,18 @@ import {
   isEventUpcoming,
 } from '../utils/eventStatusHelpers'
 import { getTimeUntilEvent } from '../utils/formatters/timeFormatter'
+import { calculateDistance, formatDistance } from '../utils/locationUtils'
 import { getCoverUrl } from '../utils/supabaseTransforms'
-import { formatEventTimes, getTimezone } from '../utils/eventDateHelpers'
 
 export const EventDetailsScreen: React.FC = () => {
   const { user } = useAuth()
+  const { userLocation } = useLocation()
   const navigation = useNavigation<any>()
   const route = useRoute<any>()
   const { eventId } = route.params // Only need eventId now
 
   const [actionLoading, setActionLoading] = useState(false)
+  const [calculatedDistance, setCalculatedDistance] = useState<number | null>(null)
 
   // Use TanStack Query to fetch event
   const { data: eventData, isLoading: loading } = useEvent(eventId)
@@ -46,6 +50,30 @@ export const EventDetailsScreen: React.FC = () => {
   const cancelRegistrationMutation = useCancelRegistration()
 
   const event = eventData?.event || null
+
+  useEffect(() => {
+    // Calculate distance if user location is available and event has coordinates
+    if (userLocation && event?.location_latitude && event?.location_longitude) {
+      console.log("userLocation:", userLocation)
+      const eventLocation = {
+        latitude: Number(event.location_latitude),
+        longitude: Number(event.location_longitude),
+      }
+
+      console.log("eventLocation:", eventLocation)
+      
+      // Only calculate if we have valid coordinates
+      if (!Number.isNaN(eventLocation.latitude) && !Number.isNaN(eventLocation.longitude)) {
+        const dist = calculateDistance(userLocation, eventLocation)
+        setCalculatedDistance(dist)
+      } else {
+        console.warn('Invalid event coordinates:', { 
+          lat: event.location_latitude, 
+          lon: event.location_longitude 
+        })
+      }
+    }
+  }, [userLocation, event?.location_latitude, event?.location_longitude])
 
   const handleJoinEvent = async () => {
     if (!user) {
@@ -213,6 +241,14 @@ export const EventDetailsScreen: React.FC = () => {
               </View>
             </TouchableOpacity>
           )}
+
+          {/* Distance Badge */}
+          {calculatedDistance !== null && calculatedDistance !== undefined && (
+            <View style={styles.distanceBadge}>
+              <Ionicons name="navigate" size={14} color="#FFFFFF" />
+              <Text style={styles.distanceText}>{formatDistance(calculatedDistance)}</Text>
+            </View>
+          )}
         </View>
 
         <View style={styles.contentContainer}>
@@ -293,7 +329,8 @@ export const EventDetailsScreen: React.FC = () => {
                   {formatEventTimes(event.start_date_time, event.end_date_time).date}
                 </Text>
                 <Text style={styles.infoSubText}>
-                  {formatEventTimes(event.start_date_time, event.end_date_time).time} ({getTimezone()})
+                  {formatEventTimes(event.start_date_time, event.end_date_time).time} (
+                  {getTimezone()})
                 </Text>
                 <Text style={styles.durationText}>
                   Duration: {formatEventTimes(event.start_date_time, event.end_date_time).duration}
@@ -455,9 +492,7 @@ export const EventDetailsScreen: React.FC = () => {
                   size={20}
                   color={designSystem.colors.primary}
                 />
-                <Text style={styles.ownerInfoText}>
-                  You are hosting this event
-                </Text>
+                <Text style={styles.ownerInfoText}>You are hosting this event</Text>
               </View>
             )}
             <TouchableOpacity
@@ -495,14 +530,8 @@ export const EventDetailsScreen: React.FC = () => {
         ) : isOngoing ? (
           /* Show ongoing status */
           <View style={styles.statusInfoContainer}>
-            <Ionicons
-              name="time-outline"
-              size={24}
-              color={designSystem.colors.primary}
-            />
-            <Text style={styles.statusInfoText}>
-              Event is currently ongoing
-            </Text>
+            <Ionicons name="time-outline" size={24} color={designSystem.colors.primary} />
+            <Text style={styles.statusInfoText}>Event is currently ongoing</Text>
           </View>
         ) : isPastEvent ? (
           /* Show ended status */
@@ -512,9 +541,7 @@ export const EventDetailsScreen: React.FC = () => {
               size={24}
               color={designSystem.colors.textSecondary}
             />
-            <Text style={styles.statusInfoText}>
-              Event has ended
-            </Text>
+            <Text style={styles.statusInfoText}>Event has ended</Text>
           </View>
         ) : null}
       </View>
@@ -910,5 +937,22 @@ const styles = StyleSheet.create({
     color: designSystem.colors.primary,
     marginTop: verticalScale(4),
     fontWeight: '500',
+  },
+  distanceBadge: {
+    position: 'absolute',
+    bottom: verticalScale(12),
+    left: scale(20),
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    paddingHorizontal: scale(10),
+    paddingVertical: verticalScale(6),
+    borderRadius: scale(12),
+    gap: scale(4),
+  },
+  distanceText: {
+    color: '#FFFFFF',
+    fontSize: moderateScale(12),
+    fontWeight: '600',
   },
 })

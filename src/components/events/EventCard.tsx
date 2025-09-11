@@ -1,12 +1,16 @@
 import { Ionicons } from '@expo/vector-icons'
 import type React from 'react'
+import { useEffect, useState } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { useLocation } from '../../contexts/LocationContext'
 import type { Event } from '../../hooks/queries/useEventQueries'
 import { designSystem } from '../../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../../styles/responsive'
 import { getDifficultyColor } from '../../utils/eventHelpers'
+import { isEventOngoing } from '../../utils/eventStatusHelpers'
 import { formatEventDate, formatTime } from '../../utils/formatters/dateFormatter'
 import { getTimeUntilEvent } from '../../utils/formatters/timeFormatter'
+import { calculateDistance, formatDistance } from '../../utils/locationUtils'
 import { getCoverUrl } from '../../utils/supabaseTransforms'
 import { ImageLoader } from '../ui/ImageLoader'
 
@@ -14,17 +18,41 @@ interface EventCardProps {
   event: Event
   onPress: () => void
   isAttending?: boolean
+  distance?: number // Distance in kilometers
 }
 
-export const EventCard: React.FC<EventCardProps> = ({ event, onPress, isAttending }) => {
+export const EventCard: React.FC<EventCardProps> = ({ event, onPress, isAttending, distance }) => {
+  const { userLocation } = useLocation()
+  const [calculatedDistance, setCalculatedDistance] = useState<number | null>(null)
+
+  useEffect(() => {
+    // Calculate distance if user location is available and event has coordinates
+    if (userLocation && event.location_latitude && event.location_longitude) {
+      const eventLocation = {
+        latitude: Number(event.location_latitude),
+        longitude: Number(event.location_longitude),
+      }
+      
+      // Only calculate if we have valid coordinates
+      if (!Number.isNaN(eventLocation.latitude) && !Number.isNaN(eventLocation.longitude)) {
+        const dist = calculateDistance(userLocation, eventLocation)
+        setCalculatedDistance(dist)
+      }
+    }
+  }, [userLocation, event.location_latitude, event.location_longitude])
+
   const handlePress = () => {
     // Pass the entire event data when navigating
     onPress()
   }
 
-  // Check if event is past
+  // Use provided distance or calculated distance
+  const displayDistance = distance !== undefined ? distance : calculatedDistance
+
+  // Check event status
   const isPastEvent = new Date(event.end_date_time) < new Date()
-  const timeRemaining = !isPastEvent ? getTimeUntilEvent(event.start_date_time) : null
+  const isOngoing = isEventOngoing(event.start_date_time, event.end_date_time)
+  const timeRemaining = !isPastEvent && !isOngoing ? getTimeUntilEvent(event.start_date_time) : null
   
   // Determine attendance status
   const isRegistered = isAttending || event.is_registered
@@ -70,6 +98,14 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, isAttendin
               </Text>
             </View>
           )}
+          
+          {/* Distance Badge */}
+          {displayDistance !== null && displayDistance !== undefined && (
+            <View style={styles.distanceBadge}>
+              <Ionicons name="navigate" size={14} color="#FFFFFF" />
+              <Text style={styles.distanceText}>{formatDistance(displayDistance)}</Text>
+            </View>
+          )}
         </View>
 
         {/* Content Container */}
@@ -80,7 +116,11 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, isAttendin
               <Text style={styles.eventTitle} numberOfLines={2}>
                 {event.title}
               </Text>
-              {timeRemaining && <Text style={styles.timeRemaining}>{timeRemaining}</Text>}
+              {isOngoing ? (
+                <Text style={styles.ongoingStatus}>Ongoing</Text>
+              ) : (
+                timeRemaining && <Text style={styles.timeRemaining}>{timeRemaining}</Text>
+              )}
             </View>
             <View style={styles.participantsTag}>
               <Ionicons name="people" size={16} color={designSystem.colors.white} />
@@ -214,6 +254,12 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginTop: verticalScale(2),
   },
+  ongoingStatus: {
+    fontSize: moderateScale(13),
+    color: designSystem.colors.success,
+    fontWeight: '600',
+    marginTop: verticalScale(2),
+  },
   participantsTag: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -280,6 +326,23 @@ const styles = StyleSheet.create({
   },
   skillText: {
     fontSize: moderateScale(11),
+    fontWeight: '600',
+  },
+  distanceBadge: {
+    position: 'absolute',
+    top: verticalScale(12),
+    right: scale(12),
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    paddingHorizontal: scale(8),
+    paddingVertical: verticalScale(4),
+    borderRadius: scale(12),
+    gap: scale(4),
+  },
+  distanceText: {
+    color: '#FFFFFF',
+    fontSize: moderateScale(12),
     fontWeight: '600',
   },
 })

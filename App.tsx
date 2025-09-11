@@ -26,6 +26,7 @@ import { PrivyProviderWrapper } from './src/config/privy'
 import { AccessibilityProvider } from './src/contexts/AccessibilityContext'
 // Context Providers
 import { AuthProvider, useAuth } from './src/contexts/AuthContext'
+import { LocationProvider } from './src/contexts/LocationContext'
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext'
 import { QueryProvider } from './src/providers/QueryProvider'
 
@@ -47,10 +48,12 @@ import { EventsScreen } from './src/screens/EventsScreen'
 // import { StripeSubscriptionScreen } from './src/screens/StripeSubscriptionScreen'; // Disabled for Expo Go
 import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen'
 import { FeedScreen } from './src/screens/FeedScreen'
+import { FindEventsNearYouScreen } from './src/screens/FindEventsNearYouScreen'
 import { HomeScreen } from './src/screens/HomeScreen'
 import { NotificationScreen } from './src/screens/NotificationScreen'
 import { NotificationSettingsScreen } from './src/screens/NotificationSettingsScreen'
 import { OnboardingScreen } from './src/screens/OnboardingScreen'
+import { TestMapScreen } from './src/screens/TestMapScreen'
 import { UserProfileScreen } from './src/screens/UserProfileScreen'
 import { UserScreen } from './src/screens/UserScreen'
 import { WalletScreen } from './src/screens/WalletScreen'
@@ -205,6 +208,22 @@ function MainApp() {
           gestureEnabled: true,
         }}
       />
+      <Stack.Screen
+        name="FindEventsNearYou"
+        component={FindEventsNearYouScreen}
+        options={{
+          headerShown: false,
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen
+        name="TestMap"
+        component={TestMapScreen}
+        options={{
+          headerShown: false,
+          gestureEnabled: true,
+        }}
+      />
     </Stack.Navigator>
   )
 }
@@ -323,10 +342,12 @@ export default function App() {
         <ThemeProvider>
           <AccessibilityProvider>
             <AuthProvider>
-              {/* this app provider is temp, will be removed soon */}
-              <AppProvider>
-                <AppContent />
-              </AppProvider>
+              <LocationProvider>
+                {/* this app provider is temp, will be removed soon */}
+                <AppProvider>
+                  <AppContent />
+                </AppProvider>
+              </LocationProvider>
             </AuthProvider>
           </AccessibilityProvider>
         </ThemeProvider>
