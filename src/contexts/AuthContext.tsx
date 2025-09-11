@@ -10,7 +10,8 @@ import {
 } from 'react'
 import { useUpdateProfile, useUserProfile, type User } from '../hooks/queries/useUserQueries'
 
-// User type is imported from useUserQueries - single source of truth
+// Re-export User type for convenience
+export type { User }
 
 // Auth context type
 interface AuthContextType {

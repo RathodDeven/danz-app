@@ -1,5 +1,5 @@
 import { Feather } from '@expo/vector-icons'
-import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native'
+import { useNavigation, useRoute } from '@react-navigation/native'
 import type React from 'react'
 import { useEffect, useState } from 'react'
 import {
@@ -19,41 +19,45 @@ import { ProfileHeader } from '../components/profile/ProfileHeader'
 import { ProfileInfo } from '../components/profile/ProfileInfo'
 import { ProfileStats } from '../components/profile/ProfileStats'
 import type { DanceBond } from '../contexts/AppContext'
-import { type User, useAuth } from '../contexts/AuthContext'
+import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
-import { useUserEvents } from '../hooks/queries/useEventQueries'
+import { useOrganizerEvents, useUserEvents } from '../hooks/queries/useEventQueries'
 import { useUser } from '../hooks/queries/useUserQueries'
+import type { RootStackNavigationProp, RootStackRouteProp } from '../types/navigation'
 import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
 
-type RootStackParamList = {
-  UserProfile: { userId?: string; user?: User }
-}
-
-type UserProfileRouteProp = RouteProp<RootStackParamList, 'UserProfile'>
-
 export const UserProfileScreen: React.FC = () => {
-  const navigation = useNavigation()
-  const route = useRoute<UserProfileRouteProp>()
+  const navigation = useNavigation<RootStackNavigationProp<'UserProfile'>>()
+  const route = useRoute<RootStackRouteProp<'UserProfile'>>()
   const { theme } = useTheme()
   const { user: currentUser } = useAuth()
   const [refreshing, setRefreshing] = useState(false)
-  
+
   // Use TanStack Query to fetch user profile
-  const { data: userData, isLoading: loading, refetch } = useUser(
-    route.params?.userId || '',
-    {
-      enabled: !!route.params?.userId && !route.params?.user,
-    }
-  )
-  
+  const {
+    data: userData,
+    isLoading: loading,
+    refetch,
+  } = useUser(route.params?.userId || '', {
+    enabled: !!route.params?.userId && !route.params?.user,
+  })
+
   // Use provided user or fetched user
   const profileUser = route.params?.user || userData?.user || null
 
   const isOwnProfile = currentUser?.privy_id === profileUser?.privy_id
-  
+
   // Fetch user's joined events
-  const { data: userEventsData, isLoading: eventsLoading } = useUserEvents({
+  const { data: userEventsData } = useUserEvents({
     enabled: isOwnProfile,
+  })
+
+  // Fetch events created by organizer
+  const { data: organizerEventsData } = useOrganizerEvents(profileUser?.privy_id || '', {
+    enabled:
+      !!profileUser?.privy_id &&
+      profileUser?.role === 'organizer' &&
+      profileUser?.is_organizer_approved === true,
   })
 
   // Placeholder values - integrate with your app's data management
@@ -69,21 +73,6 @@ export const UserProfileScreen: React.FC = () => {
   const danceBonds: DanceBond[] | undefined = []
   const sessionHistory = []
 
-  const fetchUserProfile = async () => {
-    if (route.params?.user) {
-      return
-    }
-
-    if (!route.params?.userId) {
-      Alert.alert('Error', 'User ID not provided')
-      navigation.goBack()
-      return
-    }
-
-    // Refetch using TanStack Query
-    await refetch()
-  }
-
   useEffect(() => {
     if (!route.params?.user && !route.params?.userId) {
       Alert.alert('Error', 'User information not provided')
@@ -98,20 +87,7 @@ export const UserProfileScreen: React.FC = () => {
   }
 
   const handleEditProfile = () => {
-    navigation.navigate('EditProfile' as never)
-  }
-
-  const handleSettings = () => {
-    Alert.alert('Settings', 'Settings screen coming soon!')
-  }
-
-  const handleWallet = () => {
-    navigation.navigate('Wallet' as never)
-  }
-
-  const handleSignOut = async () => {
-    // This is only shown for own profile
-    Alert.alert('Sign Out', 'Sign out functionality')
+    navigation.navigate('EditProfile')
   }
 
   const handleFollowToggle = () => {
@@ -187,26 +163,27 @@ export const UserProfileScreen: React.FC = () => {
           onBackPress={handleBack}
         />
 
-          <ProfileStats
-            wallet={wallet}
-            bonds={danceBonds}
-            achievements={[]}
-            totalSessions={sessionHistory.length}
-          />
+        <ProfileStats
+          wallet={wallet}
+          bonds={danceBonds}
+          achievements={[]}
+          totalSessions={sessionHistory.length}
+        />
 
-          <ProfileInfo user={profileUser} />
+        <ProfileInfo user={profileUser} />
 
-          {/* Organizer Information Section */}
-          {profileUser.role === 'organizer' && profileUser.is_organizer_approved && (
-            <View style={styles.organizerSection}>
-              <View style={[styles.organizerInfoCard, { backgroundColor: theme.colors.surface }]}>
-                <View style={styles.organizerHeader}>
-                  <Feather name="award" size={24} color={theme.colors.primary} />
-                  <Text style={[styles.organizerTitle, { color: theme.colors.text }]}>
-                    Verified Event Organizer
-                  </Text>
-                </View>
-                
+        {/* Organizer Information Section */}
+        {profileUser.role === 'organizer' && profileUser.is_organizer_approved && (
+          <View style={styles.organizerSection}>
+            <View style={[styles.organizerInfoCard, { backgroundColor: theme.colors.surface }]}>
+              <View style={styles.organizerHeader}>
+                <Feather name="award" size={24} color={theme.colors.primary} />
+                <Text style={[styles.organizerTitle, { color: theme.colors.text }]}>
+                  Verified Event Organizer
+                </Text>
+              </View>
+
+              <View style={styles.organizerDetailsContainer}>
                 {profileUser.company_name && (
                   <View style={styles.organizerDetail}>
                     <Feather name="briefcase" size={18} color={theme.colors.textSecondary} />
@@ -215,13 +192,21 @@ export const UserProfileScreen: React.FC = () => {
                     </Text>
                   </View>
                 )}
-                
+
                 {profileUser.organizer_bio && (
-                  <Text style={[styles.organizerDescription, { color: theme.colors.textSecondary }]}>
-                    {profileUser.organizer_bio}
-                  </Text>
+                  <View style={styles.organizerDetail}>
+                    <View style={{ width: 18 }} />
+                    <Text
+                      style={[
+                        styles.organizerDescription,
+                        { color: theme.colors.textSecondary, flex: 1 },
+                      ]}
+                    >
+                      {profileUser.organizer_bio}
+                    </Text>
+                  </View>
                 )}
-                
+
                 {profileUser.website_url && (
                   <View style={styles.organizerDetail}>
                     <Feather name="globe" size={18} color={theme.colors.textSecondary} />
@@ -230,13 +215,19 @@ export const UserProfileScreen: React.FC = () => {
                     </Text>
                   </View>
                 )}
-                
+
                 {profileUser.event_types && profileUser.event_types.length > 0 && (
-                  <View style={styles.organizerDetail}>
+                  <View style={[styles.organizerDetail, { marginBottom: 0 }]}>
                     <Feather name="calendar" size={18} color={theme.colors.textSecondary} />
                     <View style={styles.eventTypesContainer}>
-                      {profileUser.event_types.map((eventType, index) => (
-                        <View key={index} style={[styles.eventTypeTag, { backgroundColor: `${theme.colors.primary}20` }]}>
+                      {profileUser.event_types.map((eventType: string, index: number) => (
+                        <View
+                          key={index}
+                          style={[
+                            styles.eventTypeTag,
+                            { backgroundColor: `${theme.colors.primary}20` },
+                          ]}
+                        >
                           <Text style={[styles.eventTypeTagText, { color: theme.colors.primary }]}>
                             {eventType}
                           </Text>
@@ -245,79 +236,122 @@ export const UserProfileScreen: React.FC = () => {
                     </View>
                   </View>
                 )}
-                
-                <View style={styles.organizerStats}>
-                  <View style={styles.organizerStat}>
-                    <Text style={[styles.organizerStatValue, { color: theme.colors.primary }]}>
-                      {profileUser.events_created || 0}
-                    </Text>
-                    <Text style={[styles.organizerStatLabel, { color: theme.colors.textSecondary }]}>
-                      Events Created
-                    </Text>
-                  </View>
-                  <View style={styles.organizerStat}>
-                    <Text style={[styles.organizerStatValue, { color: theme.colors.primary }]}>
-                      {profileUser.total_attendees || 0}
-                    </Text>
-                    <Text style={[styles.organizerStatLabel, { color: theme.colors.textSecondary }]}>
-                      Total Attendees
-                    </Text>
-                  </View>
+              </View>
+
+              <View style={styles.organizerStats}>
+                <View style={styles.organizerStat}>
+                  <Text style={[styles.organizerStatValue, { color: theme.colors.primary }]}>
+                    {organizerEventsData?.events?.length || 0}
+                  </Text>
+                  <Text style={[styles.organizerStatLabel, { color: theme.colors.textSecondary }]}>
+                    Events Created
+                  </Text>
+                </View>
+                <View style={styles.statDivider} />
+                <View style={styles.organizerStat}>
+                  <Text style={[styles.organizerStatValue, { color: theme.colors.primary }]}>
+                    {profileUser.total_sessions || 0}
+                  </Text>
+                  <Text style={[styles.organizerStatLabel, { color: theme.colors.textSecondary }]}>
+                    Total Sessions
+                  </Text>
                 </View>
               </View>
             </View>
-          )}
+          </View>
+        )}
 
-          {/* Joined Events Section - Only show for own profile */}
-          {isOwnProfile && userEventsData?.events && userEventsData.events.length > 0 && (
+        {/* Events Created by Organizer */}
+        {profileUser?.role === 'organizer' &&
+          profileUser?.is_organizer_approved &&
+          organizerEventsData?.events && (
             <View style={styles.eventsSection}>
               <View style={styles.sectionHeader}>
-                <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Your Events</Text>
-                <TouchableOpacity onPress={() => navigation.navigate('Events' as never)}>
+                <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
+                  Events by Organizer
+                </Text>
+                <TouchableOpacity 
+                  onPress={() => navigation.navigate('OrganizerEvents', { 
+                    organizerId: profileUser.privy_id,
+                    organizerName: profileUser.display_name || profileUser.username || 'Organizer'
+                  })}
+                >
                   <Text style={[styles.seeAllText, { color: theme.colors.primary }]}>See All</Text>
                 </TouchableOpacity>
               </View>
               <FlatList
                 horizontal
-                data={userEventsData.events.slice(0, 5)}
+                data={organizerEventsData.events?.slice(0, 5) || []}
                 renderItem={({ item }) => (
                   <View style={styles.eventCardWrapper}>
                     <EventCard
                       event={item}
-                      onPress={() => navigation.navigate('EventDetails' as never, { eventId: item.id })}
-                      isAttending={true}
+                      onPress={() => navigation.navigate('EventDetails', { eventId: item.id })}
                     />
                   </View>
                 )}
                 keyExtractor={item => item.id}
                 showsHorizontalScrollIndicator={false}
                 contentContainerStyle={styles.eventsListContent}
+                ListEmptyComponent={
+                  <Text style={[styles.emptyText, { color: theme.colors.textSecondary }]}>
+                    No events created yet
+                  </Text>
+                }
               />
             </View>
           )}
 
-          {!isOwnProfile && (
-            <View style={styles.actionButtons}>
-              <TouchableOpacity
-                style={[styles.followButton, { backgroundColor: theme.colors.primary }]}
-                onPress={handleFollowToggle}
-              >
-                <Text style={styles.followButtonText}>Follow</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.messageButton, { borderColor: theme.colors.primary }]}
-                onPress={handleMessage}
-              >
-                <Feather name="message-circle" size={20} color={theme.colors.primary} />
-                <Text style={[styles.messageButtonText, { color: theme.colors.primary }]}>
-                  Message
-                </Text>
+        {/* Joined Events Section - Only show for own profile */}
+        {isOwnProfile && userEventsData?.events && userEventsData.events.length > 0 && (
+          <View style={styles.eventsSection}>
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Your Events</Text>
+              <TouchableOpacity onPress={() => navigation.navigate('UserEvents')}>
+                <Text style={[styles.seeAllText, { color: theme.colors.primary }]}>See All</Text>
               </TouchableOpacity>
             </View>
-          )}
-          
-          {/* Add some bottom padding for better scrolling */}
-          <View style={{ height: 50 }} />
+            <FlatList
+              horizontal
+              data={userEventsData.events.slice(0, 5)}
+              renderItem={({ item }) => (
+                <View style={styles.eventCardWrapper}>
+                  <EventCard
+                    event={item}
+                    onPress={() => navigation.navigate('EventDetails', { eventId: item.id })}
+                    isAttending={true}
+                  />
+                </View>
+              )}
+              keyExtractor={item => item.id}
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.eventsListContent}
+            />
+          </View>
+        )}
+
+        {!isOwnProfile && (
+          <View style={styles.actionButtons}>
+            <TouchableOpacity
+              style={[styles.followButton, { backgroundColor: theme.colors.primary }]}
+              onPress={handleFollowToggle}
+            >
+              <Text style={styles.followButtonText}>Follow</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.messageButton, { borderColor: theme.colors.primary }]}
+              onPress={handleMessage}
+            >
+              <Feather name="message-circle" size={20} color={theme.colors.primary} />
+              <Text style={[styles.messageButtonText, { color: theme.colors.primary }]}>
+                Message
+              </Text>
+            </TouchableOpacity>
+          </View>
+        )}
+
+        {/* Add some bottom padding for better scrolling */}
+        <View style={{ height: 50 }} />
       </ScrollView>
     </LinearGradient>
   )
@@ -350,10 +384,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     padding: 20,
-  },
-  emptyText: {
-    fontSize: 16,
-    textAlign: 'center',
   },
   actionButtons: {
     flexDirection: 'row',
@@ -429,17 +459,20 @@ const styles = StyleSheet.create({
   organizerHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 20,
     gap: 12,
   },
   organizerTitle: {
     fontSize: 18,
     fontWeight: '700',
   },
+  organizerDetailsContainer: {
+    marginBottom: 0,
+  },
   organizerDetail: {
     flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 12,
+    alignItems: 'flex-start',
+    marginBottom: 16,
     gap: 10,
   },
   organizerDetailText: {
@@ -449,18 +482,30 @@ const styles = StyleSheet.create({
   organizerDescription: {
     fontSize: 14,
     lineHeight: 20,
-    marginBottom: 16,
+    marginBottom: 0,
   },
   organizerStats: {
     flexDirection: 'row',
     justifyContent: 'space-around',
-    marginTop: 20,
-    paddingTop: 16,
+    alignItems: 'center',
+    marginTop: 24,
+    paddingTop: 20,
+    paddingBottom: 4,
     borderTopWidth: 1,
-    borderTopColor: 'rgba(0,0,0,0.1)',
+    borderTopColor: 'rgba(255,255,255,0.1)',
+    backgroundColor: 'rgba(255,255,255,0.02)',
+    marginHorizontal: -20,
+    paddingHorizontal: 20,
+    borderRadius: 12,
   },
   organizerStat: {
     alignItems: 'center',
+    flex: 1,
+  },
+  statDivider: {
+    width: 1,
+    height: 40,
+    backgroundColor: 'rgba(255,255,255,0.1)',
   },
   organizerStatValue: {
     fontSize: 24,
@@ -477,7 +522,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
-    marginLeft: 10,
   },
   eventTypeTag: {
     paddingHorizontal: 10,
@@ -487,5 +531,11 @@ const styles = StyleSheet.create({
   eventTypeTagText: {
     fontSize: 12,
     fontWeight: '500',
+  },
+  emptyText: {
+    fontSize: 14,
+    textAlign: 'center',
+    paddingVertical: 20,
+    paddingHorizontal: 20,
   },
 })

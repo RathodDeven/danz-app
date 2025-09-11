@@ -112,7 +112,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
     organizer_bio: initialData.organizer_bio || '',
     invited_by: initialData.invited_by || '',
     website_url: initialData.website_url || '',
-    role: isOrganizer ? 'organizer' : initialData.role || 'user',
+    // Don't include role in form data - it should only be set when applying to become organizer
   })
 
   useEffect(() => {
@@ -147,7 +147,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
         organizer_bio: initialData.organizer_bio || '',
         invited_by: initialData.invited_by || '',
         website_url: initialData.website_url || '',
-        role: isOrganizer ? 'organizer' : initialData.role || 'user',
+        // Don't include role in form data - it should only be set when applying to become organizer
       })
 
       // If in edit mode and images exist, set them to show preview

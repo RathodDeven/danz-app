@@ -1,7 +1,7 @@
 import { FontAwesome5, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
 import type React from 'react'
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import type { User } from '../../contexts/AppContext'
+import type { User } from '../../hooks/queries/useUserQueries'
 import { useTheme } from '../../contexts/ThemeContext'
 
 interface ProfileInfoProps {
@@ -60,13 +60,15 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({ user }) => {
       value: user.website,
       onPress: () => user.website && openLink(user.website),
     },
-    {
-      icon: 'mail-outline',
-      iconType: 'ionicons',
-      label: 'Email',
-      value: user.email,
-      onPress: () => user.email && openLink(`mailto:${user.email}`),
-    },
+    // Note: Email is stored in Privy, not in our database
+    // Uncomment if email becomes available from Privy
+    // {
+    //   icon: 'mail-outline',
+    //   iconType: 'ionicons',
+    //   label: 'Email',
+    //   value: user.email,
+    //   onPress: () => user.email && openLink(`mailto:${user.email}`),
+    // },
     {
       icon: 'account-music',
       iconType: 'material',

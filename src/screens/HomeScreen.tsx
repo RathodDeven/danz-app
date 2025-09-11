@@ -97,9 +97,9 @@ export const HomeScreen = () => {
     navigation.navigate('DanceScreen')
   }
 
-  const handleChallenge = (challengeName: string) => {
-    console.log(`Challenge "${challengeName}" started!`)
-  }
+  // const handleChallenge = (challengeName: string) => {
+  //   console.log(`Challenge "${challengeName}" started!`)
+  // }
 
   return (
     <>
@@ -321,7 +321,7 @@ export const HomeScreen = () => {
           </AnimatedCard>
 
           {/* Challenges Section */}
-          <AnimatedCard delay={600}>
+          {/* <AnimatedCard delay={600}>
             <View style={styles.section}>
               <View style={styles.sectionHeader}>
                 <Text style={styles.sectionTitle}>Daily Challenges</Text>
@@ -372,7 +372,7 @@ export const HomeScreen = () => {
                 </TouchableOpacity>
               </ScrollView>
             </View>
-          </AnimatedCard>
+          </AnimatedCard> */}
         </ScrollView>
       </LinearGradient>
     </>

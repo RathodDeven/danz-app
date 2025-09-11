@@ -13,8 +13,6 @@ import { api } from '../../providers/QueryProvider'
 export interface User {
   privy_id: string
   role?: 'user' | 'manager' | 'admin' | 'organizer'
-  email?: string
-  wallet_address?: string
   username?: string
   display_name?: string
   bio?: string
@@ -22,15 +20,28 @@ export interface User {
   cover_image_url?: string
   location?: string
   city?: string
-  website?: string
+  latitude?: number
+  longitude?: number
+  website?: string  // Personal website
   instagram?: string
   tiktok?: string
   youtube?: string
   twitter?: string
   dance_styles?: string[]
   skill_level?: string
+  favorite_music?: string[]
   age?: number
   pronouns?: string
+  is_public?: boolean
+  allow_messages?: boolean
+  show_location?: boolean
+  notification_preferences?: any
+  xp?: number
+  level?: number
+  subscription_tier?: string
+  total_dance_time?: number
+  total_sessions?: number
+  longest_streak?: number
   // Organizer specific fields
   is_organizer_approved?: boolean
   organizer_approved_by?: string
@@ -43,17 +54,19 @@ export interface User {
   organizer_bio?: string  // This is the organizer's description
   organizer_requested_at?: string
   organizer_rejection_reason?: string
-  // Computed fields (not in database, but may be returned by API)
-  events_created?: number
-  total_attendees?: number
+  // Timestamps
   created_at: string
   updated_at: string
+  last_active_at?: string
+  // Related data (not in users table, fetched separately)
   achievements?: any[]
   stats?: {
     total_events?: number
     total_dances?: number
     total_achievements?: number
   }
+  // Note: email is NOT stored in users table - it's in Privy
+  // Note: events_created and total_attendees would need to be computed from events table
 }
 
 export interface UpdateProfileData {

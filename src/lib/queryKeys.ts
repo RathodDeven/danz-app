@@ -6,6 +6,7 @@ export const queryKeys = {
   event: (id: string) => ['events', 'detail', id] as const,
   userEvents: (userId: string) => ['events', 'user', userId] as const,
   myCreatedEvents: () => ['events', 'created', 'me'] as const,
+  organizerEvents: (organizerId: string) => ['events', 'organizer', organizerId] as const,
   pastEvents: () => ['events', 'past'] as const,
 
   // Feed

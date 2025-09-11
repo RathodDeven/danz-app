@@ -28,6 +28,17 @@ export interface Event {
     username?: string
     display_name?: string
     avatar_url?: string
+    bio?: string
+    role?: string
+    is_organizer_approved?: boolean
+    company_name?: string
+    organizer_bio?: string
+    event_types?: string[]
+    website_url?: string
+    location?: string
+    city?: string
+    dance_styles?: string[]
+    skill_level?: string
   }
   max_capacity?: number
   current_capacity?: number
@@ -172,6 +183,20 @@ export const useMyCreatedEvents = (
   return useQuery({
     queryKey: queryKeys.myCreatedEvents(),
     queryFn: () => api.get<{ events: Event[] }>('/api/events/user/created-events'),
+    staleTime: 1000 * 60 * 2, // 2 minutes
+    ...options,
+  })
+}
+
+// Get events by a specific organizer
+export const useOrganizerEvents = (
+  organizerId: string,
+  options?: Omit<UseQueryOptions<{ events: Event[]; organizer: { privy_id: string; company_name?: string } }, Error>, 'queryKey' | 'queryFn'>,
+) => {
+  return useQuery({
+    queryKey: queryKeys.organizerEvents(organizerId),
+    queryFn: () => api.get<{ events: Event[]; organizer: { privy_id: string; company_name?: string } }>(`/api/events/organizer/${organizerId}`),
+    enabled: !!organizerId,
     staleTime: 1000 * 60 * 2, // 2 minutes
     ...options,
   })

@@ -15,6 +15,8 @@ export type RootStackParamList = {
   CreateEvent: undefined
   EditProfile: undefined
   UserProfile: { userId: string; user?: User }
+  OrganizerEvents: { organizerId: string; organizerName?: string }
+  UserEvents: undefined
 
   // Modal screens
   FacilitatorSupport: { eventId?: string }

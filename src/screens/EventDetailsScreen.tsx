@@ -370,7 +370,10 @@ export const EventDetailsScreen: React.FC = () => {
               <Text style={styles.sectionTitle}>Hosted by</Text>
               <TouchableOpacity
                 style={styles.facilitatorRow}
-                onPress={() => navigation.navigate('UserProfile', { userId: event.facilitator_id })}
+                onPress={() => navigation.navigate('UserProfile', { 
+                  userId: event.facilitator_id,
+                  user: event.facilitator as any // Pass full facilitator info with org details
+                })}
               >
                 {event.facilitator.avatar_url ? (
                   <ImageLoader
@@ -388,6 +391,11 @@ export const EventDetailsScreen: React.FC = () => {
                       event.facilitator.username ||
                       event.facilitator_name}
                   </Text>
+                  {event.facilitator.role === 'organizer' && event.facilitator.is_organizer_approved && event.facilitator.company_name && (
+                    <Text style={styles.facilitatorOrg}>
+                      {event.facilitator.company_name}
+                    </Text>
+                  )}
                 </View>
                 <Ionicons
                   name="chevron-forward"
@@ -445,7 +453,10 @@ export const EventDetailsScreen: React.FC = () => {
                     key={participant.privy_id || index}
                     style={styles.participantItem}
                     onPress={() =>
-                      navigation.navigate('UserProfile', { userId: participant.privy_id })
+                      navigation.navigate('UserProfile', { 
+                        userId: participant.privy_id,
+                        user: participant // Pass full participant info
+                      })
                     }
                   >
                     {participant.avatar_url ? (
@@ -777,6 +788,11 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(16),
     fontWeight: '600',
     color: designSystem.colors.white,
+  },
+  facilitatorOrg: {
+    fontSize: moderateScale(13),
+    color: designSystem.colors.primary,
+    marginTop: verticalScale(2),
   },
   facilitatorBio: {
     fontSize: moderateScale(13),

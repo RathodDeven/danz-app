@@ -55,6 +55,8 @@ import { NotificationSettingsScreen } from './src/screens/NotificationSettingsSc
 import { OnboardingScreen } from './src/screens/OnboardingScreen'
 import { TestMapScreen } from './src/screens/TestMapScreen'
 import { UserProfileScreen } from './src/screens/UserProfileScreen'
+import { OrganizerEventsScreen } from './src/screens/OrganizerEventsScreen'
+import { UserEventsScreen } from './src/screens/UserEventsScreen'
 import { UserScreen } from './src/screens/UserScreen'
 import { WalletScreen } from './src/screens/WalletScreen'
 
@@ -203,6 +205,22 @@ function MainApp() {
       <Stack.Screen
         name="UserProfile"
         component={UserProfileScreen}
+        options={{
+          headerShown: false,
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen
+        name="OrganizerEvents"
+        component={OrganizerEventsScreen}
+        options={{
+          headerShown: false,
+          gestureEnabled: true,
+        }}
+      />
+      <Stack.Screen
+        name="UserEvents"
+        component={UserEventsScreen}
         options={{
           headerShown: false,
           gestureEnabled: true,
