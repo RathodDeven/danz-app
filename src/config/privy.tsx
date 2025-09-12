@@ -21,7 +21,10 @@ export const PrivyProviderWrapper: React.FC<{ children: React.ReactNode }> = ({ 
     <PrivyProvider config={{
       embedded: {
         ethereum: {
-          createOnLogin: 'users-without-wallets'
+          createOnLogin: 'all-users'
+        },
+        solana: {
+          createOnLogin: 'all-users'
         }
       }
     }} appId={privyConfig.appId!} clientId={privyConfig.clientId}>
