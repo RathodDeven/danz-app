@@ -13,30 +13,18 @@ export const privyConfig = {
     loginMessage: 'Move. Connect. Earn.',
   },
 
-  // Login methods for mobile
-  loginMethods: [
-    'email',
-    'sms', // SMS is important for mobile
-    'google',
-    'twitter',
-    'discord',
-    'wallet', // Mobile wallet support
-  ],
-
-  // Embedded wallets configuration
-  embeddedWallets: {
-    createOnLogin: 'users-without-wallets' as const,
-    noPromptOnSignature: false,
-  },
-
-  // Mobile-specific settings
-  supportedChains: ['ethereum', 'polygon', 'solana'],
 }
 
 // Export a configured PrivyProvider component for easy wrapping
 export const PrivyProviderWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return (
-    <PrivyProvider appId={privyConfig.appId!} clientId={privyConfig.clientId}>
+    <PrivyProvider config={{
+      embedded: {
+        ethereum: {
+          createOnLogin: 'users-without-wallets'
+        }
+      }
+    }} appId={privyConfig.appId!} clientId={privyConfig.clientId}>
       {children}
     </PrivyProvider>
   )

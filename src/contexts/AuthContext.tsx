@@ -1,14 +1,9 @@
 import { usePrivy } from '@privy-io/expo'
-import { useQueryClient } from '@tanstack/react-query'
 import AsyncStorage from '@react-native-async-storage/async-storage'
+import { useQueryClient } from '@tanstack/react-query'
 import type React from 'react'
-import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useMemo,
-} from 'react'
-import { useUpdateProfile, useUserProfile, type User } from '../hooks/queries/useUserQueries'
+import { createContext, type ReactNode, useContext, useMemo } from 'react'
+import { type User, useUpdateProfile, useUserProfile } from '../hooks/queries/useUserQueries'
 
 // Re-export User type for convenience
 export type { User }
@@ -31,19 +26,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const privy = usePrivy()
   const { user: privyUser, logout: privyLogout, isReady } = privy
   const queryClient = useQueryClient()
-  
+
   // Use TanStack Query for user profile
-  const { 
-    data: profileData, 
-    isLoading: profileLoading, 
-    error: profileError, 
-    refetch: refetchProfile 
+  const {
+    data: profileData,
+    isLoading: profileLoading,
+    error: profileError,
+    refetch: refetchProfile,
   } = useUserProfile({
     enabled: !!privyUser && isReady,
   })
-  
-  const updateProfileMutation = useUpdateProfile()
 
+  const updateProfileMutation = useUpdateProfile()
 
   // Compute user object from profile data
   const user = useMemo(() => {
@@ -60,7 +54,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
       }
       return null
     }
-    
+
     // Directly use the user from backend without transformation
     return profileData.user
   }, [profileData, privyUser, profileLoading])
@@ -90,7 +84,7 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
   const refreshUser = async () => {
     if (!privyUser) return
-    
+
     // Simply refetch the profile query
     await refetchProfile()
   }
