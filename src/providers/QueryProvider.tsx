@@ -3,26 +3,13 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import axios, { type AxiosError } from 'axios'
 import type React from 'react'
 import { useMemo } from 'react'
-import { Platform } from 'react-native'
+import { API_BASE_URL } from '../config/api'
 
-// API base URL configuration
-const getBaseURL = () => {
-  if (__DEV__) {
-    if (Platform.OS === 'android') {
-      return 'http://10.0.2.2:8080' // Android emulator
-    } else if (Platform.OS === 'ios') {
-      return 'http://localhost:8080' // iOS simulator
-    } else {
-      return 'http://localhost:8080' // Web
-    }
-  }
-  return process.env.EXPO_PUBLIC_API_URL || 'https://api.danz.app'
-}
 
 // Create a custom fetch function with authentication
 const createAuthenticatedFetch = (getAccessToken: () => Promise<string | null>) => {
   const axiosInstance = axios.create({
-    baseURL: getBaseURL(),
+    baseURL: API_BASE_URL,
     timeout: 30000,
     headers: {
       'Content-Type': 'application/json',
