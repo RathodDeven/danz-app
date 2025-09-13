@@ -14,9 +14,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { OrganizerOnboarding } from '../components/onboarding/OrganizerOnboarding'
 import { ProfileForm } from '../components/profile/ProfileForm'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
@@ -135,9 +135,14 @@ export const EditProfileScreen: React.FC = () => {
   }, [])
 
   return (
-    <SafeAreaView style={[styles.container, {
-      backgroundColor: theme.colors.background
-    }]}>
+    <SafeAreaView
+      style={[
+        styles.container,
+        {
+          backgroundColor: theme.colors.background,
+        },
+      ]}
+    >
       <LinearGradient
         colors={[theme.colors.background, theme.colors.surface]}
         style={styles.container}

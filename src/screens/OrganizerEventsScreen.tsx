@@ -11,8 +11,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { EventCard } from '../components/events/EventCard'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTheme } from '../contexts/ThemeContext'
 import { useOrganizerEvents } from '../hooks/queries/useEventQueries'
 import type { RootStackNavigationProp, RootStackRouteProp } from '../types/navigation'

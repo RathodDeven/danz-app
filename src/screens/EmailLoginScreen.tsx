@@ -16,7 +16,6 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
 
@@ -397,7 +396,6 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
       colors={[designSystem.colors.background, designSystem.colors.surface]}
       style={styles.container}
     >
-      <SafeAreaView style={styles.safeArea}>
         <KeyboardAvoidingView
           style={styles.keyboardAvoid}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
@@ -410,7 +408,6 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
             {step === 'email' ? renderEmailStep() : renderCodeStep()}
           </View>
         </KeyboardAvoidingView>
-      </SafeAreaView>
     </LinearGradient>
   )
 }

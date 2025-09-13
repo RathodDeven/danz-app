@@ -342,9 +342,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: designSystem.colors.dark,
   },
-  safeArea: {
-    flex: 1,
-  },
   scrollView: {
     flex: 1,
   },

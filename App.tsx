@@ -94,7 +94,9 @@ function MainApp() {
         headerShown: false,
         gestureEnabled: false,
         presentation: 'modal',
+        animation: 'fade_from_bottom'
       }}
+      
     >
       {!isAuthenticated ? (
         <Stack.Screen name="Login" component={AuthScreen} />
@@ -118,13 +120,7 @@ function MainApp() {
 
       <Stack.Screen name="CryptoPayment" component={CryptoPaymentScreen} />
       <Stack.Screen name="AccessibilitySettings" component={AccessibilitySettingsScreen} />
-      <Stack.Screen
-        name="DanceScreen"
-        component={DanceScreen}
-        options={{
-          animation: 'slide_from_bottom',
-        }}
-      />
+      <Stack.Screen name="DanceScreen" component={DanceScreen} />
       <Stack.Screen name="CreateEvent" component={CreateEventScreen} />
       <Stack.Screen name="Wallet" component={WalletScreen} />
       <Stack.Screen name="Notifications" component={NotificationScreen} />

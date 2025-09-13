@@ -228,7 +228,7 @@ export const EventDetailsScreen: React.FC = () => {
           )}
 
           {/* Header Actions */}
-          <View style={[styles.headerActions, { paddingTop: top + DIMENSIONS.headerButtonPadding }]}>
+          <View style={[styles.headerActions, { paddingTop:  top + DIMENSIONS.headerButtonPadding }]}>
             <TouchableOpacity onPress={() => navigation.goBack()}>
               <View style={styles.actionButtonCircle}>
                 <Ionicons name="arrow-back" size={24} color={designSystem.colors.white} />

@@ -13,8 +13,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { NotificationItem, type NotificationItemProps } from '../components/NotificationItem'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTheme } from '../contexts/ThemeContext'
 import { designSystem } from '../styles/designSystem'
 

@@ -493,9 +493,7 @@ export const EditEventScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            {showStartDateTimePicker && (
-              <>
-                {Platform.OS === 'ios' ? (
+            {showStartDateTimePicker && (Platform.OS === 'ios' ? (
                   <View style={styles.pickerModal}>
                     <View style={styles.pickerHeader}>
                       <TouchableOpacity onPress={() => setShowStartDateTimePicker(false)}>
@@ -556,8 +554,7 @@ export const EditEventScreen: React.FC = () => {
                     }}
                     minimumDate={new Date()}
                   />
-                )}
-              </>
+                )
             )}
 
             <View style={styles.section}>
@@ -573,9 +570,7 @@ export const EditEventScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            {showEndDateTimePicker && (
-              <>
-                {Platform.OS === 'ios' ? (
+            {showEndDateTimePicker && (Platform.OS === 'ios' ? (
                   <View style={styles.pickerModal}>
                     <View style={styles.pickerHeader}>
                       <TouchableOpacity onPress={() => setShowEndDateTimePicker(false)}>
@@ -621,8 +616,7 @@ export const EditEventScreen: React.FC = () => {
                     }}
                     minimumDate={formData.start_date_time}
                   />
-                )}
-              </>
+                )
             )}
 
             <View style={styles.section}>

@@ -18,9 +18,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { AddressAutocomplete, type PlaceDetails } from '../components/AddressAutocomplete'
 import { ImageLoader } from '../components/ui/ImageLoader'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import {
   DANCE_STYLES,
   EVENT_CATEGORIES_DISPLAY,
@@ -767,7 +767,7 @@ export const CreateEventScreen: React.FC = () => {
   }
 
   return (
-    <SafeAreaView style={styles.container} >
+    <SafeAreaView style={styles.container}>
       <LinearGradient colors={[designSystem.colors.dark, '#0a0a0a']} style={styles.container}>
         <KeyboardAvoidingView
           style={styles.keyboardView}

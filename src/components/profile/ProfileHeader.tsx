@@ -61,7 +61,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         />
       )}
 
-      <View style={[styles.headerSafeArea, { paddingTop: top + DIMENSIONS.headerButtonPadding }]}>
+      <View style={[styles.headerSafeArea, { paddingTop: top  + DIMENSIONS.headerButtonPadding }]}>
         {onBackPress && (
           <TouchableOpacity onPress={onBackPress} style={[styles.actionButton, styles.backButton]}>
             <Feather name="arrow-left" size={24} color="#fff" />

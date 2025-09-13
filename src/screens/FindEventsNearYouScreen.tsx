@@ -12,9 +12,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { EventCard } from '../components/events/EventCard'
 import { MapViewCompat, MarkerCompat } from '../components/MapViewCompat'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocation } from '../contexts/LocationContext'
 import { useEventsNearLocation } from '../hooks/queries/useEventQueries'
 import { useThemedStyles } from '../hooks/useThemedStyles'
