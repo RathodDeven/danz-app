@@ -50,3 +50,6 @@ App.current.tsx
 .claude/
 
 .tmp
+
+# apk build files
+*.apk

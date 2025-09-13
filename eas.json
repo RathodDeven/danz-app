@@ -15,12 +15,24 @@
       "distribution": "internal",
       "ios": {
         "buildConfiguration": "Release"
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "preview-apk": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
       }
     },
     "production": {
       "ios": {
         "buildConfiguration": "Release",
         "image": "latest"
+      },
+      "android": {
+        "buildType": "apk"
       },
       "autoIncrement": true
     }
