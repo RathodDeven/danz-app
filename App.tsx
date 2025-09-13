@@ -122,8 +122,6 @@ function MainApp() {
         name="DanceScreen"
         component={DanceScreen}
         options={{
-          presentation: 'modal',
-          gestureEnabled: false,
           animation: 'slide_from_bottom',
         }}
       />

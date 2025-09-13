@@ -18,11 +18,10 @@ import {
   View,
 } from 'react-native'
 import { useApp } from '../contexts/AppContext'
-import { useTheme } from '../contexts/ThemeContext'
 import { theme as themeConfig } from '../styles/theme'
 import { fs, hs, ms, vs } from '../utils/responsive'
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window')
+const { height: screenHeight } = Dimensions.get('window')
 
 interface DanceStartModalProps {
   visible: boolean
@@ -34,7 +33,6 @@ type ModalView = 'main' | 'code' | 'scanner'
 export const DanceStartModal: React.FC<DanceStartModalProps> = ({ visible, onClose }) => {
   const navigation = useNavigation()
   const { startDancing } = useApp()
-  const { theme } = useTheme()
   const [currentView, setCurrentView] = useState<ModalView>('main')
   const [eventCode, setEventCode] = useState('')
   const [mockScannerActive, setMockScannerActive] = useState(false)
