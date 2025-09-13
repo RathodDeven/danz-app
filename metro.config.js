@@ -1,5 +1,4 @@
 const { getDefaultConfig } = require('expo/metro-config')
-const path = require('node:path')
 
 const config = getDefaultConfig(__dirname)
 
@@ -13,14 +12,6 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   if (moduleName === '@noble/hashes/crypto') {
     return {
       filePath: require.resolve('@noble/hashes/crypto'),
-      type: 'sourceFile',
-    }
-  }
-
-  // Mock react-native-passkeys for compatibility
-  if (moduleName === 'react-native-passkeys') {
-    return {
-      filePath: path.resolve(__dirname, 'node_modules/react-native-passkeys/build/index.js'),
       type: 'sourceFile',
     }
   }
@@ -48,11 +39,7 @@ config.resolver.extraNodeModules = {
   events: require.resolve('events'),
   buffer: require.resolve('buffer'),
   process: require.resolve('process/browser'),
-  url: require.resolve('url'),
-  'react-native-passkeys': path.resolve(
-    __dirname,
-    'node_modules/react-native-passkeys/build/index.js',
-  ),
+  url: require.resolve('url')
 }
 
 module.exports = config
