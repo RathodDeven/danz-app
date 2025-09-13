@@ -23,7 +23,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   isOwnProfile = false,
 }) => {
   const { theme } = useTheme()
-  const insets = useSafeAreaInsets()
+  const { top } = useSafeAreaInsets()
 
   if (!user) return null
 
@@ -61,12 +61,9 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         />
       )}
 
-      <View style={[styles.headerSafeArea, { paddingTop: insets.top + DIMENSIONS.headerButtonPadding }]}>
+      <View style={[styles.headerSafeArea, { paddingTop: top + DIMENSIONS.headerButtonPadding }]}>
         {onBackPress && (
-          <TouchableOpacity
-            onPress={onBackPress}
-            style={[styles.actionButton, styles.backButton]}
-          >
+          <TouchableOpacity onPress={onBackPress} style={[styles.actionButton, styles.backButton]}>
             <Feather name="arrow-left" size={24} color="#fff" />
           </TouchableOpacity>
         )}
@@ -125,29 +122,31 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
             {user.skill_level || 'Beginner'} • {0} XP
           </Text>
         </View>
-        
+
         {user.role === 'organizer' && (
-          <View style={[
-            styles.organizerBadge,
-            {
-              backgroundColor: user.is_organizer_approved
-                ? `${theme.colors.success}20`
-                : `${theme.colors.warning}20`
-            }
-          ]}>
+          <View
+            style={[
+              styles.organizerBadge,
+              {
+                backgroundColor: user.is_organizer_approved
+                  ? `${theme.colors.success}20`
+                  : `${theme.colors.warning}20`,
+              },
+            ]}
+          >
             <Feather
               name="calendar"
               size={16}
               color={user.is_organizer_approved ? theme.colors.success : theme.colors.warning}
             />
-            <Text style={[
-              styles.organizerBadgeText,
-              {
-                color: user.is_organizer_approved
-                  ? theme.colors.success
-                  : theme.colors.warning
-              }
-            ]}>
+            <Text
+              style={[
+                styles.organizerBadgeText,
+                {
+                  color: user.is_organizer_approved ? theme.colors.success : theme.colors.warning,
+                },
+              ]}
+            >
               {user.is_organizer_approved ? 'Event Organizer' : 'Organizer (Pending)'}
             </Text>
           </View>

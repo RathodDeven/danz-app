@@ -10,13 +10,13 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
 

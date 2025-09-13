@@ -63,24 +63,22 @@ export const OrganizerEventsScreen: React.FC = () => {
         colors={[theme.colors.background, theme.colors.surface]}
         style={styles.container}
       >
-        <SafeAreaView style={styles.safeArea} edges={['top']}>
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>
-              Loading events...
-            </Text>
-          </View>
-        </SafeAreaView>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>
+            Loading events...
+          </Text>
+        </View>
       </LinearGradient>
     )
   }
 
   return (
-    <LinearGradient
-      colors={[theme.colors.background, theme.colors.surface]}
-      style={styles.container}
-    >
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={[styles.container, { backgroundColor: theme.colors.background }]}>
+      <LinearGradient
+        colors={[theme.colors.background, theme.colors.surface]}
+        style={styles.container}
+      >
         {/* Header */}
         <View style={[styles.header, { borderBottomColor: theme.colors.border }]}>
           <TouchableOpacity onPress={handleBack} style={styles.backButton}>
@@ -123,16 +121,13 @@ export const OrganizerEventsScreen: React.FC = () => {
             </View>
           }
         />
-      </SafeAreaView>
-    </LinearGradient>
+      </LinearGradient>
+    </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-  },
-  safeArea: {
     flex: 1,
   },
   header: {

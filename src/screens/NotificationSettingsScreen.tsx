@@ -8,7 +8,6 @@ import type React from 'react'
 import { useEffect, useState } from 'react'
 import {
   Alert,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Switch,
@@ -16,6 +15,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import notificationService, { type NotificationSettings } from '../services/notificationService'
 import { fs, hs, ms, vs } from '../utils/responsive'
 
@@ -33,7 +33,7 @@ export const NotificationSettingsScreen: React.FC = () => {
 
   useEffect(() => {
     loadSettings()
-  }, [loadSettings])
+  }, [])
 
   const loadSettings = async () => {
     const loaded = await notificationService.getSettings()

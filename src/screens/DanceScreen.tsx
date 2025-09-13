@@ -7,14 +7,13 @@ import { useEffect, useId, useRef, useState } from 'react'
 import {
   Animated,
   Dimensions,
-  SafeAreaView,
   StatusBar,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Circle, Defs, Stop, LinearGradient as SvgGradient } from 'react-native-svg'
 import { useApp } from '../contexts/AppContext'
 import { ms } from '../utils/responsive'
@@ -30,7 +29,6 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS
 export const DanceScreen: React.FC = () => {
   const { stopDancing, updateDanceSession } = useApp()
   const navigation = useNavigation()
-  const insets = useSafeAreaInsets()
 
   const [seconds, setSeconds] = useState(0)
   const [bpm, setBpm] = useState(0)
@@ -323,7 +321,7 @@ export const DanceScreen: React.FC = () => {
 
   return (
     <LinearGradient colors={['#1A0033', '#2D1B69', '#0A0033']} style={styles.container}>
-      <SafeAreaView style={[styles.safeArea, { paddingTop: insets.top }]}>
+      <SafeAreaView style={[styles.safeArea]}>
         <StatusBar barStyle="light-content" backgroundColor="#1A0033" />
 
         <Animated.View style={{ opacity: fadeAnim, flex: 1 }}>

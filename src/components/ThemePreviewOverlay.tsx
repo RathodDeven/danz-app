@@ -1,13 +1,15 @@
 import { Ionicons } from '@expo/vector-icons'
-import { useNavigation, useNavigationState } from '@react-navigation/native'
+import { NavigationContext, useNavigation, useNavigationState } from '@react-navigation/native'
 import { BlurView } from 'expo-blur'
 import * as Haptics from 'expo-haptics'
 import type React from 'react'
-import { useEffect, useState } from 'react'
-import { Animated, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { useContext, useEffect, useState } from 'react'
+import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { type ThemeName, useTheme } from '../contexts/ThemeContext'
 
-export const ThemePreviewOverlay: React.FC = () => {
+// Inner component that uses navigation hooks
+const ThemePreviewOverlayInner: React.FC = () => {
   const {
     isThemePreviewActive,
     previewTheme,
@@ -18,18 +20,9 @@ export const ThemePreviewOverlay: React.FC = () => {
     setTheme,
   } = useTheme()
 
-  // Navigation hooks - safely handle if not in navigation context
-  let navigation: any
-  let currentRouteName: string | undefined
-
-  try {
-    navigation = useNavigation()
-    currentRouteName = useNavigationState(state => state?.routes[state.index]?.name)
-  } catch (_error) {
-    // Navigation not available (e.g., during auth screens)
-    navigation = null
-    currentRouteName = undefined
-  }
+  // Navigation hooks - safe to use here as we're inside NavigationContext
+  const navigation = useNavigation<any>()
+  const currentRouteName = useNavigationState(state => state?.routes[state.index]?.name)
 
   const [slideAnim] = useState(new Animated.Value(-100))
   const [currentIndex, setCurrentIndex] = useState(0)
@@ -82,12 +75,9 @@ export const ThemePreviewOverlay: React.FC = () => {
 
     // Navigate back to Profile screen with Settings tab if navigation is available
     if (navigation && currentRouteName !== 'Profile') {
-      navigation.navigate(
-        'Profile' as never,
-        {
-          selectedTab: 'settings',
-        } as never,
-      )
+      navigation.navigate('Profile', {
+        selectedTab: 'settings',
+      })
     }
   }
 
@@ -97,12 +87,9 @@ export const ThemePreviewOverlay: React.FC = () => {
 
     // Navigate back to Profile screen with Settings tab if navigation is available
     if (navigation && currentRouteName !== 'Profile') {
-      navigation.navigate(
-        'Profile' as never,
-        {
-          selectedTab: 'settings',
-        } as never,
-      )
+      navigation.navigate('Profile', {
+        selectedTab: 'settings',
+      })
     }
   }
 
@@ -311,3 +298,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
 })
+
+// Wrapper component that checks for navigation context
+export const ThemePreviewOverlay: React.FC = () => {
+  const navigationContext = useContext(NavigationContext)
+  const { isThemePreviewActive } = useTheme()
+
+  // Only render the overlay if we're inside a navigation context and theme preview is active
+  if (!navigationContext || !isThemePreviewActive) {
+    return null
+  }
+
+  return <ThemePreviewOverlayInner />
+}

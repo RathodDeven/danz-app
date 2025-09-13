@@ -41,9 +41,7 @@ export const FindEventsNearYouScreen: React.FC = () => {
     if (!userLocation) {
       refreshLocation()
     }
-
-  },[!!userLocation])
-
+  }, [!!userLocation])
 
   const {
     data: eventsData,
@@ -170,7 +168,7 @@ export const FindEventsNearYouScreen: React.FC = () => {
   // Show location requirement screen if location not available
   if (!userLocation) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <SafeAreaView style={styles.container}>
         <View style={[styles.header]}>
           <View style={styles.headerTop}>
             <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
@@ -187,9 +185,7 @@ export const FindEventsNearYouScreen: React.FC = () => {
             We need your location to show events near you
           </Text>
           {locationError && (
-            <Text style={[themedStyles.textSecondary, styles.errorText]}>
-              {locationError}
-            </Text>
+            <Text style={[themedStyles.textSecondary, styles.errorText]}>{locationError}</Text>
           )}
           <TouchableOpacity
             style={styles.retryButton}
@@ -211,9 +207,9 @@ export const FindEventsNearYouScreen: React.FC = () => {
   }
 
   // Show loading screen while getting location or events
-  if (locationLoading || (!userLocation) || eventsLoading) {
+  if (locationLoading || !userLocation || eventsLoading) {
     return (
-      <SafeAreaView style={styles.container} edges={['top']}>
+      <SafeAreaView style={styles.container}>
         <View style={[styles.header]}>
           <View style={styles.headerTop}>
             <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
@@ -234,7 +230,7 @@ export const FindEventsNearYouScreen: React.FC = () => {
   }
 
   return (
-    <SafeAreaView style={styles.container} edges={['top']}>
+    <SafeAreaView style={styles.container}>
       <View style={[styles.header]}>
         <View style={styles.headerTop}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>

@@ -120,7 +120,8 @@ export const EditProfileScreen: React.FC = () => {
         organizerData.company_name !== originalOrganizerData.company_name ||
         organizerData.website_url !== originalOrganizerData.website_url ||
         organizerData.organizer_bio !== originalOrganizerData.organizer_bio ||
-        JSON.stringify(organizerData.event_types) !== JSON.stringify(originalOrganizerData.event_types)
+        JSON.stringify(organizerData.event_types) !==
+          JSON.stringify(originalOrganizerData.event_types)
 
       setHasChanges(organizerChanged || (profileFormData?.hasChanges ?? false))
     } else {
@@ -134,226 +135,297 @@ export const EditProfileScreen: React.FC = () => {
   }, [])
 
   return (
-    <LinearGradient
-      colors={[theme.colors.background, theme.colors.surface]}
-      style={styles.container}
-    >
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={[styles.container, {
+      backgroundColor: theme.colors.background
+    }]}>
+      <LinearGradient
+        colors={[theme.colors.background, theme.colors.surface]}
+        style={styles.container}
+      >
         <KeyboardAvoidingView
           style={styles.keyboardView}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           keyboardVerticalOffset={0}
         >
-        <View style={styles.header}>
-          <TouchableOpacity
-            style={styles.backButton}
-            onPress={() => (showOrganizerForm ? setShowOrganizerForm(false) : navigation.goBack())}
-          >
-            <Ionicons name="arrow-back" size={24} color={theme.colors.text} />
-          </TouchableOpacity>
-          <Text style={[styles.headerTitle, { color: theme.colors.text }]}>
-            {showOrganizerForm ? 'Become an Organizer' : 'Edit Profile'}
-          </Text>
-          <View style={styles.placeholder} />
-        </View>
+          <View style={styles.header}>
+            <TouchableOpacity
+              style={styles.backButton}
+              onPress={() =>
+                showOrganizerForm ? setShowOrganizerForm(false) : navigation.goBack()
+              }
+            >
+              <Ionicons name="arrow-back" size={24} color={theme.colors.text} />
+            </TouchableOpacity>
+            <Text style={[styles.headerTitle, { color: theme.colors.text }]}>
+              {showOrganizerForm ? 'Become an Organizer' : 'Edit Profile'}
+            </Text>
+            <View style={styles.placeholder} />
+          </View>
 
-        {showOrganizerForm ? (
-          <OrganizerOnboarding
-            onComplete={handleOrganizerComplete}
-            initialData={{
-              username: user?.username,
-              display_name: user?.display_name,
-              bio: user?.bio,
-              dance_styles: user?.dance_styles,
-              skill_level: user?.skill_level,
-            }}
-          />
-        ) : (
-          <>
-          <ScrollView
-            style={{ flex: 1 }}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            nestedScrollEnabled={true}
-          >
-            {/* Organizer Section - show for regular users who want to become organizers */}
-            {user?.role === 'user' && (
-              <View style={styles.organizerSection}>
-                <TouchableOpacity
-                  style={[styles.organizerCard, { backgroundColor: theme.colors.surface }]}
-                  onPress={handleBecomeOrganizer}
-                >
-                  <Feather name="calendar" size={24} color={theme.colors.primary} />
-                  <View style={styles.organizerCardContent}>
-                    <Text style={[styles.organizerCardTitle, { color: theme.colors.text }]}>
-                      Become an Event Organizer
-                    </Text>
-                    <Text
-                      style={[styles.organizerCardDescription, { color: `${theme.colors.text}80` }]}
+          {showOrganizerForm ? (
+            <OrganizerOnboarding
+              onComplete={handleOrganizerComplete}
+              initialData={{
+                username: user?.username,
+                display_name: user?.display_name,
+                bio: user?.bio,
+                dance_styles: user?.dance_styles,
+                skill_level: user?.skill_level,
+              }}
+            />
+          ) : (
+            <>
+              <ScrollView
+                style={{ flex: 1 }}
+                showsVerticalScrollIndicator={false}
+                keyboardShouldPersistTaps="handled"
+                nestedScrollEnabled={true}
+              >
+                {/* Organizer Section - show for regular users who want to become organizers */}
+                {user?.role === 'user' && (
+                  <View style={styles.organizerSection}>
+                    <TouchableOpacity
+                      style={[styles.organizerCard, { backgroundColor: theme.colors.surface }]}
+                      onPress={handleBecomeOrganizer}
                     >
-                      Create and manage dance events on DANZ
-                    </Text>
-                  </View>
-                  <Ionicons name="chevron-forward" size={20} color={`${theme.colors.text}60`} />
-                </TouchableOpacity>
-              </View>
-            )}
-
-            {/* Organizer Information - Show fields for all organizers */}
-            {user?.role === 'organizer' && (
-              <View style={styles.statusSection}>
-                <View style={[styles.organizerFieldsCard, { backgroundColor: theme.colors.surface }]}>
-                  <View style={styles.organizerFieldsHeader}>
-                    <Feather name="award" size={20} color={theme.colors.primary} />
-                    <Text style={[styles.organizerFieldsTitle, { color: theme.colors.text }]}>
-                      Organizer Information
-                    </Text>
-                    {!user.is_organizer_approved && (
-                      <View style={[styles.statusBadge, { backgroundColor: user.organizer_rejection_reason ? `${theme.colors.error}20` : `${theme.colors.warning}20` }]}>
-                        <Text style={[styles.statusBadgeText, { color: user.organizer_rejection_reason ? theme.colors.error : theme.colors.warning }]}>
-                          {user.organizer_rejection_reason ? 'Rejected' : 'Pending'}
+                      <Feather name="calendar" size={24} color={theme.colors.primary} />
+                      <View style={styles.organizerCardContent}>
+                        <Text style={[styles.organizerCardTitle, { color: theme.colors.text }]}>
+                          Become an Event Organizer
+                        </Text>
+                        <Text
+                          style={[
+                            styles.organizerCardDescription,
+                            { color: `${theme.colors.text}80` },
+                          ]}
+                        >
+                          Create and manage dance events on DANZ
                         </Text>
                       </View>
-                    )}
+                      <Ionicons name="chevron-forward" size={20} color={`${theme.colors.text}60`} />
+                    </TouchableOpacity>
                   </View>
-                    
-                    <View style={styles.organizerFields}>
-                      <View style={styles.inputGroup}>
-                        <Text style={[styles.label, { color: theme.colors.text }]}>Company/Organization Name</Text>
-                        <TextInput
-                          style={[styles.input, { color: theme.colors.text, backgroundColor: theme.colors.background }]}
-                          value={organizerData.company_name}
-                          onChangeText={(text: string) => setOrganizerData({ ...organizerData, company_name: text })}
-                          placeholder="Your company or organization name"
-                          placeholderTextColor={`${theme.colors.text}60`}
-                        />
-                      </View>
-                      
-                      <View style={styles.inputGroup}>
-                        <Text style={[styles.label, { color: theme.colors.text }]}>Website</Text>
-                        <TextInput
-                          style={[styles.input, { color: theme.colors.text, backgroundColor: theme.colors.background }]}
-                          value={organizerData.website_url}
-                          onChangeText={(text: string) => setOrganizerData({ ...organizerData, website_url: text })}
-                          placeholder="https://your-website.com"
-                          placeholderTextColor={`${theme.colors.text}60`}
-                          autoCapitalize="none"
-                          keyboardType="url"
-                        />
-                      </View>
-                      
-                      
-                      <View style={styles.inputGroup}>
-                        <Text style={[styles.label, { color: theme.colors.text }]}>Event Types You Organize</Text>
-                        <View style={styles.eventTypesGrid}>
-                          {EVENT_TYPE_OPTIONS.map(eventType => {
-                            const isSelected = organizerData.event_types.includes(eventType)
-                            return (
-                              <TouchableOpacity
-                                key={eventType}
-                                style={[
-                                  styles.eventTypeChip,
-                                  { 
-                                    backgroundColor: isSelected ? theme.colors.primary : theme.colors.surface,
-                                    borderColor: isSelected ? theme.colors.primary : `${theme.colors.text}20`,
-                                  }
-                                ]}
-                                onPress={() => {
-                                  setOrganizerData({
-                                    ...organizerData,
-                                    event_types: isSelected
-                                      ? organizerData.event_types.filter(t => t !== eventType)
-                                      : [...organizerData.event_types, eventType]
-                                  })
-                                }}
-                              >
-                                <Text
-                                  style={[
-                                    styles.eventTypeText,
-                                    { color: isSelected ? '#fff' : theme.colors.text }
-                                  ]}
-                                >
-                                  {eventType}
-                                </Text>
-                              </TouchableOpacity>
-                            )
-                          })}
-                        </View>
-                      </View>
-                      
-                      <View style={styles.inputGroup}>
-                        <Text style={[styles.label, { color: theme.colors.text }]}>About Your Organization</Text>
-                        <TextInput
-                          style={[styles.textArea, { color: theme.colors.text, backgroundColor: theme.colors.background }]}
-                          value={organizerData.organizer_bio}
-                          onChangeText={(text: string) => setOrganizerData({ ...organizerData, organizer_bio: text })}
-                          placeholder="Tell dancers about your organization and what makes your events special..."
-                          placeholderTextColor={`${theme.colors.text}60`}
-                          multiline
-                          numberOfLines={4}
-                          textAlignVertical="top"
-                        />
-                      </View>
-                      
-                      {user.organizer_rejection_reason && (
-                        <View style={[styles.rejectionNotice, { backgroundColor: `${theme.colors.error}10` }]}>
-                          <Feather name="alert-circle" size={16} color={theme.colors.error} />
-                          <Text style={[styles.rejectionNoticeText, { color: theme.colors.error }]}>
-                            Previous application was rejected: {user.organizer_rejection_reason}
-                          </Text>
-                        </View>
-                      )}
-                  </View>
-                </View>
-              </View>
-            )}
+                )}
 
-            <ProfileForm
-              initialData={user || {}}
-              onComplete={async (data) => {
-                // This won't be called since we're hiding the internal save button
-                // All saves go through the handleSave function
-              }}
-              onDataChange={handleProfileDataChange}
-              isOnboarding={false}
-              hideSubmitButton={true}
-            />
-            <View style={{ height: 120 }} />
-          </ScrollView>
-          {/* Sticky Save Button */}
-          {!showOrganizerForm && (
-            <View style={styles.footer}>
-              <TouchableOpacity
-                style={[styles.saveButton, (!hasChanges || saving) && styles.disabledButton]}
-                onPress={handleSave}
-                disabled={!hasChanges || saving}
-              >
-                <LinearGradient
-                  colors={!hasChanges ? [theme.colors.surface, theme.colors.background] : [theme.colors.primary, theme.colors.secondary]}
-                  style={styles.saveButtonGradient}
-                >
-                  {saving ? (
-                    <ActivityIndicator color="white" />
-                  ) : (
-                    <Text style={styles.saveButtonText}>Save Changes</Text>
-                  )}
-                </LinearGradient>
-              </TouchableOpacity>
-            </View>
+                {/* Organizer Information - Show fields for all organizers */}
+                {user?.role === 'organizer' && (
+                  <View style={styles.statusSection}>
+                    <View
+                      style={[
+                        styles.organizerFieldsCard,
+                        { backgroundColor: theme.colors.surface },
+                      ]}
+                    >
+                      <View style={styles.organizerFieldsHeader}>
+                        <Feather name="award" size={20} color={theme.colors.primary} />
+                        <Text style={[styles.organizerFieldsTitle, { color: theme.colors.text }]}>
+                          Organizer Information
+                        </Text>
+                        {!user.is_organizer_approved && (
+                          <View
+                            style={[
+                              styles.statusBadge,
+                              {
+                                backgroundColor: user.organizer_rejection_reason
+                                  ? `${theme.colors.error}20`
+                                  : `${theme.colors.warning}20`,
+                              },
+                            ]}
+                          >
+                            <Text
+                              style={[
+                                styles.statusBadgeText,
+                                {
+                                  color: user.organizer_rejection_reason
+                                    ? theme.colors.error
+                                    : theme.colors.warning,
+                                },
+                              ]}
+                            >
+                              {user.organizer_rejection_reason ? 'Rejected' : 'Pending'}
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+
+                      <View style={styles.organizerFields}>
+                        <View style={styles.inputGroup}>
+                          <Text style={[styles.label, { color: theme.colors.text }]}>
+                            Company/Organization Name
+                          </Text>
+                          <TextInput
+                            style={[
+                              styles.input,
+                              {
+                                color: theme.colors.text,
+                                backgroundColor: theme.colors.background,
+                              },
+                            ]}
+                            value={organizerData.company_name}
+                            onChangeText={(text: string) =>
+                              setOrganizerData({ ...organizerData, company_name: text })
+                            }
+                            placeholder="Your company or organization name"
+                            placeholderTextColor={`${theme.colors.text}60`}
+                          />
+                        </View>
+
+                        <View style={styles.inputGroup}>
+                          <Text style={[styles.label, { color: theme.colors.text }]}>Website</Text>
+                          <TextInput
+                            style={[
+                              styles.input,
+                              {
+                                color: theme.colors.text,
+                                backgroundColor: theme.colors.background,
+                              },
+                            ]}
+                            value={organizerData.website_url}
+                            onChangeText={(text: string) =>
+                              setOrganizerData({ ...organizerData, website_url: text })
+                            }
+                            placeholder="https://your-website.com"
+                            placeholderTextColor={`${theme.colors.text}60`}
+                            autoCapitalize="none"
+                            keyboardType="url"
+                          />
+                        </View>
+
+                        <View style={styles.inputGroup}>
+                          <Text style={[styles.label, { color: theme.colors.text }]}>
+                            Event Types You Organize
+                          </Text>
+                          <View style={styles.eventTypesGrid}>
+                            {EVENT_TYPE_OPTIONS.map(eventType => {
+                              const isSelected = organizerData.event_types.includes(eventType)
+                              return (
+                                <TouchableOpacity
+                                  key={eventType}
+                                  style={[
+                                    styles.eventTypeChip,
+                                    {
+                                      backgroundColor: isSelected
+                                        ? theme.colors.primary
+                                        : theme.colors.surface,
+                                      borderColor: isSelected
+                                        ? theme.colors.primary
+                                        : `${theme.colors.text}20`,
+                                    },
+                                  ]}
+                                  onPress={() => {
+                                    setOrganizerData({
+                                      ...organizerData,
+                                      event_types: isSelected
+                                        ? organizerData.event_types.filter(t => t !== eventType)
+                                        : [...organizerData.event_types, eventType],
+                                    })
+                                  }}
+                                >
+                                  <Text
+                                    style={[
+                                      styles.eventTypeText,
+                                      { color: isSelected ? '#fff' : theme.colors.text },
+                                    ]}
+                                  >
+                                    {eventType}
+                                  </Text>
+                                </TouchableOpacity>
+                              )
+                            })}
+                          </View>
+                        </View>
+
+                        <View style={styles.inputGroup}>
+                          <Text style={[styles.label, { color: theme.colors.text }]}>
+                            About Your Organization
+                          </Text>
+                          <TextInput
+                            style={[
+                              styles.textArea,
+                              {
+                                color: theme.colors.text,
+                                backgroundColor: theme.colors.background,
+                              },
+                            ]}
+                            value={organizerData.organizer_bio}
+                            onChangeText={(text: string) =>
+                              setOrganizerData({ ...organizerData, organizer_bio: text })
+                            }
+                            placeholder="Tell dancers about your organization and what makes your events special..."
+                            placeholderTextColor={`${theme.colors.text}60`}
+                            multiline
+                            numberOfLines={4}
+                            textAlignVertical="top"
+                          />
+                        </View>
+
+                        {user.organizer_rejection_reason && (
+                          <View
+                            style={[
+                              styles.rejectionNotice,
+                              { backgroundColor: `${theme.colors.error}10` },
+                            ]}
+                          >
+                            <Feather name="alert-circle" size={16} color={theme.colors.error} />
+                            <Text
+                              style={[styles.rejectionNoticeText, { color: theme.colors.error }]}
+                            >
+                              Previous application was rejected: {user.organizer_rejection_reason}
+                            </Text>
+                          </View>
+                        )}
+                      </View>
+                    </View>
+                  </View>
+                )}
+
+                <ProfileForm
+                  initialData={user || {}}
+                  onComplete={async () => {
+                    // This won't be called since we're hiding the internal save button
+                    // All saves go through the handleSave function
+                  }}
+                  onDataChange={handleProfileDataChange}
+                  isOnboarding={false}
+                  hideSubmitButton={true}
+                />
+                <View style={{ height: 120 }} />
+              </ScrollView>
+              {/* Sticky Save Button */}
+              {!showOrganizerForm && (
+                <View style={styles.footer}>
+                  <TouchableOpacity
+                    style={[styles.saveButton, (!hasChanges || saving) && styles.disabledButton]}
+                    onPress={handleSave}
+                    disabled={!hasChanges || saving}
+                  >
+                    <LinearGradient
+                      colors={
+                        !hasChanges
+                          ? [theme.colors.surface, theme.colors.background]
+                          : [theme.colors.primary, theme.colors.secondary]
+                      }
+                      style={styles.saveButtonGradient}
+                    >
+                      {saving ? (
+                        <ActivityIndicator color="white" />
+                      ) : (
+                        <Text style={styles.saveButtonText}>Save Changes</Text>
+                      )}
+                    </LinearGradient>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </>
           )}
-          </>
-        )}
         </KeyboardAvoidingView>
-      </SafeAreaView>
-    </LinearGradient>
+      </LinearGradient>
+    </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
-  },
-  safeArea: {
     flex: 1,
   },
   keyboardView: {

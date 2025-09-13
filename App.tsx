@@ -15,6 +15,7 @@ import {
   Text,
   View,
 } from 'react-native'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { LinearGradientCompat as LinearGradient } from './src/utils/platformUtils'
 
 const VideoView = Platform.OS === 'web' ? View : require('expo-video').VideoView
@@ -261,22 +262,24 @@ const { width: screenWidth } = Dimensions.get('window')
 
 export default function App() {
   return (
-    <PrivyProviderWrapper>
-      <QueryProvider>
-        <ThemeProvider>
-          <AccessibilityProvider>
-            <AuthProvider>
-              <LocationProvider>
-                {/* this app provider is temp, will be removed soon */}
-                <AppProvider>
-                  <AppContent />
-                </AppProvider>
-              </LocationProvider>
-            </AuthProvider>
-          </AccessibilityProvider>
-        </ThemeProvider>
-      </QueryProvider>
-    </PrivyProviderWrapper>
+    <SafeAreaProvider>
+      <PrivyProviderWrapper>
+        <QueryProvider>
+          <ThemeProvider>
+            <AccessibilityProvider>
+              <AuthProvider>
+                <LocationProvider>
+                  {/* this app provider is temp, will be removed soon */}
+                  <AppProvider>
+                    <AppContent />
+                  </AppProvider>
+                </LocationProvider>
+              </AuthProvider>
+            </AccessibilityProvider>
+          </ThemeProvider>
+        </QueryProvider>
+      </PrivyProviderWrapper>
+    </SafeAreaProvider>
   )
 }
 

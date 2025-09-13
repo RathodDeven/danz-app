@@ -8,7 +8,6 @@ import {
   Alert,
   Animated,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -16,7 +15,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useApp } from '../contexts/AppContext'
 import { designSystem } from '../styles/designSystem'
 import { fs, hs, ms, vs } from '../utils/responsive'
@@ -36,7 +35,6 @@ export const WalletScreen: React.FC = () => {
   const navigation = useNavigation<any>()
   const { state } = useApp()
   const { wallet } = state
-  const insets = useSafeAreaInsets()
 
   const [selectedPeriod, setSelectedPeriod] = useState<'today' | 'week' | 'month' | 'all'>('week')
   const [refreshing, setRefreshing] = useState(false)
@@ -217,7 +215,7 @@ export const WalletScreen: React.FC = () => {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { paddingTop: insets.top }]}>
+    <SafeAreaView style={styles.container}>
       <StatusBar barStyle="light-content" backgroundColor={designSystem.colors.background} />
       <LinearGradient
         colors={[designSystem.colors.background, '#1a0033', designSystem.colors.background]}

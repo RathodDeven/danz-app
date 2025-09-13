@@ -21,7 +21,11 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { AddressAutocomplete, type PlaceDetails } from '../components/AddressAutocomplete'
 import { ImageLoader } from '../components/ui/ImageLoader'
-import { DANCE_STYLES, EVENT_CATEGORIES_DISPLAY, SKILL_LEVELS_DISPLAY } from '../constants/eventConstants'
+import {
+  DANCE_STYLES,
+  EVENT_CATEGORIES_DISPLAY,
+  SKILL_LEVELS_DISPLAY,
+} from '../constants/eventConstants'
 import { useAuth } from '../contexts/AuthContext'
 import { type CreateEventData, useCreateEvent } from '../hooks/queries/useEventQueries'
 import { useUploadImage } from '../hooks/queries/useUploadQueries'
@@ -36,7 +40,7 @@ export const CreateEventScreen: React.FC = () => {
   const uploadImageMutation = useUploadImage()
 
   // Check if user has permission - include approved organizers
-  const canCreateEvents = 
+  const canCreateEvents =
     user?.role === 'admin' ||
     user?.role === 'manager' ||
     (user?.role === 'organizer' && user?.is_organizer_approved === true)
@@ -111,18 +115,17 @@ export const CreateEventScreen: React.FC = () => {
   React.useEffect(() => {
     if (!canCreateEvents) {
       let message = `You need permission to create events. Your current role is: ${user?.role || 'user'}.`
-      
+
       if (user?.role === 'organizer' && !user?.is_organizer_approved) {
-        message = 'Your organizer application is pending approval. Once approved, you will be able to create events.'
+        message =
+          'Your organizer application is pending approval. Once approved, you will be able to create events.'
       } else if (user?.role === 'user') {
         message = 'To create events, you need to become an organizer. Go to your profile to apply.'
       }
-      
-      Alert.alert(
-        'Permission Required',
-        message,
-        [{ text: 'OK', onPress: () => navigation.goBack() }],
-      )
+
+      Alert.alert('Permission Required', message, [
+        { text: 'OK', onPress: () => navigation.goBack() },
+      ])
     }
   }, [canCreateEvents, navigation, user?.role, user?.is_organizer_approved])
 
@@ -135,11 +138,16 @@ export const CreateEventScreen: React.FC = () => {
   const skillLevels = Object.entries(SKILL_LEVELS_DISPLAY).map(([id, title]) => ({
     id,
     title,
-    color: id === 'all' ? designSystem.colors.primary :
-           id === 'beginner' ? designSystem.colors.success :
-           id === 'intermediate' ? designSystem.colors.accentYellow :
-           id === 'advanced' ? designSystem.colors.error :
-           designSystem.colors.primary,
+    color:
+      id === 'all'
+        ? designSystem.colors.primary
+        : id === 'beginner'
+          ? designSystem.colors.success
+          : id === 'intermediate'
+            ? designSystem.colors.accentYellow
+            : id === 'advanced'
+              ? designSystem.colors.error
+              : designSystem.colors.primary,
   }))
 
   const handleImagePick = async () => {
@@ -522,16 +530,14 @@ export const CreateEventScreen: React.FC = () => {
                   placeholder="Search for address..."
                   style={styles.input}
                 />
-                
+
                 {eventData.location_address && (
                   <View style={styles.locationInfoContainer}>
                     {eventData.location_city ? (
                       <Text style={styles.selectedCity}>City: {eventData.location_city}</Text>
                     ) : null}
                     {eventData.location_latitude && eventData.location_longitude ? (
-                      <Text style={styles.coordinatesText}>
-                        📍 Location coordinates saved
-                      </Text>
+                      <Text style={styles.coordinatesText}>📍 Location coordinates saved</Text>
                     ) : null}
                   </View>
                 )}
@@ -567,72 +573,72 @@ export const CreateEventScreen: React.FC = () => {
               </Text>
             </TouchableOpacity>
 
-            {showStartDateTimePicker && (Platform.OS === 'ios' ? (
-                  <View style={styles.pickerContainer}>
-                    <View style={styles.pickerHeader}>
-                      <TouchableOpacity
-                        onPress={() => setShowStartDateTimePicker(false)}
-                        style={styles.pickerButton}
-                      >
-                        <Text style={styles.pickerButtonCancel}>Cancel</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={() => {
-                          // Ensure end time is after start time
-                          if (tempStartDateTime >= eventData.end_date_time) {
-                            const newEndDateTime = new Date(tempStartDateTime)
-                            newEndDateTime.setHours(newEndDateTime.getHours() + 1)
-                            setEventData({
-                              ...eventData,
-                              start_date_time: tempStartDateTime,
-                              end_date_time: newEndDateTime,
-                            })
-                          } else {
-                            setEventData({ ...eventData, start_date_time: tempStartDateTime })
-                          }
-                          setShowStartDateTimePicker(false)
-                        }}
-                        style={styles.pickerButton}
-                      >
-                        <Text style={styles.pickerButtonConfirm}>Confirm</Text>
-                      </TouchableOpacity>
-                    </View>
-                    <DateTimePicker
-                      value={tempStartDateTime}
-                      mode="datetime"
-                      display="spinner"
-                      onChange={(_event, date) => {
-                        if (date) setTempStartDateTime(date)
-                      }}
-                      minimumDate={new Date()}
-                    />
-                  </View>
-                ) : (
-                  <DateTimePicker
-                    value={tempStartDateTime}
-                    mode="datetime"
-                    display="default"
-                    onChange={(_event, date) => {
-                      setShowStartDateTimePicker(false)
-                      if (date) {
+            {showStartDateTimePicker &&
+              (Platform.OS === 'ios' ? (
+                <View style={styles.pickerContainer}>
+                  <View style={styles.pickerHeader}>
+                    <TouchableOpacity
+                      onPress={() => setShowStartDateTimePicker(false)}
+                      style={styles.pickerButton}
+                    >
+                      <Text style={styles.pickerButtonCancel}>Cancel</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => {
                         // Ensure end time is after start time
-                        if (date >= eventData.end_date_time) {
-                          const newEndDateTime = new Date(date)
+                        if (tempStartDateTime >= eventData.end_date_time) {
+                          const newEndDateTime = new Date(tempStartDateTime)
                           newEndDateTime.setHours(newEndDateTime.getHours() + 1)
                           setEventData({
                             ...eventData,
-                            start_date_time: date,
+                            start_date_time: tempStartDateTime,
                             end_date_time: newEndDateTime,
                           })
                         } else {
-                          setEventData({ ...eventData, start_date_time: date })
+                          setEventData({ ...eventData, start_date_time: tempStartDateTime })
                         }
-                      }
+                        setShowStartDateTimePicker(false)
+                      }}
+                      style={styles.pickerButton}
+                    >
+                      <Text style={styles.pickerButtonConfirm}>Confirm</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <DateTimePicker
+                    value={tempStartDateTime}
+                    mode="datetime"
+                    display="spinner"
+                    onChange={(_event, date) => {
+                      if (date) setTempStartDateTime(date)
                     }}
                     minimumDate={new Date()}
                   />
-                )
-            )}
+                </View>
+              ) : (
+                <DateTimePicker
+                  value={tempStartDateTime}
+                  mode="datetime"
+                  display="default"
+                  onChange={(_event, date) => {
+                    setShowStartDateTimePicker(false)
+                    if (date) {
+                      // Ensure end time is after start time
+                      if (date >= eventData.end_date_time) {
+                        const newEndDateTime = new Date(date)
+                        newEndDateTime.setHours(newEndDateTime.getHours() + 1)
+                        setEventData({
+                          ...eventData,
+                          start_date_time: date,
+                          end_date_time: newEndDateTime,
+                        })
+                      } else {
+                        setEventData({ ...eventData, start_date_time: date })
+                      }
+                    }
+                  }}
+                  minimumDate={new Date()}
+                />
+              ))}
 
             <Text style={styles.label}>End Date & Time</Text>
             <TouchableOpacity
@@ -656,60 +662,60 @@ export const CreateEventScreen: React.FC = () => {
               </Text>
             </TouchableOpacity>
 
-            {showEndDateTimePicker && (Platform.OS === 'ios' ? (
-                  <View style={styles.pickerContainer}>
-                    <View style={styles.pickerHeader}>
-                      <TouchableOpacity
-                        onPress={() => setShowEndDateTimePicker(false)}
-                        style={styles.pickerButton}
-                      >
-                        <Text style={styles.pickerButtonCancel}>Cancel</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={() => {
-                          // Validate that end time is after start time
-                          if (tempEndDateTime <= eventData.start_date_time) {
-                            Alert.alert('Invalid Time', 'End time must be after start time')
-                            return
-                          }
-                          setEventData({ ...eventData, end_date_time: tempEndDateTime })
-                          setShowEndDateTimePicker(false)
-                        }}
-                        style={styles.pickerButton}
-                      >
-                        <Text style={styles.pickerButtonConfirm}>Confirm</Text>
-                      </TouchableOpacity>
-                    </View>
-                    <DateTimePicker
-                      value={tempEndDateTime}
-                      mode="datetime"
-                      display="spinner"
-                      onChange={(_event, date) => {
-                        if (date) setTempEndDateTime(date)
-                      }}
-                      minimumDate={eventData.start_date_time}
-                    />
-                  </View>
-                ) : (
-                  <DateTimePicker
-                    value={tempEndDateTime}
-                    mode="datetime"
-                    display="default"
-                    onChange={(_event, date) => {
-                      setShowEndDateTimePicker(false)
-                      if (date) {
+            {showEndDateTimePicker &&
+              (Platform.OS === 'ios' ? (
+                <View style={styles.pickerContainer}>
+                  <View style={styles.pickerHeader}>
+                    <TouchableOpacity
+                      onPress={() => setShowEndDateTimePicker(false)}
+                      style={styles.pickerButton}
+                    >
+                      <Text style={styles.pickerButtonCancel}>Cancel</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => {
                         // Validate that end time is after start time
-                        if (date <= eventData.start_date_time) {
+                        if (tempEndDateTime <= eventData.start_date_time) {
                           Alert.alert('Invalid Time', 'End time must be after start time')
                           return
                         }
-                        setEventData({ ...eventData, end_date_time: date })
-                      }
+                        setEventData({ ...eventData, end_date_time: tempEndDateTime })
+                        setShowEndDateTimePicker(false)
+                      }}
+                      style={styles.pickerButton}
+                    >
+                      <Text style={styles.pickerButtonConfirm}>Confirm</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <DateTimePicker
+                    value={tempEndDateTime}
+                    mode="datetime"
+                    display="spinner"
+                    onChange={(_event, date) => {
+                      if (date) setTempEndDateTime(date)
                     }}
                     minimumDate={eventData.start_date_time}
                   />
-                )
-            )}
+                </View>
+              ) : (
+                <DateTimePicker
+                  value={tempEndDateTime}
+                  mode="datetime"
+                  display="default"
+                  onChange={(_event, date) => {
+                    setShowEndDateTimePicker(false)
+                    if (date) {
+                      // Validate that end time is after start time
+                      if (date <= eventData.start_date_time) {
+                        Alert.alert('Invalid Time', 'End time must be after start time')
+                        return
+                      }
+                      setEventData({ ...eventData, end_date_time: date })
+                    }
+                  }}
+                  minimumDate={eventData.start_date_time}
+                />
+              ))}
           </View>
         )
 
@@ -761,31 +767,28 @@ export const CreateEventScreen: React.FC = () => {
   }
 
   return (
-    <LinearGradient
-      colors={[designSystem.colors.dark, '#0a0a0a']}
-      style={styles.container}
-    >
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <SafeAreaView style={styles.container} >
+      <LinearGradient colors={[designSystem.colors.dark, '#0a0a0a']} style={styles.container}>
         <KeyboardAvoidingView
           style={styles.keyboardView}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
         >
           <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color={designSystem.colors.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Create Event</Text>
-        <View style={styles.placeholder} />
-      </View>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+              <Ionicons name="arrow-back" size={24} color={designSystem.colors.white} />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Create Event</Text>
+            <View style={styles.placeholder} />
+          </View>
 
-      <View style={styles.progressBar}>
-        {[1, 2, 3, 4].map(step => (
-          <View
-            key={step}
-            style={[styles.progressStep, step <= currentStep && styles.progressStepActive]}
-          />
-        ))}
-      </View>
+          <View style={styles.progressBar}>
+            {[1, 2, 3, 4].map(step => (
+              <View
+                key={step}
+                style={[styles.progressStep, step <= currentStep && styles.progressStepActive]}
+              />
+            ))}
+          </View>
 
           <ScrollView
             style={styles.content}
@@ -796,43 +799,43 @@ export const CreateEventScreen: React.FC = () => {
           </ScrollView>
 
           <View style={styles.footer}>
-        {currentStep > 1 && (
-          <TouchableOpacity style={styles.secondaryButton} onPress={handleBack}>
-            <Text style={styles.secondaryButtonText}>Back</Text>
-          </TouchableOpacity>
-        )}
+            {currentStep > 1 && (
+              <TouchableOpacity style={styles.secondaryButton} onPress={handleBack}>
+                <Text style={styles.secondaryButtonText}>Back</Text>
+              </TouchableOpacity>
+            )}
 
-        {currentStep < 4 ? (
-          <TouchableOpacity style={styles.primaryButton} onPress={handleNext}>
-            <LinearGradient
-              colors={designSystem.colors.gradients.primary}
-              style={styles.primaryButtonGradient}
-            >
-              <Text style={styles.primaryButtonText}>Next</Text>
-            </LinearGradient>
-          </TouchableOpacity>
-        ) : (
-          <TouchableOpacity
-            style={[styles.primaryButton, loading && styles.disabledButton]}
-            onPress={handleCreateEvent}
-            disabled={loading}
-          >
-            <LinearGradient
-              colors={loading ? ['#666', '#444'] : designSystem.colors.gradients.primary}
-              style={styles.primaryButtonGradient}
-            >
-              {loading ? (
-                <ActivityIndicator color={designSystem.colors.white} />
-              ) : (
-                <Text style={styles.primaryButtonText}>Create Event</Text>
-              )}
-            </LinearGradient>
-          </TouchableOpacity>
-        )}
+            {currentStep < 4 ? (
+              <TouchableOpacity style={styles.primaryButton} onPress={handleNext}>
+                <LinearGradient
+                  colors={designSystem.colors.gradients.primary}
+                  style={styles.primaryButtonGradient}
+                >
+                  <Text style={styles.primaryButtonText}>Next</Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            ) : (
+              <TouchableOpacity
+                style={[styles.primaryButton, loading && styles.disabledButton]}
+                onPress={handleCreateEvent}
+                disabled={loading}
+              >
+                <LinearGradient
+                  colors={loading ? ['#666', '#444'] : designSystem.colors.gradients.primary}
+                  style={styles.primaryButtonGradient}
+                >
+                  {loading ? (
+                    <ActivityIndicator color={designSystem.colors.white} />
+                  ) : (
+                    <Text style={styles.primaryButtonText}>Create Event</Text>
+                  )}
+                </LinearGradient>
+              </TouchableOpacity>
+            )}
           </View>
         </KeyboardAvoidingView>
-      </SafeAreaView>
-    </LinearGradient>
+      </LinearGradient>
+    </SafeAreaView>
   )
 }
 
@@ -841,9 +844,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: designSystem.colors.dark,
   },
-  safeArea: {
-    flex: 1,
-  },
   keyboardView: {
     flex: 1,
   },
@@ -851,7 +851,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    padding: scale(20)
+    padding: scale(20),
   },
   backButton: {
     width: scale(40),

@@ -29,7 +29,7 @@ import {
   SKILL_LEVELS,
   SKILL_LEVELS_DISPLAY,
 } from '../constants/eventConstants'
-import { useEvent, useUpdateEvent, useDeleteEvent } from '../hooks/queries/useEventQueries'
+import { useDeleteEvent, useEvent, useUpdateEvent } from '../hooks/queries/useEventQueries'
 import { useUploadImage } from '../hooks/queries/useUploadQueries'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
@@ -100,7 +100,7 @@ export const EditEventScreen: React.FC = () => {
       // Set datetime for pickers
       const startDateTime = event.start_date_time ? new Date(event.start_date_time) : new Date()
       const endDateTime = event.end_date_time ? new Date(event.end_date_time) : new Date()
-      
+
       setTempStartDateTime(startDateTime)
       setTempEndDateTime(endDateTime)
 
@@ -125,7 +125,7 @@ export const EditEventScreen: React.FC = () => {
       }
       setFormData(newFormData)
       setOriginalData(newFormData)
-      
+
       // Set the current image if exists
       if (event.image_url) {
         setSelectedImage(event.image_url)
@@ -195,13 +195,16 @@ export const EditEventScreen: React.FC = () => {
 
     try {
       setSaving(true)
-      
+
       let imageUrl = formData.image_url
 
       // Upload new image if selected
       if (imageFile && selectedImage !== formData.image_url) {
         try {
-          const uploadResult = await uploadImageMutation.mutateAsync({ file: imageFile, type: 'event' })
+          const uploadResult = await uploadImageMutation.mutateAsync({
+            file: imageFile,
+            type: 'event',
+          })
           imageUrl = uploadResult.url
         } catch (uploadError) {
           console.error('Error uploading image:', uploadError)
@@ -237,7 +240,7 @@ export const EditEventScreen: React.FC = () => {
       await updateEventMutation.mutateAsync({ id: eventId, data: updateData })
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-      
+
       // Just go back - the cache will be updated automatically
       navigation.goBack()
     } catch (error: any) {
@@ -281,7 +284,7 @@ export const EditEventScreen: React.FC = () => {
               await deleteEventMutation.mutateAsync(eventId)
 
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
-              
+
               navigation.navigate('Events')
             } catch (error: any) {
               console.error('Error deleting event:', error)
@@ -295,10 +298,9 @@ export const EditEventScreen: React.FC = () => {
     )
   }
 
-
   if (loading) {
     return (
-      <View style={styles.container}>
+      <SafeAreaView style={styles.container}>
         <LinearGradient
           colors={[designSystem.colors.dark, '#0a0a0a']}
           style={StyleSheet.absoluteFillObject}
@@ -306,451 +308,446 @@ export const EditEventScreen: React.FC = () => {
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={designSystem.colors.primary} />
         </View>
-      </View>
+      </SafeAreaView>
     )
   }
 
   return (
-    <LinearGradient
-      colors={[designSystem.colors.dark, '#0a0a0a']}
-      style={styles.container}
-    >
-      <SafeAreaView style={styles.safeArea} edges={['top']}>
+    <LinearGradient colors={[designSystem.colors.dark, '#0a0a0a']} style={styles.container}>
+      <SafeAreaView style={styles.container}>
         <KeyboardAvoidingView
           style={styles.keyboardView}
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           keyboardVerticalOffset={0}
         >
-        <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <Ionicons name="arrow-back" size={24} color={designSystem.colors.white} />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Edit Event</Text>
-        <TouchableOpacity onPress={handleDelete}>
-          <Ionicons name="trash-outline" size={24} color={designSystem.colors.error} />
-        </TouchableOpacity>
-      </View>
-
-      <ScrollView
-        style={styles.scrollView}
-        contentContainerStyle={styles.scrollContent}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
-        nestedScrollEnabled={true}
-      >
-        {/* Image Section */}
-        <View style={styles.imageSection}>
-          <Text style={styles.label}>Event Image</Text>
-          <TouchableOpacity style={styles.imageContainer} onPress={pickImage}>
-            {selectedImage ? (
-              <ImageLoader
-                source={{ uri: selectedImage }}
-                style={styles.eventImage}
-                placeholderColor={`${designSystem.colors.white}10`}
-              />
-            ) : (
-              <View style={styles.imagePlaceholder}>
-                <Ionicons name="image-outline" size={48} color={designSystem.colors.textSecondary} />
-                <Text style={styles.imagePlaceholderText}>Tap to add image</Text>
-              </View>
-            )}
-            <View style={styles.imageEditButton}>
-              <Ionicons name="camera" size={20} color={designSystem.colors.white} />
-            </View>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.label}>Event Title *</Text>
-          <TextInput
-            style={styles.input}
-            value={formData.title}
-            onChangeText={text => setFormData({ ...formData, title: text })}
-            placeholder="Enter event title"
-            placeholderTextColor={designSystem.colors.textSecondary}
-          />
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.label}>Description</Text>
-          <TextInput
-            style={[styles.input, styles.textArea]}
-            value={formData.description}
-            onChangeText={text => setFormData({ ...formData, description: text })}
-            placeholder="Describe your event"
-            placeholderTextColor={designSystem.colors.textSecondary}
-            multiline
-            numberOfLines={4}
-          />
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.label}>Category</Text>
-          <View style={styles.pickerContainer}>
-            {EVENT_CATEGORIES.map(cat => (
-              <TouchableOpacity
-                key={cat}
-                style={[
-                  styles.pickerOption,
-                  formData.category === cat && styles.pickerOptionActive,
-                ]}
-                onPress={() => setFormData({ ...formData, category: cat })}
-              >
-                <Text
-                  style={[
-                    styles.pickerOptionText,
-                    formData.category === cat && styles.pickerOptionTextActive,
-                  ]}
-                >
-                  {EVENT_CATEGORIES_DISPLAY[cat]?.name || cat}
-                </Text>
-              </TouchableOpacity>
-            ))}
+          <View style={styles.header}>
+            <TouchableOpacity onPress={() => navigation.goBack()}>
+              <Ionicons name="arrow-back" size={24} color={designSystem.colors.white} />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Edit Event</Text>
+            <TouchableOpacity onPress={handleDelete}>
+              <Ionicons name="trash-outline" size={24} color={designSystem.colors.error} />
+            </TouchableOpacity>
           </View>
-        </View>
 
-        <View style={styles.section}>
-          <Text style={styles.label}>Skill Level</Text>
-          <View style={styles.pickerContainer}>
-            {SKILL_LEVELS.map(level => (
-              <TouchableOpacity
-                key={level}
-                style={[
-                  styles.pickerOption,
-                  formData.skill_level === level && styles.pickerOptionActive,
-                ]}
-                onPress={() => setFormData({ ...formData, skill_level: level })}
-              >
-                <Text
-                  style={[
-                    styles.pickerOptionText,
-                    formData.skill_level === level && styles.pickerOptionTextActive,
-                  ]}
-                >
-                  {SKILL_LEVELS_DISPLAY[level]}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.label}>Dance Styles (Select Multiple)</Text>
-          <View style={styles.danceStylesGrid}>
-            {DANCE_STYLES.map(style => {
-              const isSelected = formData.dance_styles.includes(style)
-              return (
-                <TouchableOpacity
-                  key={style}
-                  style={[
-                    styles.danceStyleChip,
-                    isSelected && styles.danceStyleChipSelected,
-                  ]}
-                  onPress={() => {
-                    if (isSelected) {
-                      setFormData({
-                        ...formData,
-                        dance_styles: formData.dance_styles.filter(s => s !== style),
-                      })
-                    } else {
-                      setFormData({
-                        ...formData,
-                        dance_styles: [...formData.dance_styles, style],
-                      })
-                    }
-                    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
-                  }}
-                >
-                  <Text
-                    style={[
-                      styles.danceStyleText,
-                      isSelected && styles.danceStyleTextSelected,
-                    ]}
-                  >
-                    {style}
-                  </Text>
-                  {isSelected && (
+          <ScrollView
+            style={styles.scrollView}
+            contentContainerStyle={styles.scrollContent}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled={true}
+          >
+            {/* Image Section */}
+            <View style={styles.imageSection}>
+              <Text style={styles.label}>Event Image</Text>
+              <TouchableOpacity style={styles.imageContainer} onPress={pickImage}>
+                {selectedImage ? (
+                  <ImageLoader
+                    source={{ uri: selectedImage }}
+                    style={styles.eventImage}
+                    placeholderColor={`${designSystem.colors.white}10`}
+                  />
+                ) : (
+                  <View style={styles.imagePlaceholder}>
                     <Ionicons
-                      name="checkmark-circle"
-                      size={16}
-                      color={designSystem.colors.primary}
-                      style={styles.danceStyleCheckmark}
+                      name="image-outline"
+                      size={48}
+                      color={designSystem.colors.textSecondary}
                     />
-                  )}
-                </TouchableOpacity>
-              )
-            })}
-          </View>
-        </View>
+                    <Text style={styles.imagePlaceholderText}>Tap to add image</Text>
+                  </View>
+                )}
+                <View style={styles.imageEditButton}>
+                  <Ionicons name="camera" size={20} color={designSystem.colors.white} />
+                </View>
+              </TouchableOpacity>
+            </View>
 
-        <View style={styles.section}>
-          <Text style={styles.label}>Start Date & Time</Text>
-          <TouchableOpacity
-            style={styles.dateTimeButton}
-            onPress={() => setShowStartDateTimePicker(true)}
-          >
-            <Ionicons name="calendar-outline" size={20} color={designSystem.colors.primary} />
-            <Text style={styles.dateTimeButtonText}>
-              {formatDateTimeDisplay(formData.start_date_time)}
-            </Text>
-          </TouchableOpacity>
-        </View>
+            <View style={styles.section}>
+              <Text style={styles.label}>Event Title *</Text>
+              <TextInput
+                style={styles.input}
+                value={formData.title}
+                onChangeText={text => setFormData({ ...formData, title: text })}
+                placeholder="Enter event title"
+                placeholderTextColor={designSystem.colors.textSecondary}
+              />
+            </View>
 
-        {showStartDateTimePicker && (
-          <>
-            {Platform.OS === 'ios' ? (
-              <View style={styles.pickerModal}>
-                <View style={styles.pickerHeader}>
+            <View style={styles.section}>
+              <Text style={styles.label}>Description</Text>
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                value={formData.description}
+                onChangeText={text => setFormData({ ...formData, description: text })}
+                placeholder="Describe your event"
+                placeholderTextColor={designSystem.colors.textSecondary}
+                multiline
+                numberOfLines={4}
+              />
+            </View>
+
+            <View style={styles.section}>
+              <Text style={styles.label}>Category</Text>
+              <View style={styles.pickerContainer}>
+                {EVENT_CATEGORIES.map(cat => (
                   <TouchableOpacity
-                    onPress={() => setShowStartDateTimePicker(false)}
+                    key={cat}
+                    style={[
+                      styles.pickerOption,
+                      formData.category === cat && styles.pickerOptionActive,
+                    ]}
+                    onPress={() => setFormData({ ...formData, category: cat })}
                   >
-                    <Text style={styles.pickerCancel}>Cancel</Text>
+                    <Text
+                      style={[
+                        styles.pickerOptionText,
+                        formData.category === cat && styles.pickerOptionTextActive,
+                      ]}
+                    >
+                      {EVENT_CATEGORIES_DISPLAY[cat]?.name || cat}
+                    </Text>
                   </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <Text style={styles.label}>Skill Level</Text>
+              <View style={styles.pickerContainer}>
+                {SKILL_LEVELS.map(level => (
                   <TouchableOpacity
-                    onPress={() => {
-                      // Ensure end time is after start time
-                      if (tempStartDateTime >= formData.end_date_time) {
-                        const newEndDateTime = new Date(tempStartDateTime)
-                        newEndDateTime.setHours(newEndDateTime.getHours() + 1)
-                        setFormData({ 
-                          ...formData, 
-                          start_date_time: tempStartDateTime,
-                          end_date_time: newEndDateTime
-                        })
-                      } else {
-                        setFormData({ ...formData, start_date_time: tempStartDateTime })
-                      }
+                    key={level}
+                    style={[
+                      styles.pickerOption,
+                      formData.skill_level === level && styles.pickerOptionActive,
+                    ]}
+                    onPress={() => setFormData({ ...formData, skill_level: level })}
+                  >
+                    <Text
+                      style={[
+                        styles.pickerOptionText,
+                        formData.skill_level === level && styles.pickerOptionTextActive,
+                      ]}
+                    >
+                      {SKILL_LEVELS_DISPLAY[level]}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <Text style={styles.label}>Dance Styles (Select Multiple)</Text>
+              <View style={styles.danceStylesGrid}>
+                {DANCE_STYLES.map(style => {
+                  const isSelected = formData.dance_styles.includes(style)
+                  return (
+                    <TouchableOpacity
+                      key={style}
+                      style={[styles.danceStyleChip, isSelected && styles.danceStyleChipSelected]}
+                      onPress={() => {
+                        if (isSelected) {
+                          setFormData({
+                            ...formData,
+                            dance_styles: formData.dance_styles.filter(s => s !== style),
+                          })
+                        } else {
+                          setFormData({
+                            ...formData,
+                            dance_styles: [...formData.dance_styles, style],
+                          })
+                        }
+                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)
+                      }}
+                    >
+                      <Text
+                        style={[styles.danceStyleText, isSelected && styles.danceStyleTextSelected]}
+                      >
+                        {style}
+                      </Text>
+                      {isSelected && (
+                        <Ionicons
+                          name="checkmark-circle"
+                          size={16}
+                          color={designSystem.colors.primary}
+                          style={styles.danceStyleCheckmark}
+                        />
+                      )}
+                    </TouchableOpacity>
+                  )
+                })}
+              </View>
+            </View>
+
+            <View style={styles.section}>
+              <Text style={styles.label}>Start Date & Time</Text>
+              <TouchableOpacity
+                style={styles.dateTimeButton}
+                onPress={() => setShowStartDateTimePicker(true)}
+              >
+                <Ionicons name="calendar-outline" size={20} color={designSystem.colors.primary} />
+                <Text style={styles.dateTimeButtonText}>
+                  {formatDateTimeDisplay(formData.start_date_time)}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {showStartDateTimePicker && (
+              <>
+                {Platform.OS === 'ios' ? (
+                  <View style={styles.pickerModal}>
+                    <View style={styles.pickerHeader}>
+                      <TouchableOpacity onPress={() => setShowStartDateTimePicker(false)}>
+                        <Text style={styles.pickerCancel}>Cancel</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => {
+                          // Ensure end time is after start time
+                          if (tempStartDateTime >= formData.end_date_time) {
+                            const newEndDateTime = new Date(tempStartDateTime)
+                            newEndDateTime.setHours(newEndDateTime.getHours() + 1)
+                            setFormData({
+                              ...formData,
+                              start_date_time: tempStartDateTime,
+                              end_date_time: newEndDateTime,
+                            })
+                          } else {
+                            setFormData({ ...formData, start_date_time: tempStartDateTime })
+                          }
+                          setShowStartDateTimePicker(false)
+                        }}
+                      >
+                        <Text style={styles.pickerDone}>Done</Text>
+                      </TouchableOpacity>
+                    </View>
+                    <DateTimePicker
+                      value={tempStartDateTime}
+                      mode="datetime"
+                      display="spinner"
+                      onChange={(event, selectedDateTime) => {
+                        if (selectedDateTime) setTempStartDateTime(selectedDateTime)
+                      }}
+                      minimumDate={new Date()}
+                    />
+                  </View>
+                ) : (
+                  <DateTimePicker
+                    value={tempStartDateTime}
+                    mode="datetime"
+                    display="default"
+                    onChange={(event, selectedDateTime) => {
                       setShowStartDateTimePicker(false)
-                    }}
-                  >
-                    <Text style={styles.pickerDone}>Done</Text>
-                  </TouchableOpacity>
-                </View>
-                <DateTimePicker
-                  value={tempStartDateTime}
-                  mode="datetime"
-                  display="spinner"
-                  onChange={(event, selectedDateTime) => {
-                    if (selectedDateTime) setTempStartDateTime(selectedDateTime)
-                  }}
-                  minimumDate={new Date()}
-                />
-              </View>
-            ) : (
-              <DateTimePicker
-                value={tempStartDateTime}
-                mode="datetime"
-                display="default"
-                onChange={(event, selectedDateTime) => {
-                  setShowStartDateTimePicker(false)
-                  if (selectedDateTime) {
-                    setTempStartDateTime(selectedDateTime)
-                    // Ensure end time is after start time
-                    if (selectedDateTime >= formData.end_date_time) {
-                      const newEndDateTime = new Date(selectedDateTime)
-                      newEndDateTime.setHours(newEndDateTime.getHours() + 1)
-                      setFormData({ 
-                        ...formData, 
-                        start_date_time: selectedDateTime,
-                        end_date_time: newEndDateTime
-                      })
-                    } else {
-                      setFormData({ ...formData, start_date_time: selectedDateTime })
-                    }
-                  }
-                }}
-                minimumDate={new Date()}
-              />
-            )}
-          </>
-        )}
-
-        <View style={styles.section}>
-          <Text style={styles.label}>End Date & Time</Text>
-          <TouchableOpacity
-            style={styles.dateTimeButton}
-            onPress={() => setShowEndDateTimePicker(true)}
-          >
-            <Ionicons name="calendar-outline" size={20} color={designSystem.colors.primary} />
-            <Text style={styles.dateTimeButtonText}>
-              {formatDateTimeDisplay(formData.end_date_time)}
-            </Text>
-          </TouchableOpacity>
-        </View>
-
-        {showEndDateTimePicker && (
-          <>
-            {Platform.OS === 'ios' ? (
-              <View style={styles.pickerModal}>
-                <View style={styles.pickerHeader}>
-                  <TouchableOpacity
-                    onPress={() => setShowEndDateTimePicker(false)}
-                  >
-                    <Text style={styles.pickerCancel}>Cancel</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    onPress={() => {
-                      if (tempEndDateTime <= formData.start_date_time) {
-                        Alert.alert('Invalid Time', 'End time must be after start time')
-                        return
+                      if (selectedDateTime) {
+                        setTempStartDateTime(selectedDateTime)
+                        // Ensure end time is after start time
+                        if (selectedDateTime >= formData.end_date_time) {
+                          const newEndDateTime = new Date(selectedDateTime)
+                          newEndDateTime.setHours(newEndDateTime.getHours() + 1)
+                          setFormData({
+                            ...formData,
+                            start_date_time: selectedDateTime,
+                            end_date_time: newEndDateTime,
+                          })
+                        } else {
+                          setFormData({ ...formData, start_date_time: selectedDateTime })
+                        }
                       }
-                      setFormData({ ...formData, end_date_time: tempEndDateTime })
-                      setShowEndDateTimePicker(false)
                     }}
-                  >
-                    <Text style={styles.pickerDone}>Done</Text>
-                  </TouchableOpacity>
-                </View>
-                <DateTimePicker
-                  value={tempEndDateTime}
-                  mode="datetime"
-                  display="spinner"
-                  onChange={(event, selectedDateTime) => {
-                    if (selectedDateTime) setTempEndDateTime(selectedDateTime)
-                  }}
-                  minimumDate={formData.start_date_time}
+                    minimumDate={new Date()}
+                  />
+                )}
+              </>
+            )}
+
+            <View style={styles.section}>
+              <Text style={styles.label}>End Date & Time</Text>
+              <TouchableOpacity
+                style={styles.dateTimeButton}
+                onPress={() => setShowEndDateTimePicker(true)}
+              >
+                <Ionicons name="calendar-outline" size={20} color={designSystem.colors.primary} />
+                <Text style={styles.dateTimeButtonText}>
+                  {formatDateTimeDisplay(formData.end_date_time)}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            {showEndDateTimePicker && (
+              <>
+                {Platform.OS === 'ios' ? (
+                  <View style={styles.pickerModal}>
+                    <View style={styles.pickerHeader}>
+                      <TouchableOpacity onPress={() => setShowEndDateTimePicker(false)}>
+                        <Text style={styles.pickerCancel}>Cancel</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() => {
+                          if (tempEndDateTime <= formData.start_date_time) {
+                            Alert.alert('Invalid Time', 'End time must be after start time')
+                            return
+                          }
+                          setFormData({ ...formData, end_date_time: tempEndDateTime })
+                          setShowEndDateTimePicker(false)
+                        }}
+                      >
+                        <Text style={styles.pickerDone}>Done</Text>
+                      </TouchableOpacity>
+                    </View>
+                    <DateTimePicker
+                      value={tempEndDateTime}
+                      mode="datetime"
+                      display="spinner"
+                      onChange={(event, selectedDateTime) => {
+                        if (selectedDateTime) setTempEndDateTime(selectedDateTime)
+                      }}
+                      minimumDate={formData.start_date_time}
+                    />
+                  </View>
+                ) : (
+                  <DateTimePicker
+                    value={tempEndDateTime}
+                    mode="datetime"
+                    display="default"
+                    onChange={(event, selectedDateTime) => {
+                      setShowEndDateTimePicker(false)
+                      if (selectedDateTime) {
+                        if (selectedDateTime <= formData.start_date_time) {
+                          Alert.alert('Invalid Time', 'End time must be after start time')
+                          return
+                        }
+                        setFormData({ ...formData, end_date_time: selectedDateTime })
+                      }
+                    }}
+                    minimumDate={formData.start_date_time}
+                  />
+                )}
+              </>
+            )}
+
+            <View style={styles.section}>
+              <View style={styles.switchRow}>
+                <Text style={styles.label}>Virtual Event</Text>
+                <Switch
+                  value={formData.is_virtual}
+                  onValueChange={value => setFormData({ ...formData, is_virtual: value })}
+                  trackColor={{ false: '#767577', true: designSystem.colors.primary }}
+                  thumbColor={designSystem.colors.white}
                 />
               </View>
-            ) : (
-              <DateTimePicker
-                value={tempEndDateTime}
-                mode="datetime"
-                display="default"
-                onChange={(event, selectedDateTime) => {
-                  setShowEndDateTimePicker(false)
-                  if (selectedDateTime) {
-                    if (selectedDateTime <= formData.start_date_time) {
-                      Alert.alert('Invalid Time', 'End time must be after start time')
-                      return
-                    }
-                    setFormData({ ...formData, end_date_time: selectedDateTime })
-                  }
-                }}
-                minimumDate={formData.start_date_time}
-              />
+            </View>
+
+            {formData.is_virtual && (
+              <View style={styles.section}>
+                <Text style={styles.label}>Virtual Link</Text>
+                <TextInput
+                  style={styles.input}
+                  value={formData.virtual_link}
+                  onChangeText={text => setFormData({ ...formData, virtual_link: text })}
+                  placeholder="Enter meeting link"
+                  placeholderTextColor={designSystem.colors.textSecondary}
+                />
+              </View>
             )}
-          </>
-        )}
 
-        <View style={styles.section}>
-          <View style={styles.switchRow}>
-            <Text style={styles.label}>Virtual Event</Text>
-            <Switch
-              value={formData.is_virtual}
-              onValueChange={value => setFormData({ ...formData, is_virtual: value })}
-              trackColor={{ false: '#767577', true: designSystem.colors.primary }}
-              thumbColor={designSystem.colors.white}
-            />
-          </View>
-        </View>
-
-        {formData.is_virtual && (
-          <View style={styles.section}>
-            <Text style={styles.label}>Virtual Link</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.virtual_link}
-              onChangeText={text => setFormData({ ...formData, virtual_link: text })}
-              placeholder="Enter meeting link"
-              placeholderTextColor={designSystem.colors.textSecondary}
-            />
-          </View>
-        )}
-
-        <View style={styles.section}>
-          <Text style={styles.label}>Location Name *</Text>
-          <TextInput
-            style={styles.input}
-            value={formData.location_name}
-            onChangeText={text => setFormData({ ...formData, location_name: text })}
-            placeholder="Enter location name"
-            placeholderTextColor={designSystem.colors.textSecondary}
-          />
-        </View>
-
-        {!formData.is_virtual && (
-          <>
             <View style={styles.section}>
-              <Text style={styles.label}>Address</Text>
+              <Text style={styles.label}>Location Name *</Text>
               <TextInput
                 style={styles.input}
-                value={formData.location_address}
-                onChangeText={text => setFormData({ ...formData, location_address: text })}
-                placeholder="Enter street address"
+                value={formData.location_name}
+                onChangeText={text => setFormData({ ...formData, location_name: text })}
+                placeholder="Enter location name"
                 placeholderTextColor={designSystem.colors.textSecondary}
               />
             </View>
 
+            {!formData.is_virtual && (
+              <>
+                <View style={styles.section}>
+                  <Text style={styles.label}>Address</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={formData.location_address}
+                    onChangeText={text => setFormData({ ...formData, location_address: text })}
+                    placeholder="Enter street address"
+                    placeholderTextColor={designSystem.colors.textSecondary}
+                  />
+                </View>
+
+                <View style={styles.section}>
+                  <Text style={styles.label}>City</Text>
+                  <TextInput
+                    style={styles.input}
+                    value={formData.location_city}
+                    onChangeText={text => setFormData({ ...formData, location_city: text })}
+                    placeholder="Enter city"
+                    placeholderTextColor={designSystem.colors.textSecondary}
+                  />
+                </View>
+              </>
+            )}
+
+            <View style={styles.row}>
+              <View style={[styles.section, { flex: 1 }]}>
+                <Text style={styles.label}>Max Capacity</Text>
+                <TextInput
+                  style={styles.input}
+                  value={formData.max_capacity.toString()}
+                  onChangeText={text =>
+                    setFormData({ ...formData, max_capacity: parseInt(text) || 0 })
+                  }
+                  placeholder="20"
+                  placeholderTextColor={designSystem.colors.textSecondary}
+                  keyboardType="numeric"
+                />
+              </View>
+              <View style={[styles.section, { flex: 1, marginLeft: scale(10) }]}>
+                <Text style={styles.label}>Price (USD)</Text>
+                <TextInput
+                  style={styles.input}
+                  value={formData.price_usd.toString()}
+                  onChangeText={text =>
+                    setFormData({ ...formData, price_usd: parseFloat(text) || 0 })
+                  }
+                  placeholder="0"
+                  placeholderTextColor={designSystem.colors.textSecondary}
+                  keyboardType="numeric"
+                />
+              </View>
+            </View>
+
             <View style={styles.section}>
-              <Text style={styles.label}>City</Text>
+              <Text style={styles.label}>Requirements</Text>
               <TextInput
-                style={styles.input}
-                value={formData.location_city}
-                onChangeText={text => setFormData({ ...formData, location_city: text })}
-                placeholder="Enter city"
+                style={[styles.input, styles.textArea]}
+                value={formData.requirements}
+                onChangeText={text => setFormData({ ...formData, requirements: text })}
+                placeholder="What should participants bring or know?"
                 placeholderTextColor={designSystem.colors.textSecondary}
+                multiline
+                numberOfLines={3}
               />
             </View>
-          </>
-        )}
+          </ScrollView>
 
-        <View style={styles.row}>
-          <View style={[styles.section, { flex: 1 }]}>
-            <Text style={styles.label}>Max Capacity</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.max_capacity.toString()}
-              onChangeText={text => setFormData({ ...formData, max_capacity: parseInt(text) || 0 })}
-              placeholder="20"
-              placeholderTextColor={designSystem.colors.textSecondary}
-              keyboardType="numeric"
-            />
-          </View>
-          <View style={[styles.section, { flex: 1, marginLeft: scale(10) }]}>
-            <Text style={styles.label}>Price (USD)</Text>
-            <TextInput
-              style={styles.input}
-              value={formData.price_usd.toString()}
-              onChangeText={text => setFormData({ ...formData, price_usd: parseFloat(text) || 0 })}
-              placeholder="0"
-              placeholderTextColor={designSystem.colors.textSecondary}
-              keyboardType="numeric"
-            />
-          </View>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={styles.label}>Requirements</Text>
-          <TextInput
-            style={[styles.input, styles.textArea]}
-            value={formData.requirements}
-            onChangeText={text => setFormData({ ...formData, requirements: text })}
-            placeholder="What should participants bring or know?"
-            placeholderTextColor={designSystem.colors.textSecondary}
-            multiline
-            numberOfLines={3}
-          />
-        </View>
-      </ScrollView>
-
-        <View style={styles.footer}>
-          <TouchableOpacity
-            style={[styles.saveButton, (!hasChanges || saving) && styles.disabledButton]}
-            onPress={handleSave}
-            disabled={!hasChanges || saving}
-          >
-            <LinearGradient
-              colors={!hasChanges ? ['#666', '#444'] : designSystem.colors.gradients.primary}
-              style={styles.saveButtonGradient}
+          <View style={styles.footer}>
+            <TouchableOpacity
+              style={[styles.saveButton, (!hasChanges || saving) && styles.disabledButton]}
+              onPress={handleSave}
+              disabled={!hasChanges || saving}
             >
-              {saving ? (
-                <ActivityIndicator color={designSystem.colors.white} />
-              ) : (
-                <Text style={styles.saveButtonText}>Save Changes</Text>
-              )}
-            </LinearGradient>
-          </TouchableOpacity>
-        </View>
+              <LinearGradient
+                colors={!hasChanges ? ['#666', '#444'] : designSystem.colors.gradients.primary}
+                style={styles.saveButtonGradient}
+              >
+                {saving ? (
+                  <ActivityIndicator color={designSystem.colors.white} />
+                ) : (
+                  <Text style={styles.saveButtonText}>Save Changes</Text>
+                )}
+              </LinearGradient>
+            </TouchableOpacity>
+          </View>
         </KeyboardAvoidingView>
       </SafeAreaView>
     </LinearGradient>
@@ -761,9 +758,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: designSystem.colors.dark,
-  },
-  safeArea: {
-    flex: 1,
   },
   gradient: {
     flex: 1,

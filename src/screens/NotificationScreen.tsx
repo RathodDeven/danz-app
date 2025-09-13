@@ -7,14 +7,13 @@ import { useCallback, useState } from 'react'
 import {
   Alert,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { NotificationItem, type NotificationItemProps } from '../components/NotificationItem'
 import { useTheme } from '../contexts/ThemeContext'
 import { designSystem } from '../styles/designSystem'
@@ -134,7 +133,6 @@ const generateDummyNotifications = (): Notification[] => {
 export const NotificationScreen: React.FC = () => {
   const navigation = useNavigation()
   const { theme } = useTheme()
-  const insets = useSafeAreaInsets()
 
   const [notifications, setNotifications] = useState<Notification[]>(generateDummyNotifications())
   const [selectedFilter, setSelectedFilter] = useState<'all' | NotificationType>('all')
@@ -224,7 +222,7 @@ export const NotificationScreen: React.FC = () => {
         style={styles.gradient}
       >
         {/* Header */}
-        <View style={[styles.header, { paddingTop: insets.top }]}>
+        <View style={styles.header}>
           <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
             <Ionicons name="chevron-back" size={24} color={theme.colors.text} />
           </TouchableOpacity>

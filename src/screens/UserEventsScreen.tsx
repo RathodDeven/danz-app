@@ -6,12 +6,12 @@ import {
   ActivityIndicator,
   FlatList,
   RefreshControl,
-  SafeAreaView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { EventCard } from '../components/events/EventCard'
 import { useTheme } from '../contexts/ThemeContext'
 import { useUserEvents } from '../hooks/queries/useEventQueries'

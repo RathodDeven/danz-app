@@ -13,8 +13,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ImageLoader } from '../components/ui/ImageLoader'
+import { DIMENSIONS } from '../constants/dimensions'
 import { useAuth } from '../contexts/AuthContext'
 import { useLocation } from '../contexts/LocationContext'
 import {
@@ -34,7 +35,6 @@ import {
 import { getTimeUntilEvent } from '../utils/formatters/timeFormatter'
 import { calculateDistance, formatDistance } from '../utils/locationUtils'
 import { getCoverUrl } from '../utils/supabaseTransforms'
-import { DIMENSIONS } from '../constants/dimensions'
 
 export const EventDetailsScreen: React.FC = () => {
   const { user } = useAuth()
@@ -42,7 +42,7 @@ export const EventDetailsScreen: React.FC = () => {
   const navigation = useNavigation<any>()
   const route = useRoute<any>()
   const { eventId } = route.params // Only need eventId now
-  const insets = useSafeAreaInsets()
+  const {top} = useSafeAreaInsets()
 
   const [actionLoading, setActionLoading] = useState(false)
   const [calculatedDistance, setCalculatedDistance] = useState<number | null>(null)
@@ -57,22 +57,22 @@ export const EventDetailsScreen: React.FC = () => {
   useEffect(() => {
     // Calculate distance if user location is available and event has coordinates
     if (userLocation && event?.location_latitude && event?.location_longitude) {
-      console.log("userLocation:", userLocation)
+      console.log('userLocation:', userLocation)
       const eventLocation = {
         latitude: Number(event.location_latitude),
         longitude: Number(event.location_longitude),
       }
 
-      console.log("eventLocation:", eventLocation)
-      
+      console.log('eventLocation:', eventLocation)
+
       // Only calculate if we have valid coordinates
       if (!Number.isNaN(eventLocation.latitude) && !Number.isNaN(eventLocation.longitude)) {
         const dist = calculateDistance(userLocation, eventLocation)
         setCalculatedDistance(dist)
       } else {
-        console.warn('Invalid event coordinates:', { 
-          lat: event.location_latitude, 
-          lon: event.location_longitude 
+        console.warn('Invalid event coordinates:', {
+          lat: event.location_latitude,
+          lon: event.location_longitude,
         })
       }
     }
@@ -157,7 +157,7 @@ export const EventDetailsScreen: React.FC = () => {
 
   if (loading) {
     return (
-      <View style={styles.container}>
+      <SafeAreaView style={styles.container}>
         <LinearGradient
           colors={[designSystem.colors.dark, '#0a0a0a']}
           style={StyleSheet.absoluteFillObject}
@@ -165,13 +165,13 @@ export const EventDetailsScreen: React.FC = () => {
         <View style={styles.loadingContainer}>
           <ActivityIndicator size="large" color={designSystem.colors.primary} />
         </View>
-      </View>
+      </SafeAreaView>
     )
   }
 
   if (!event) {
     return (
-      <View style={styles.container}>
+      <SafeAreaView style={styles.container}>
         <LinearGradient
           colors={[designSystem.colors.dark, '#0a0a0a']}
           style={StyleSheet.absoluteFillObject}
@@ -182,7 +182,7 @@ export const EventDetailsScreen: React.FC = () => {
             <Text style={styles.backButtonText}>Go Back</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </SafeAreaView>
     )
   }
 
@@ -195,12 +195,11 @@ export const EventDetailsScreen: React.FC = () => {
   const isOngoing = isEventOngoing(event.start_date_time, event.end_date_time)
   const isUpcoming = isEventUpcoming(event.start_date_time)
 
+
+
   return (
     <View style={styles.container}>
-      <LinearGradient
-        colors={[designSystem.colors.dark, '#0a0a0a']}
-        style={StyleSheet.absoluteFillObject}
-      />
+
 
       <ScrollView
         style={styles.scrollView}
@@ -228,8 +227,8 @@ export const EventDetailsScreen: React.FC = () => {
             </View>
           )}
 
-          {/* Header Actions with SafeArea */}
-          <View style={[styles.headerActions, { paddingTop: insets.top + DIMENSIONS.headerButtonPadding }]}>
+          {/* Header Actions */}
+          <View style={[styles.headerActions, { paddingTop: top + DIMENSIONS.headerButtonPadding }]}>
             <TouchableOpacity onPress={() => navigation.goBack()}>
               <View style={styles.actionButtonCircle}>
                 <Ionicons name="arrow-back" size={24} color={designSystem.colors.white} />
@@ -376,10 +375,12 @@ export const EventDetailsScreen: React.FC = () => {
               <Text style={styles.sectionTitle}>Hosted by</Text>
               <TouchableOpacity
                 style={styles.facilitatorRow}
-                onPress={() => navigation.navigate('UserProfile', { 
-                  userId: event.facilitator_id,
-                  user: event.facilitator as any // Pass full facilitator info with org details
-                })}
+                onPress={() =>
+                  navigation.navigate('UserProfile', {
+                    userId: event.facilitator_id,
+                    user: event.facilitator as any, // Pass full facilitator info with org details
+                  })
+                }
               >
                 {event.facilitator.avatar_url ? (
                   <ImageLoader
@@ -397,11 +398,11 @@ export const EventDetailsScreen: React.FC = () => {
                       event.facilitator.username ||
                       event.facilitator_name}
                   </Text>
-                  {event.facilitator.role === 'organizer' && event.facilitator.is_organizer_approved && event.facilitator.company_name && (
-                    <Text style={styles.facilitatorOrg}>
-                      {event.facilitator.company_name}
-                    </Text>
-                  )}
+                  {event.facilitator.role === 'organizer' &&
+                    event.facilitator.is_organizer_approved &&
+                    event.facilitator.company_name && (
+                      <Text style={styles.facilitatorOrg}>{event.facilitator.company_name}</Text>
+                    )}
                 </View>
                 <Ionicons
                   name="chevron-forward"
@@ -459,9 +460,9 @@ export const EventDetailsScreen: React.FC = () => {
                     key={participant.privy_id || index}
                     style={styles.participantItem}
                     onPress={() =>
-                      navigation.navigate('UserProfile', { 
+                      navigation.navigate('UserProfile', {
                         userId: participant.privy_id,
-                        user: participant // Pass full participant info
+                        user: participant, // Pass full participant info
                       })
                     }
                   >

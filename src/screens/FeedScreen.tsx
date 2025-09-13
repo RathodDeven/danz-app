@@ -5,7 +5,6 @@ import React, { useState } from 'react'
 import {
   Alert,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -13,7 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { designSystem } from '../styles/designSystem'
@@ -39,7 +38,6 @@ interface FeedPost {
 export const FeedScreen: React.FC = () => {
   const { user } = useAuth()
   const { theme } = useTheme()
-  const insets = useSafeAreaInsets()
   const [refreshing, setRefreshing] = useState(false)
   const [selectedTab, setSelectedTab] = useState<'feed' | 'bonds'>('feed')
 
@@ -298,7 +296,7 @@ export const FeedScreen: React.FC = () => {
     <SafeAreaView
       style={[
         styles.container,
-        { backgroundColor: theme.colors.background, paddingTop: insets.top },
+        { backgroundColor: designSystem.colors.background },
       ]}
     >
       <StatusBar barStyle="light-content" backgroundColor={theme.colors.background} />

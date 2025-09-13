@@ -1,17 +1,8 @@
 import { useNavigation } from '@react-navigation/native'
 import { useQueryClient } from '@tanstack/react-query'
 import type React from 'react'
-import type { RootStackNavigationProp } from '../types/navigation'
 import { useState } from 'react'
-import {
-  Alert,
-  RefreshControl,
-  SafeAreaView,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-} from 'react-native'
+import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { ProfileActions } from '../components/profile/ProfileActions'
 import { ProfileHeader } from '../components/profile/ProfileHeader'
 import { ProfileInfo } from '../components/profile/ProfileInfo'
@@ -20,6 +11,7 @@ import type { DanceBond, WalletData } from '../contexts/AppContext'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import { queryKeys } from '../lib/queryKeys'
+import type { RootStackNavigationProp } from '../types/navigation'
 import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
 
 export const UserScreen: React.FC = () => {
@@ -91,13 +83,11 @@ export const UserScreen: React.FC = () => {
         colors={[theme.colors.background, theme.colors.surface]}
         style={styles.container}
       >
-        <SafeAreaView style={styles.safeArea}>
-          <View style={styles.emptyContainer}>
-            <Text style={[styles.emptyText, { color: theme.colors.textSecondary }]}>
-              Please sign in to view your profile
-            </Text>
-          </View>
-        </SafeAreaView>
+        <View style={styles.emptyContainer}>
+          <Text style={[styles.emptyText, { color: theme.colors.textSecondary }]}>
+            Please sign in to view your profile
+          </Text>
+        </View>
       </LinearGradient>
     )
   }
@@ -107,40 +97,38 @@ export const UserScreen: React.FC = () => {
       colors={[theme.colors.background, theme.colors.surface]}
       style={styles.container}
     >
-      <SafeAreaView style={styles.safeArea}>
-        <ScrollView
-          style={styles.scrollView}
-          contentContainerStyle={styles.scrollContent}
-          showsVerticalScrollIndicator={false}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={handleRefresh}
-              tintColor={theme.colors.primary}
-            />
-          }
-        >
-          <ProfileHeader user={user} isOwnProfile={true} onEditProfilePress={handleEditProfile} />
-
-          <ProfileStats
-            wallet={wallet}
-            bonds={danceBonds}
-            achievements={user.achievements || []}
-            totalSessions={sessionHistory.length}
+      <ScrollView
+        style={styles.scrollView}
+        contentContainerStyle={styles.scrollContent}
+        showsVerticalScrollIndicator={false}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+            tintColor={theme.colors.primary}
           />
+        }
+      >
+        <ProfileHeader user={user} isOwnProfile={true} onEditProfilePress={handleEditProfile} />
 
-          <ProfileInfo user={user} />
+        <ProfileStats
+          wallet={wallet}
+          bonds={danceBonds}
+          achievements={user.achievements || []}
+          totalSessions={sessionHistory.length}
+        />
 
-          <ProfileActions
-            isOwnProfile={true}
-            onViewProfile={handleViewProfile}
-            onEditProfile={handleEditProfile}
-            onSettings={handleSettings}
-            onWallet={handleWallet}
-            onSignOut={handleSignOut}
-          />
-        </ScrollView>
-      </SafeAreaView>
+        <ProfileInfo user={user} />
+
+        <ProfileActions
+          isOwnProfile={true}
+          onViewProfile={handleViewProfile}
+          onEditProfile={handleEditProfile}
+          onSettings={handleSettings}
+          onWallet={handleWallet}
+          onSignOut={handleSignOut}
+        />
+      </ScrollView>
     </LinearGradient>
   )
 }
