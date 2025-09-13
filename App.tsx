@@ -21,13 +21,13 @@ const VideoView = Platform.OS === 'web' ? View : require('expo-video').VideoView
 const useVideoPlayer = Platform.OS === 'web' ? () => null : require('expo-video').useVideoPlayer
 
 import { usePrivy } from '@privy-io/expo'
-// Context Providers for Auth & Payments
-import { PrivyProviderWrapper } from './src/config/privy'
 import { AccessibilityProvider } from './src/contexts/AccessibilityContext'
 // Context Providers
 import { AuthProvider, useAuth } from './src/contexts/AuthContext'
 import { LocationProvider } from './src/contexts/LocationContext'
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext'
+// Context Providers
+import { PrivyProviderWrapper } from './src/providers/PrivyProvider'
 import { QueryProvider } from './src/providers/QueryProvider'
 
 // import { StripeProviderWrapper } from './src/config/stripe';
@@ -46,17 +46,15 @@ import { EditProfileScreen } from './src/screens/EditProfileScreen'
 import { EventDetailsScreen } from './src/screens/EventDetailsScreen'
 import { EventsScreen } from './src/screens/EventsScreen'
 // import { StripeSubscriptionScreen } from './src/screens/StripeSubscriptionScreen'; // Disabled for Expo Go
-import { FacilitatorSupportScreen } from './src/screens/FacilitatorSupportScreen'
 import { FeedScreen } from './src/screens/FeedScreen'
 import { FindEventsNearYouScreen } from './src/screens/FindEventsNearYouScreen'
 import { HomeScreen } from './src/screens/HomeScreen'
 import { NotificationScreen } from './src/screens/NotificationScreen'
 import { NotificationSettingsScreen } from './src/screens/NotificationSettingsScreen'
 import { OnboardingScreen } from './src/screens/OnboardingScreen'
-import { TestMapScreen } from './src/screens/TestMapScreen'
-import { UserProfileScreen } from './src/screens/UserProfileScreen'
 import { OrganizerEventsScreen } from './src/screens/OrganizerEventsScreen'
 import { UserEventsScreen } from './src/screens/UserEventsScreen'
+import { UserProfileScreen } from './src/screens/UserProfileScreen'
 import { UserScreen } from './src/screens/UserScreen'
 import { WalletScreen } from './src/screens/WalletScreen'
 
@@ -93,6 +91,7 @@ function MainApp() {
     <Stack.Navigator
       screenOptions={{
         headerShown: false,
+        gestureEnabled: false,
         presentation: 'modal',
       }}
     >
@@ -103,22 +102,8 @@ function MainApp() {
       ) : (
         <Stack.Screen name="TabNavigator" component={MainTabs} />
       )}
-      <Stack.Screen
-        name="EventDetails"
-        component={EventDetailsScreen}
-        options={{
-          headerShown: false,
-          gestureEnabled: true,
-        }}
-      />
-      <Stack.Screen
-        name="EditEvent"
-        component={EditEventScreen}
-        options={{
-          headerShown: false,
-          gestureEnabled: true,
-        }}
-      />
+      <Stack.Screen name="EventDetails" component={EventDetailsScreen} />
+      <Stack.Screen name="EditEvent" component={EditEventScreen} />
       {/* Temporarily disabled for Expo Go compatibility
       <Stack.Screen 
         name="Subscription" 
@@ -129,30 +114,9 @@ function MainApp() {
         }}
       />
       */}
-      <Stack.Screen
-        name="FacilitatorSupport"
-        component={FacilitatorSupportScreen}
-        options={{
-          presentation: 'modal',
-          gestureEnabled: true,
-        }}
-      />
-      <Stack.Screen
-        name="CryptoPayment"
-        component={CryptoPaymentScreen}
-        options={{
-          presentation: 'modal',
-          gestureEnabled: true,
-        }}
-      />
-      <Stack.Screen
-        name="AccessibilitySettings"
-        component={AccessibilitySettingsScreen}
-        options={{
-          presentation: 'modal',
-          gestureEnabled: true,
-        }}
-      />
+
+      <Stack.Screen name="CryptoPayment" component={CryptoPaymentScreen} />
+      <Stack.Screen name="AccessibilitySettings" component={AccessibilitySettingsScreen} />
       <Stack.Screen
         name="DanceScreen"
         component={DanceScreen}
@@ -162,86 +126,15 @@ function MainApp() {
           animation: 'slide_from_bottom',
         }}
       />
-      <Stack.Screen
-        name="CreateEvent"
-        component={CreateEventScreen}
-        options={{
-          presentation: 'modal',
-          gestureEnabled: true,
-        }}
-      />
-      <Stack.Screen
-        name="Wallet"
-        component={WalletScreen}
-        options={{
-          presentation: 'modal',
-          gestureEnabled: true,
-        }}
-      />
-      <Stack.Screen
-        name="Notifications"
-        component={NotificationScreen}
-        options={{
-          presentation: 'modal',
-          gestureEnabled: true,
-        }}
-      />
-      <Stack.Screen
-        name="NotificationSettings"
-        component={NotificationSettingsScreen}
-        options={{
-          presentation: 'modal',
-          gestureEnabled: true,
-        }}
-      />
-      <Stack.Screen
-        name="EditProfile"
-        component={EditProfileScreen}
-        options={{
-          presentation: 'modal',
-          gestureEnabled: true,
-        }}
-      />
-      <Stack.Screen
-        name="UserProfile"
-        component={UserProfileScreen}
-        options={{
-          headerShown: false,
-          gestureEnabled: true,
-        }}
-      />
-      <Stack.Screen
-        name="OrganizerEvents"
-        component={OrganizerEventsScreen}
-        options={{
-          headerShown: false,
-          gestureEnabled: true,
-        }}
-      />
-      <Stack.Screen
-        name="UserEvents"
-        component={UserEventsScreen}
-        options={{
-          headerShown: false,
-          gestureEnabled: true,
-        }}
-      />
-      <Stack.Screen
-        name="FindEventsNearYou"
-        component={FindEventsNearYouScreen}
-        options={{
-          headerShown: false,
-          gestureEnabled: true,
-        }}
-      />
-      <Stack.Screen
-        name="TestMap"
-        component={TestMapScreen}
-        options={{
-          headerShown: false,
-          gestureEnabled: true,
-        }}
-      />
+      <Stack.Screen name="CreateEvent" component={CreateEventScreen} />
+      <Stack.Screen name="Wallet" component={WalletScreen} />
+      <Stack.Screen name="Notifications" component={NotificationScreen} />
+      <Stack.Screen name="NotificationSettings" component={NotificationSettingsScreen} />
+      <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+      <Stack.Screen name="UserProfile" component={UserProfileScreen} />
+      <Stack.Screen name="OrganizerEvents" component={OrganizerEventsScreen} />
+      <Stack.Screen name="UserEvents" component={UserEventsScreen} />
+      <Stack.Screen name="FindEventsNearYou" component={FindEventsNearYouScreen} />
     </Stack.Navigator>
   )
 }
@@ -260,17 +153,30 @@ function AppContent() {
 
   type UseVideoPlayer = (source: any, onReady: (player: VideoPlayer) => void) => VideoPlayer | null
 
-  const videoPlayer: VideoPlayer | null =
-    Platform.OS === 'web'
-      ? null
-      : (useVideoPlayer as UseVideoPlayer)(
-          require('./assets/DancingDanz.mp4'),
-          (player: VideoPlayer) => {
-            player.loop = true
-            player.muted = true
-            player.play()
-          },
-        )
+  // Always call the hook to maintain hook order, but handle errors gracefully
+  let videoPlayer: VideoPlayer | null = null
+
+  if (Platform.OS !== 'web') {
+    try {
+      videoPlayer = (useVideoPlayer as UseVideoPlayer)(
+        require('./assets/DancingDanz.mp4'),
+        (player: VideoPlayer) => {
+          if (player && showSplash) {
+            try {
+              player.loop = true
+              player.muted = true
+              player.play()
+            } catch {
+              // Silently handle play errors
+            }
+          }
+        },
+      )
+    } catch {
+      // Silently handle video player creation errors
+      videoPlayer = null
+    }
+  }
 
   React.useEffect(() => {
     const timer = setTimeout(() => setShowSplash(false), 2500)
@@ -289,7 +195,7 @@ function AppContent() {
   if (showSplash) {
     return (
       <View style={styles.splashContainer}>
-        {Platform.OS === 'web' ? (
+        {Platform.OS === 'web' || !videoPlayer ? (
           <View style={StyleSheet.absoluteFill} />
         ) : (
           <VideoView player={videoPlayer} style={StyleSheet.absoluteFill} contentFit="cover" />

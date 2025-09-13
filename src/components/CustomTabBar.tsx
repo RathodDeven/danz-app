@@ -56,13 +56,15 @@ export const CustomTabBar: React.FC<CustomTabBarProps> = ({ state, navigation, o
 
     return (
       <TouchableOpacity key={index} onPress={onPress} style={styles.tab}>
-        {route.name === 'Feed' ? (
-          <MaterialCommunityIcons name={iconName as any} size={ms(24)} color={color} />
-        ) : route.name === 'Create' ? (
-          <Ionicons name={iconName as any} size={ms(24)} color={color} />
-        ) : (
-          <Ionicons name={iconName as any} size={ms(24)} color={color} />
-        )}
+        <View style={styles.iconContainer}>
+          {route.name === 'Feed' ? (
+            <MaterialCommunityIcons name={iconName as any} size={ms(24)} color={color} />
+          ) : route.name === 'Create' ? (
+            <Ionicons name={iconName as any} size={ms(24)} color={color} />
+          ) : (
+            <Ionicons name={iconName as any} size={ms(24)} color={color} />
+          )}
+        </View>
       </TouchableOpacity>
     )
   }
@@ -160,10 +162,12 @@ const styles = StyleSheet.create({
   },
   tab: {
     flex: 1,
+    height: '100%',
+  },
+  iconContainer: {
+    flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    height: '100%',
-    paddingHorizontal: hs(10),
   },
   danzButtonContainer: {
     position: 'absolute',

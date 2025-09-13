@@ -1,3 +1,4 @@
+import { DANCE_STYLE_EMOJIS, EVENT_CATEGORIES_DISPLAY } from '../constants/eventConstants'
 import { designSystem } from '../styles/designSystem'
 
 export const getDifficultyColor = (level: string | undefined): string => {
@@ -29,24 +30,12 @@ export const getStatusColor = (status?: string): string => {
 }
 
 export const getCategoryEmoji = (category?: string): string => {
-  switch (category) {
-    case 'salsa':
-      return '💃'
-    case 'hip-hop':
-      return '🎤'
-    case 'contemporary':
-      return '🩰'
-    case 'ballroom':
-      return '🎩'
-    case 'jazz':
-      return '🎺'
-    case 'tap':
-      return '👞'
-    case 'ballet':
-      return '🩰'
-    case 'swing':
-      return '🎵'
-    default:
-      return '🕺'
-  }
+  if (!category) return '🕺'
+  const categoryData = EVENT_CATEGORIES_DISPLAY[category as keyof typeof EVENT_CATEGORIES_DISPLAY]
+  return categoryData?.emoji || '🕺'
+}
+
+export const getDanceStyleEmoji = (style?: string): string => {
+  if (!style) return DANCE_STYLE_EMOJIS.default
+  return DANCE_STYLE_EMOJIS[style] || DANCE_STYLE_EMOJIS.default
 }

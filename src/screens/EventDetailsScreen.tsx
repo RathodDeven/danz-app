@@ -13,6 +13,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { ImageLoader } from '../components/ui/ImageLoader'
 import { useAuth } from '../contexts/AuthContext'
 import { useLocation } from '../contexts/LocationContext'
@@ -33,6 +34,7 @@ import {
 import { getTimeUntilEvent } from '../utils/formatters/timeFormatter'
 import { calculateDistance, formatDistance } from '../utils/locationUtils'
 import { getCoverUrl } from '../utils/supabaseTransforms'
+import { DIMENSIONS } from '../constants/dimensions'
 
 export const EventDetailsScreen: React.FC = () => {
   const { user } = useAuth()
@@ -40,6 +42,7 @@ export const EventDetailsScreen: React.FC = () => {
   const navigation = useNavigation<any>()
   const route = useRoute<any>()
   const { eventId } = route.params // Only need eventId now
+  const insets = useSafeAreaInsets()
 
   const [actionLoading, setActionLoading] = useState(false)
   const [calculatedDistance, setCalculatedDistance] = useState<number | null>(null)
@@ -203,6 +206,8 @@ export const EventDetailsScreen: React.FC = () => {
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled={true}
       >
         {/* Header with Image */}
         <View style={styles.imageContainer}>
@@ -223,24 +228,25 @@ export const EventDetailsScreen: React.FC = () => {
             </View>
           )}
 
-          {/* Back Button Overlay */}
-          <TouchableOpacity style={styles.headerBackButton} onPress={() => navigation.goBack()}>
-            <View style={styles.backButtonCircle}>
-              <Ionicons name="arrow-back" size={24} color={designSystem.colors.white} />
-            </View>
-          </TouchableOpacity>
-
-          {/* Edit Button if owner/admin */}
-          {canEdit && (
-            <TouchableOpacity
-              style={styles.editButton}
-              onPress={() => navigation.navigate('EditEvent', { eventId: event.id })}
-            >
-              <View style={styles.editButtonCircle}>
-                <Ionicons name="pencil" size={20} color={designSystem.colors.white} />
+          {/* Header Actions with SafeArea */}
+          <View style={[styles.headerActions, { paddingTop: insets.top + DIMENSIONS.headerButtonPadding }]}>
+            <TouchableOpacity onPress={() => navigation.goBack()}>
+              <View style={styles.actionButtonCircle}>
+                <Ionicons name="arrow-back" size={24} color={designSystem.colors.white} />
               </View>
             </TouchableOpacity>
-          )}
+            <View style={{ flex: 1 }} />
+            {/* Edit Button if owner/admin */}
+            {canEdit && (
+              <TouchableOpacity
+                onPress={() => navigation.navigate('EditEvent', { eventId: event.id })}
+              >
+                <View style={styles.actionButtonCircle}>
+                  <Ionicons name="pencil" size={20} color={designSystem.colors.white} />
+                </View>
+              </TouchableOpacity>
+            )}
+          </View>
 
           {/* Distance Badge */}
           {calculatedDistance !== null && calculatedDistance !== undefined && (
@@ -599,7 +605,7 @@ const styles = StyleSheet.create({
     fontWeight: '600',
   },
   imageContainer: {
-    height: verticalScale(250),
+    height: verticalScale(DIMENSIONS.coverImageHeight),
     position: 'relative',
   },
   eventImage: {
@@ -613,28 +619,21 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
-  headerBackButton: {
+  headerActions: {
     position: 'absolute',
-    top: verticalScale(20), // Reduced top padding
-    left: scale(12), // Reduced side padding
+    top: 0,
+    left: 0,
+    right: 0,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    paddingHorizontal: scale(20),
+    zIndex: 10,
   },
-  backButtonCircle: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: scale(20),
-    backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'center',
-    alignItems: 'center',
-  },
-  editButton: {
-    position: 'absolute',
-    top: verticalScale(20), // Reduced top padding
-    right: scale(12), // Reduced side padding
-  },
-  editButtonCircle: {
-    width: scale(40),
-    height: scale(40),
-    borderRadius: scale(20),
+  actionButtonCircle: {
+    width: scale(DIMENSIONS.headerButtonSize),
+    height: scale(DIMENSIONS.headerButtonSize),
+    borderRadius: scale(DIMENSIONS.headerButtonSize / 2),
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
     justifyContent: 'center',
     alignItems: 'center',

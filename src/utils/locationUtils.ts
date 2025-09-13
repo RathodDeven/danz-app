@@ -20,6 +20,7 @@ export interface LocationAddress {
  * Request location permissions from the user
  */
 export const requestLocationPermission = async (): Promise<boolean> => {
+  console.log('Requesting location permission...')
   try {
     const { status } = await Location.requestForegroundPermissionsAsync()
     
@@ -55,6 +56,7 @@ export const requestLocationPermission = async (): Promise<boolean> => {
  * Get the user's current location
  */
 export const getCurrentLocation = async (): Promise<Coordinates | null> => {
+  console.log('Getting current location...')
   try {
     const hasPermission = await requestLocationPermission()
     if (!hasPermission) return null
@@ -71,8 +73,8 @@ export const getCurrentLocation = async (): Promise<Coordinates | null> => {
     }
 
     const location = await Location.getCurrentPositionAsync({
-      accuracy: Location.Accuracy.High,  // Use High accuracy for better results
-      mayShowUserSettingsDialog: true,    // Show settings dialog if needed
+      accuracy: Location.Accuracy.Low,  // Use Low accuracy to prevent excessive battery drain
+      // Remove mayShowUserSettingsDialog as it can cause issues
     })
 
     const coords = {
@@ -216,6 +218,7 @@ export const geocodeAddress = async (
  */
 export const isLocationServicesEnabled = async (): Promise<boolean> => {
   try {
+    console.log('Checking if location services are enabled...')
     const enabled = await Location.hasServicesEnabledAsync()
     return enabled
   } catch (error) {

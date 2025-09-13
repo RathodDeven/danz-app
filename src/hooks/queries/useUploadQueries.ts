@@ -1,7 +1,9 @@
+import { usePrivy } from '@privy-io/expo'
 import { type UseMutationOptions, useMutation } from '@tanstack/react-query'
 import * as ImageManipulator from 'expo-image-manipulator'
 import * as ImagePicker from 'expo-image-picker'
 import Toast from 'react-native-toast-message'
+import { API_BASE_URL } from '../../config/api'
 import { api } from '../../providers/QueryProvider'
 
 // Types
@@ -259,27 +261,77 @@ export const useUploadImage = (
     { file: any; type: 'avatar' | 'cover' | 'post' | 'event' }
   >,
 ) => {
+  const { getAccessToken } = usePrivy()
+
   return useMutation({
     mutationFn: async ({ file, type }) => {
+      // Get auth token
+      const token = await getAccessToken()
+
+      if (!token) {
+        throw new Error('Not authenticated')
+      }
+
+      // Create FormData
       const formData = new FormData()
-      
-      // React Native FormData requires specific format
+
+      // React Native FormData requires specific format with proper MIME type
       const fileToUpload = {
         uri: file.uri,
-        type: file.type || 'image/jpeg',
+        type: file.type === 'image' ? 'image/jpeg' : (file.type || 'image/jpeg'),
         name: file.name || `${type}-image-${Date.now()}.jpg`,
       }
-      
+
+      // Log for debugging
+      console.log('Uploading file:', {
+        name: fileToUpload.name,
+        type: fileToUpload.type,
+        uri: fileToUpload.uri.substring(0, 50) + '...',
+        apiUrl: `${API_BASE_URL}/api/upload/image?type=${type}`
+      })
+
       // Append file to FormData (React Native specific)
       // Backend expects field name 'image'
       formData.append('image', fileToUpload as any)
-      formData.append('type', type)
 
-      const response = await api.post<{ url: string }>('/api/upload/image', formData)
+      // Use XMLHttpRequest for better React Native compatibility
+      return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest()
 
-      return response
+        xhr.onload = () => {
+          if (xhr.status >= 200 && xhr.status < 300) {
+            try {
+              const response = JSON.parse(xhr.responseText)
+              console.log('Upload successful:', response)
+              resolve(response)
+            } catch (e) {
+              reject(new Error('Invalid response from server'))
+            }
+          } else {
+            console.error('Upload failed:', xhr.status, xhr.responseText)
+            reject(new Error(xhr.responseText || `Upload failed with status ${xhr.status}`))
+          }
+        }
+
+        xhr.onerror = () => {
+          console.error('Network error during upload')
+          reject(new Error('Network error: Could not connect to server'))
+        }
+
+        xhr.ontimeout = () => {
+          reject(new Error('Upload timeout'))
+        }
+
+        xhr.open('POST', `${API_BASE_URL}/api/upload/image?type=${type}`)
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+        xhr.timeout = 60000 // 60 second timeout
+
+        console.log('Sending upload request via XMLHttpRequest...')
+        xhr.send(formData)
+      })
     },
     onError: (error: any) => {
+      console.error('Upload error:', error)
       Toast.show({
         type: 'error',
         text1: 'Upload Failed',

@@ -78,7 +78,6 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
 
     try {
       setIsLoading(true)
-      console.log('Sending code to:', trimmedEmail)
 
       await sendCode({ email: trimmedEmail })
 
@@ -118,7 +117,6 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
 
   const handleVerifyCode = async (codeToVerify?: string) => {
     const trimmedCode = (codeToVerify || code).trim()
-    console.log('handleVerifyCode called with:', trimmedCode, 'length:', trimmedCode.length)
     if (!trimmedCode || trimmedCode.length !== 6) {
       Alert.alert('Invalid Code', 'Please enter all 6 digits of the verification code')
       setIsLoading(false)
@@ -127,7 +125,6 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
 
     try {
       setIsLoading(true)
-      console.log('Verifying code:', trimmedCode, 'for email:', email)
 
       await loginWithCode({
         code: trimmedCode,
@@ -187,7 +184,6 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
     if (value.length > 1) {
       // User pasted multiple digits, fill all inputs
       const pastedCode = value.replace(/\D/g, '').slice(0, 6)
-      console.log('Pasted code:', pastedCode, 'length:', pastedCode.length)
       setCode(pastedCode)
 
       // Auto-submit if full code is pasted
@@ -205,17 +201,6 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
     const codeArray = code.padEnd(6, ' ').split('')
     codeArray[index] = value
     const newCode = codeArray.join('').trim()
-
-    console.log(
-      'Building code - existing:',
-      code,
-      'index:',
-      index,
-      'value:',
-      value,
-      'newCode:',
-      newCode,
-    )
     setCode(newCode)
 
     // Auto-focus next input or auto-submit when complete
@@ -223,8 +208,6 @@ export const EmailLoginScreen: React.FC<EmailLoginScreenProps> = ({ onSuccess, o
       if (index < 5) {
         codeInputRefs.current[index + 1]?.focus()
       } else if (index === 5 && newCode.length === 6) {
-        // Last digit entered, auto-submit
-        console.log('Auto-submitting code:', newCode)
         Keyboard.dismiss()
         setIsLoading(true)
         handleVerifyCode(newCode)

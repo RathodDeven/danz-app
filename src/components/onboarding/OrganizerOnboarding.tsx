@@ -130,7 +130,7 @@ export const OrganizerOnboarding: React.FC<OrganizerOnboardingProps> = ({
 
       Alert.alert(
         'Application Submitted',
-        "Thank you for applying to become an organizer! Your application will be reviewed by our team within 24-48 hours. You'll receive a notification once approved.",
+        "Thank you for applying to become an organizer! Your role has been updated to 'Organizer (Pending Approval)'. Your application will be reviewed by our team within 24-48 hours. You'll receive a notification once approved, after which you can start creating events.",
         [{ text: 'OK', onPress: onComplete }],
       )
     } catch (error) {

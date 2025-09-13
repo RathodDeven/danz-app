@@ -18,9 +18,10 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { AddressAutocomplete, type PlaceDetails } from '../components/AddressAutocomplete'
 import { ImageLoader } from '../components/ui/ImageLoader'
-import { DANCE_STYLES } from '../constants/eventConstants'
+import { DANCE_STYLES, EVENT_CATEGORIES_DISPLAY, SKILL_LEVELS_DISPLAY } from '../constants/eventConstants'
 import { useAuth } from '../contexts/AuthContext'
 import { type CreateEventData, useCreateEvent } from '../hooks/queries/useEventQueries'
 import { useUploadImage } from '../hooks/queries/useUploadQueries'
@@ -125,24 +126,21 @@ export const CreateEventScreen: React.FC = () => {
     }
   }, [canCreateEvents, navigation, user?.role, user?.is_organizer_approved])
 
-  const categories = [
-    // Event types only (these match the database schema)
-    { id: 'class', title: 'Dance Class', emoji: '📚' },
-    { id: 'workshop', title: 'Workshop', emoji: '🎓' },
-    { id: 'social', title: 'Social Dance', emoji: '🎉' },
-    { id: 'performance', title: 'Performance', emoji: '🎭' },
-    { id: 'battle', title: 'Battle/Competition', emoji: '⚔️' },
-    { id: 'cultural', title: 'Cultural Event', emoji: '🌍' },
-    { id: 'fitness', title: 'Dance Fitness', emoji: '💪' },
-    { id: 'other', title: 'Other', emoji: '✨' },
-  ]
+  const categories = Object.entries(EVENT_CATEGORIES_DISPLAY).map(([id, data]) => ({
+    id,
+    title: data.name,
+    emoji: data.emoji,
+  }))
 
-  const skillLevels = [
-    { id: 'all', title: 'All Levels', color: designSystem.colors.primary },
-    { id: 'beginner', title: 'Beginner', color: designSystem.colors.success },
-    { id: 'intermediate', title: 'Intermediate', color: designSystem.colors.accentYellow },
-    { id: 'advanced', title: 'Advanced', color: designSystem.colors.error },
-  ]
+  const skillLevels = Object.entries(SKILL_LEVELS_DISPLAY).map(([id, title]) => ({
+    id,
+    title,
+    color: id === 'all' ? designSystem.colors.primary :
+           id === 'beginner' ? designSystem.colors.success :
+           id === 'intermediate' ? designSystem.colors.accentYellow :
+           id === 'advanced' ? designSystem.colors.error :
+           designSystem.colors.primary,
+  }))
 
   const handleImagePick = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -763,16 +761,16 @@ export const CreateEventScreen: React.FC = () => {
   }
 
   return (
-    <KeyboardAvoidingView
+    <LinearGradient
+      colors={[designSystem.colors.dark, '#0a0a0a']}
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <LinearGradient
-        colors={[designSystem.colors.dark, '#0a0a0a']}
-        style={StyleSheet.absoluteFillObject}
-      />
-
-      <View style={styles.header}>
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <KeyboardAvoidingView
+          style={styles.keyboardView}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        >
+          <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color={designSystem.colors.white} />
         </TouchableOpacity>
@@ -789,15 +787,15 @@ export const CreateEventScreen: React.FC = () => {
         ))}
       </View>
 
-      <ScrollView
-        style={styles.content}
-        contentContainerStyle={styles.contentContainer}
-        showsVerticalScrollIndicator={false}
-      >
-        {renderStep()}
-      </ScrollView>
+          <ScrollView
+            style={styles.content}
+            contentContainerStyle={styles.contentContainer}
+            showsVerticalScrollIndicator={false}
+          >
+            {renderStep()}
+          </ScrollView>
 
-      <View style={styles.footer}>
+          <View style={styles.footer}>
         {currentStep > 1 && (
           <TouchableOpacity style={styles.secondaryButton} onPress={handleBack}>
             <Text style={styles.secondaryButtonText}>Back</Text>
@@ -831,8 +829,10 @@ export const CreateEventScreen: React.FC = () => {
             </LinearGradient>
           </TouchableOpacity>
         )}
-      </View>
-    </KeyboardAvoidingView>
+          </View>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
+    </LinearGradient>
   )
 }
 
@@ -840,6 +840,12 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: designSystem.colors.dark,
+  },
+  safeArea: {
+    flex: 1,
+  },
+  keyboardView: {
+    flex: 1,
   },
   header: {
     flexDirection: 'row',

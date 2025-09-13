@@ -3,29 +3,36 @@
  * Centralized to ensure consistency and easy maintenance
  */
 
+// Event categories with display names and emojis
 export const EVENT_CATEGORIES = [
   'class',
   'social',
   'workshop',
   'performance',
-  'competition',
+  'battle',
+  'cultural',
+  'fitness',
   'other',
 ] as const
 
 export const EVENT_CATEGORIES_DISPLAY = {
-  class: 'Class',
-  social: 'Social',
-  workshop: 'Workshop',
-  performance: 'Performance',
-  competition: 'Competition',
-  other: 'Other',
+  class: { name: 'Dance Class', emoji: '📚' },
+  social: { name: 'Social Dance', emoji: '🎉' },
+  workshop: { name: 'Workshop', emoji: '🎓' },
+  performance: { name: 'Performance', emoji: '🎭' },
+  battle: { name: 'Battle/Competition', emoji: '⚔️' },
+  cultural: { name: 'Cultural Event', emoji: '🌍' },
+  fitness: { name: 'Dance Fitness', emoji: '💪' },
+  other: { name: 'Other', emoji: '✨' },
 } as const
 
+// Skill levels for events and profiles
 export const SKILL_LEVELS = [
   'all',
   'beginner',
   'intermediate',
   'advanced',
+  'professional',
 ] as const
 
 export const SKILL_LEVELS_DISPLAY = {
@@ -33,23 +40,29 @@ export const SKILL_LEVELS_DISPLAY = {
   beginner: 'Beginner',
   intermediate: 'Intermediate',
   advanced: 'Advanced',
+  professional: 'Professional',
 } as const
 
+// For profile forms that don't include 'all'
+export const PROFILE_SKILL_LEVELS = ['Beginner', 'Intermediate', 'Advanced', 'Professional'] as const
+
 export const DANCE_STYLES = [
+  'Hip Hop',
+  'Ecstatic',
+  'Contact',
+  'Ballet',
+  'Contemporary',
+  'Jazz',
   'Salsa',
   'Bachata',
-  'Hip-Hop',
   'Breaking',
   'Popping',
   'Locking',
-  'Contemporary',
-  'Ballet',
-  'Jazz',
+  'Afrobeats',
+  'Dancehall',
   'Tap',
   'Ballroom',
   'Latin',
-  'Afrobeat',
-  'Dancehall',
   'Voguing',
   'House',
   'Waacking',
@@ -58,38 +71,44 @@ export const DANCE_STYLES = [
   'K-Pop',
 ] as const
 
-export const EVENT_STATUS = [
-  'draft',
-  'upcoming',
-  'ongoing',
-  'completed',
-  'cancelled',
-] as const
+// Dance style emojis for visual representation
+export const DANCE_STYLE_EMOJIS: Record<string, string> = {
+  'Hip Hop': '🎤',
+  'Salsa': '💃',
+  'Bachata': '🌹',
+  'Ballet': '🩰',
+  'Contemporary': '🩰',
+  'Jazz': '🎺',
+  'Breaking': '🔥',
+  'Tap': '👞',
+  'Ballroom': '🎩',
+  'Afrobeats': '🥁',
+  'Dancehall': '🎵',
+  'K-Pop': '🌟',
+  // Default emoji for styles not listed
+  default: '🕺',
+}
 
-export const EVENT_STATUS_DISPLAY = {
-  draft: 'Draft',
-  upcoming: 'Upcoming',
-  ongoing: 'Ongoing',
-  completed: 'Completed',
-  cancelled: 'Cancelled',
-} as const
+
+// Event types for organizers
+export const EVENT_TYPES = [
+  'Social Dance',
+  'Classes',
+  'Workshops',
+  'Festivals',
+  'Competitions',
+  'Performances',
+  'Practice Sessions',
+  'Flash Mobs',
+  'Dance Battles',
+  'Other',
+] as const
 
 // Type definitions
 export type EventCategory = typeof EVENT_CATEGORIES[number]
 export type SkillLevel = typeof SKILL_LEVELS[number]
 export type DanceStyle = typeof DANCE_STYLES[number]
-export type EventStatus = typeof EVENT_STATUS[number]
-
-// Default values for forms
-export const EVENT_DEFAULTS = {
-  category: 'class' as EventCategory,
-  skillLevel: 'all' as SkillLevel,
-  maxCapacity: 20,
-  duration: 60,
-  priceUsd: 0,
-  currency: 'USD',
-  status: 'upcoming' as EventStatus,
-} as const
+export type EventType = typeof EVENT_TYPES[number]
 
 // Validation constants
 export const EVENT_VALIDATION = {

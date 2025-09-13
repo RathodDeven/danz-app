@@ -4,12 +4,12 @@ import React, { useState } from 'react'
 import {
   Animated,
   Image,
-  SafeAreaView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { ProfileForm } from '../components/profile/ProfileForm'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
@@ -74,14 +74,14 @@ export const OnboardingScreen: React.FC = () => {
   }
 
   return (
-    <Animated.View style={[styles.container, { opacity: fadeAnim }]}>
-      <LinearGradient
-        colors={['#1a0033', '#2d1b69', '#1a0033']}
-        style={styles.gradient}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-      >
-        <SafeAreaView style={styles.safeArea}>
+    <LinearGradient
+      colors={['#1a0033', '#2d1b69', '#1a0033']}
+      style={styles.container}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+    >
+      <Animated.View style={[styles.animatedContainer, { opacity: fadeAnim }]}>
+        <SafeAreaView style={styles.safeArea} edges={['top']}>
           <View style={styles.header}>
             <Image
               source={require('../../assets/DANZ LOGO.png')}
@@ -143,8 +143,8 @@ export const OnboardingScreen: React.FC = () => {
             )}
           </View>
         </SafeAreaView>
-      </LinearGradient>
-    </Animated.View>
+      </Animated.View>
+    </LinearGradient>
   )
 }
 
@@ -152,7 +152,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
-  gradient: {
+  animatedContainer: {
     flex: 1,
   },
   safeArea: {

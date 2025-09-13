@@ -1,6 +1,8 @@
 import { Feather, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
 import type React from 'react'
-import { Platform, SafeAreaView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { DIMENSIONS } from '../../constants/dimensions'
 import { useTheme } from '../../contexts/ThemeContext'
 import type { User } from '../../hooks/queries'
 import { LinearGradientCompat as LinearGradient } from '../../utils/platformUtils'
@@ -21,6 +23,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
   isOwnProfile = false,
 }) => {
   const { theme } = useTheme()
+  const insets = useSafeAreaInsets()
 
   if (!user) return null
 
@@ -58,27 +61,25 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         />
       )}
 
-      <SafeAreaView style={styles.headerSafeArea}>
-        <View style={styles.headerActions}>
-          {onBackPress && (
-            <TouchableOpacity
-              onPress={onBackPress}
-              style={[styles.actionButton, styles.backButton]}
-            >
-              <Feather name="arrow-left" size={24} color="#fff" />
-            </TouchableOpacity>
-          )}
-          <View style={{ flex: 1 }} />
-          {isOwnProfile && onEditProfilePress && (
-            <TouchableOpacity
-              onPress={onEditProfilePress}
-              style={[styles.actionButton, styles.editButton]}
-            >
-              <Ionicons name="pencil" size={24} color="#fff" />
-            </TouchableOpacity>
-          )}
-        </View>
-      </SafeAreaView>
+      <View style={[styles.headerSafeArea, { paddingTop: insets.top + DIMENSIONS.headerButtonPadding }]}>
+        {onBackPress && (
+          <TouchableOpacity
+            onPress={onBackPress}
+            style={[styles.actionButton, styles.backButton]}
+          >
+            <Feather name="arrow-left" size={24} color="#fff" />
+          </TouchableOpacity>
+        )}
+        <View style={{ flex: 1 }} />
+        {isOwnProfile && onEditProfilePress && (
+          <TouchableOpacity
+            onPress={onEditProfilePress}
+            style={[styles.actionButton, styles.editButton]}
+          >
+            <Ionicons name="pencil" size={24} color="#fff" />
+          </TouchableOpacity>
+        )}
+      </View>
 
       <View style={styles.profileImageContainer}>
         {user.avatar_url ? (
@@ -125,11 +126,29 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
           </Text>
         </View>
         
-        {user.role === 'organizer' && user.is_organizer_approved && (
-          <View style={[styles.organizerBadge, { backgroundColor: `${theme.colors.success}20` }]}>
-            <Feather name="calendar" size={16} color={theme.colors.success} />
-            <Text style={[styles.organizerBadgeText, { color: theme.colors.success }]}>
-              Event Organizer
+        {user.role === 'organizer' && (
+          <View style={[
+            styles.organizerBadge,
+            {
+              backgroundColor: user.is_organizer_approved
+                ? `${theme.colors.success}20`
+                : `${theme.colors.warning}20`
+            }
+          ]}>
+            <Feather
+              name="calendar"
+              size={16}
+              color={user.is_organizer_approved ? theme.colors.success : theme.colors.warning}
+            />
+            <Text style={[
+              styles.organizerBadgeText,
+              {
+                color: user.is_organizer_approved
+                  ? theme.colors.success
+                  : theme.colors.warning
+              }
+            ]}>
+              {user.is_organizer_approved ? 'Event Organizer' : 'Organizer (Pending)'}
             </Text>
           </View>
         )}
@@ -148,9 +167,7 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     right: 0,
-    height: 150,
-    borderBottomLeftRadius: 20,
-    borderBottomRightRadius: 20,
+    height: DIMENSIONS.coverImageHeight,
     overflow: 'hidden',
   },
   coverImage: {
@@ -170,23 +187,23 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 10,
-  },
-  headerActions: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 10 : 40,
   },
   backButton: {},
   editButton: {},
   actionButton: {
-    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-    borderRadius: 20,
-    padding: 8,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    borderRadius: DIMENSIONS.headerButtonSize / 2,
+    width: DIMENSIONS.headerButtonSize,
+    height: DIMENSIONS.headerButtonSize,
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   profileImageContainer: {
-    marginTop: 100,
+    marginTop: DIMENSIONS.coverImageHeight - 50,
     marginBottom: 16,
   },
   profileImage: {

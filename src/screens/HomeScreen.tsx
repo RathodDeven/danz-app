@@ -8,7 +8,6 @@ import {
   Animated,
   FlatList,
   Image,
-  Platform,
   ScrollView,
   StatusBar,
   StyleSheet,
@@ -391,7 +390,7 @@ const styles = StyleSheet.create({
   },
   header: {
     paddingHorizontal: hs(20),
-    paddingTop: Platform.OS === 'ios' ? vs(60) : vs(40),
+    paddingTop: vs(20),
     paddingBottom: vs(20),
   },
   headerTop: {

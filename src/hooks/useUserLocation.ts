@@ -1,17 +1,21 @@
 import { useEffect, useState } from 'react'
-import { AppState, type AppStateStatus } from 'react-native'
 import { type Coordinates, getCurrentLocation, isLocationServicesEnabled } from '../utils/locationUtils'
 
 export const useUserLocation = () => {
   const [userLocation, setUserLocation] = useState<Coordinates | null>(null)
-  const [locationLoading, setLocationLoading] = useState(true)
+  const [locationLoading, setLocationLoading] = useState(false) // Start with false, only load when needed
   const [locationError, setLocationError] = useState<string | null>(null)
+  const [hasAttemptedLocation, setHasAttemptedLocation] = useState(false)
 
   const fetchLocation = async () => {
+    if (userLocation || locationLoading) return // Already have location
+
+
     try {
       setLocationLoading(true)
       setLocationError(null)
-      
+      setHasAttemptedLocation(true)
+
       const servicesEnabled = await isLocationServicesEnabled()
       if (!servicesEnabled) {
         setLocationError('Location services are disabled')
@@ -34,25 +38,16 @@ export const useUserLocation = () => {
   }
 
   useEffect(() => {
-    // Get location on mount
-    fetchLocation()
-
-    // Refresh location when app comes to foreground
-    const subscription = AppState.addEventListener('change', (nextAppState: AppStateStatus) => {
-      if (nextAppState === 'active') {
-        fetchLocation()
-      }
-    })
-
-    return () => {
-      subscription.remove()
+    if (!hasAttemptedLocation) {
+      fetchLocation()
     }
-  }, [])
+  },[hasAttemptedLocation])
 
   return {
     userLocation,
     locationLoading,
     locationError,
+    hasAttemptedLocation,
     refreshLocation: fetchLocation,
   }
 }

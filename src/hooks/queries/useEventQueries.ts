@@ -132,7 +132,10 @@ export const useEventsNearLocation = (
       })
     },
     enabled: !!latitude && !!longitude,
-    staleTime: 1000 * 60 * 2, // 2 minutes
+    staleTime: 1000 * 60 * 5, // 5 minutes - data stays fresh longer
+    gcTime: 1000 * 60 * 10, // 10 minutes - keep in cache longer
+    refetchOnWindowFocus: false, // Don't refetch on window focus
+    refetchOnMount: false, // Don't refetch if data exists
     ...options,
   })
 }

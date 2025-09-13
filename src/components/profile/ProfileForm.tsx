@@ -19,54 +19,28 @@ import type { User } from '../../hooks/queries/useUserQueries'
 import { useCheckUsername } from '../../hooks/queries/useUserQueries'
 import { compressImage, formatFileSize } from '../../utils/imageUtils'
 import { ImageLoader } from '../ui/ImageLoader'
+import { DANCE_STYLES, EVENT_TYPES, PROFILE_SKILL_LEVELS } from '../../constants/eventConstants'
 
 interface ProfileFormProps {
   initialData?: Partial<User>
   onComplete: (userData: Partial<User>) => Promise<void>
+  onDataChange?: (data: { hasChanges: boolean; data: Partial<User> }) => void
   isOnboarding?: boolean
   currentStep?: number
   onStepChange?: (step: number) => void
   isOrganizer?: boolean // Add flag for organizer onboarding
+  hideSubmitButton?: boolean // Hide the internal submit button
 }
-
-const EVENT_TYPES = [
-  'Social Dance',
-  'Classes',
-  'Workshops',
-  'Festivals',
-  'Competitions',
-  'Performances',
-  'Practice Sessions',
-  'Flash Mobs',
-  'Dance Battles',
-  'Other',
-]
-
-const DANCE_STYLES = [
-  'Hip Hop',
-  'Ecstatic',
-  'Contact',
-  'Ballet',
-  'Contemporary',
-  'Jazz',
-  'Salsa',
-  'Bachata',
-  'Breaking',
-  'Popping',
-  'Locking',
-  'Afrobeats',
-  'Dancehall',
-]
-
-const SKILL_LEVELS = ['Beginner', 'Intermediate', 'Advanced', 'Professional']
 
 export const ProfileForm: React.FC<ProfileFormProps> = ({
   initialData = {},
   onComplete,
+  onDataChange,
   isOnboarding = false,
   currentStep = 0,
   onStepChange,
   isOrganizer = false,
+  hideSubmitButton = false,
 }) => {
   const { theme } = useTheme()
   const [step, setStep] = useState(currentStep)
@@ -115,11 +89,83 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
     // Don't include role in form data - it should only be set when applying to become organizer
   })
 
+  // Track original data for change detection
+  const [originalData] = useState<Partial<User>>({
+    username: initialData.username || '',
+    display_name: initialData.display_name ?? '',
+    bio: initialData.bio || '',
+    avatar_url: initialData.avatar_url || '',
+    cover_image_url: initialData.cover_image_url || '',
+    location: initialData.location || '',
+    city: initialData.city || '',
+    website: initialData.website || '',
+    instagram: initialData.instagram || '',
+    tiktok: initialData.tiktok || '',
+    youtube: initialData.youtube || '',
+    twitter: initialData.twitter || '',
+    dance_styles: initialData.dance_styles || [],
+    skill_level: initialData.skill_level || 'Beginner',
+    age: initialData.age,
+    pronouns: initialData.pronouns || '',
+    company_name: initialData.company_name || '',
+    event_types: initialData.event_types || [],
+    organizer_bio: initialData.organizer_bio || '',
+    invited_by: initialData.invited_by || '',
+    website_url: initialData.website_url || '',
+  })
+
   useEffect(() => {
     if (onStepChange) {
       onStepChange(step)
     }
   }, [step, onStepChange])
+
+  // Check for changes and notify parent
+  useEffect(() => {
+    if (!onDataChange) return
+
+    const hasChanges =
+      formData.username !== originalData.username ||
+      formData.display_name !== originalData.display_name ||
+      formData.bio !== originalData.bio ||
+      formData.avatar_url !== originalData.avatar_url ||
+      formData.cover_image_url !== originalData.cover_image_url ||
+      formData.location !== originalData.location ||
+      formData.city !== originalData.city ||
+      formData.website !== originalData.website ||
+      formData.instagram !== originalData.instagram ||
+      formData.tiktok !== originalData.tiktok ||
+      formData.youtube !== originalData.youtube ||
+      formData.twitter !== originalData.twitter ||
+      JSON.stringify(formData.dance_styles) !== JSON.stringify(originalData.dance_styles) ||
+      formData.skill_level !== originalData.skill_level ||
+      formData.age !== originalData.age ||
+      formData.pronouns !== originalData.pronouns ||
+      localAvatarUri !== null ||
+      localCoverUri !== null
+
+    onDataChange({ hasChanges, data: formData })
+  }, [
+    formData.username,
+    formData.display_name,
+    formData.bio,
+    formData.avatar_url,
+    formData.cover_image_url,
+    formData.location,
+    formData.city,
+    formData.website,
+    formData.instagram,
+    formData.tiktok,
+    formData.youtube,
+    formData.twitter,
+    formData.dance_styles,
+    formData.skill_level,
+    formData.age,
+    formData.pronouns,
+    localAvatarUri,
+    localCoverUri,
+    // Don't include formData object itself or onDataChange to avoid infinite loops
+  ])
 
   // Update form data when initialData changes (e.g., when user data loads)
   useEffect(() => {
@@ -200,6 +246,8 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
           uri: compressed.uri,
           width: compressed.width,
           height: compressed.height,
+          type: 'image/jpeg', // Ensure proper MIME type
+          name: `${type}-${Date.now()}.jpg`, // Add proper filename
         }
 
         // Upload the compressed image
@@ -337,9 +385,9 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
 
     setLoading(true)
     try {
-      // If submitting as organizer, add the request timestamp
-      const dataToSubmit = isOrganizer 
-        ? { ...formData, organizer_requested_at: new Date().toISOString() }
+      // If submitting as organizer, add role and request timestamp
+      const dataToSubmit = isOrganizer
+        ? { ...formData, role: 'organizer' as const, organizer_requested_at: new Date().toISOString() }
         : formData
         
       await onComplete(dataToSubmit)
@@ -750,7 +798,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
           {!formData.skill_level ? 'Please select your skill level' : `Selected: ${formData.skill_level}`}
         </Text>
         <View style={styles.skillLevels}>
-          {SKILL_LEVELS.map(level => (
+          {PROFILE_SKILL_LEVELS.map(level => (
             <TouchableOpacity
               key={level}
               style={[
@@ -1005,6 +1053,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
 
       {renderStepContent()}
 
+      {!hideSubmitButton && (
       <View style={styles.buttonContainer}>
         {isOnboarding && step > 0 && (
           <TouchableOpacity
@@ -1066,6 +1115,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
           )}
         </TouchableOpacity>
       </View>
+      )}
     </KeyboardAvoidingView>
   )
 }

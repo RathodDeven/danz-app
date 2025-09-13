@@ -4,7 +4,6 @@ import type React from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   ActivityIndicator,
-  Alert,
   FlatList,
   RefreshControl,
   ScrollView,
@@ -13,12 +12,14 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { EventCard } from '../components/events/EventCard'
 import { MapViewCompat, MarkerCompat } from '../components/MapViewCompat'
+import { useLocation } from '../contexts/LocationContext'
 import { useEventsNearLocation } from '../hooks/queries/useEventQueries'
 import { useThemedStyles } from '../hooks/useThemedStyles'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
-import { type Coordinates, formatDistance, getCurrentLocation } from '../utils/locationUtils'
+import { formatDistance } from '../utils/locationUtils'
 
 type ViewMode = 'list' | 'map'
 
@@ -32,41 +33,27 @@ export const FindEventsNearYouScreen: React.FC = () => {
   const { styles: themedStyles, colors } = useThemedStyles()
 
   const [viewMode, setViewMode] = useState<ViewMode>('list')
-  const [userLocation, setUserLocation] = useState<Coordinates | null>(null)
-  const [locationLoading, setLocationLoading] = useState(true)
   const [maxDistance, setMaxDistance] = useState(10) // Default 10km radius
   const [refreshing, setRefreshing] = useState(false)
+  const { userLocation, locationLoading, locationError, refreshLocation } = useLocation()
+
+  useEffect(() => {
+    if (!userLocation) {
+      refreshLocation()
+    }
+
+  },[!!userLocation])
+
 
   const {
     data: eventsData,
     isLoading: eventsLoading,
     refetch,
-  } = useEventsNearLocation(userLocation?.latitude, userLocation?.longitude, maxDistance)
+  } = useEventsNearLocation(userLocation?.latitude, userLocation?.longitude, maxDistance, {
+    enabled: !!userLocation, // Only fetch when we have a location
+  })
 
   const events = eventsData?.events
-
-  // Get user location on mount
-  useEffect(() => {
-    loadUserLocation()
-  }, [])
-
-  const loadUserLocation = async () => {
-    setLocationLoading(true)
-    const location = await getCurrentLocation()
-    if (location) {
-      setUserLocation(location)
-    } else {
-      Alert.alert(
-        'Location Required',
-        'We need your location to show events near you. Please enable location services.',
-        [
-          { text: 'Cancel', onPress: () => navigation.goBack() },
-          { text: 'Try Again', onPress: loadUserLocation },
-        ],
-      )
-    }
-    setLocationLoading(false)
-  }
 
   // Events are already filtered and sorted by distance from the backend
   const eventsWithDistance = useMemo(() => {
@@ -80,20 +67,17 @@ export const FindEventsNearYouScreen: React.FC = () => {
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true)
-    await Promise.all([refetch(), loadUserLocation()])
+    await Promise.all([refetch(), refreshLocation()])
     setRefreshing(false)
-  }, [refetch])
+  }, [refetch, refreshLocation])
 
   const renderEventCard = ({ item }: { item: EventWithDistance }) => (
     <View style={styles.cardWrapper}>
       <EventCard
         event={item.event}
         onPress={() => navigation.navigate('EventDetails', { eventId: item.event.id })}
+        distance={item.distance}
       />
-      <View style={styles.distanceBadge}>
-        <Feather name="navigation" size={scale(12)} color="#FFFFFF" />
-        <Text style={styles.distanceText}>{formatDistance(item.distance)}</Text>
-      </View>
     </View>
   )
 
@@ -120,7 +104,7 @@ export const FindEventsNearYouScreen: React.FC = () => {
     </ScrollView>
   )
 
-  const renderMapView = () => {
+  const renderMapView = useCallback(() => {
     if (!userLocation) return null
 
     const mapRegion = {
@@ -140,7 +124,7 @@ export const FindEventsNearYouScreen: React.FC = () => {
         {eventsWithDistance.map(({ event, distance }) => {
           // Only render markers for events with valid coordinates
           if (!event.location_latitude || !event.location_longitude) return null
-          
+
           return (
             <MarkerCompat
               key={event.id}
@@ -156,7 +140,7 @@ export const FindEventsNearYouScreen: React.FC = () => {
         })}
       </MapViewCompat>
     )
-  }
+  }, [userLocation, eventsWithDistance, maxDistance, navigation])
 
   const renderListView = () => (
     <FlatList
@@ -183,9 +167,53 @@ export const FindEventsNearYouScreen: React.FC = () => {
     />
   )
 
-  if (locationLoading || eventsLoading) {
+  // Show location requirement screen if location not available
+  if (!userLocation) {
     return (
-      <View style={styles.container}>
+      <SafeAreaView style={styles.container} edges={['top']}>
+        <View style={[styles.header]}>
+          <View style={styles.headerTop}>
+            <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+              <Feather name="arrow-left" size={scale(24)} color={colors.text} />
+            </TouchableOpacity>
+            <Text style={styles.headerTitle}>Events Near You</Text>
+            <View style={{ width: scale(32) }} />
+          </View>
+        </View>
+        <View style={[styles.centerContent, { flex: 1 }]}>
+          <Ionicons name="location-outline" size={scale(64)} color={colors.primary} />
+          <Text style={[themedStyles.text, styles.emptyTitle]}>Location Required</Text>
+          <Text style={[themedStyles.textSecondary, styles.emptyText]}>
+            We need your location to show events near you
+          </Text>
+          {locationError && (
+            <Text style={[themedStyles.textSecondary, styles.errorText]}>
+              {locationError}
+            </Text>
+          )}
+          <TouchableOpacity
+            style={styles.retryButton}
+            onPress={refreshLocation}
+            disabled={locationLoading}
+          >
+            {locationLoading ? (
+              <ActivityIndicator size="small" color="#FFFFFF" />
+            ) : (
+              <>
+                <Feather name="refresh-cw" size={scale(16)} color="#FFFFFF" />
+                <Text style={styles.retryButtonText}>Try Again</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
+      </SafeAreaView>
+    )
+  }
+
+  // Show loading screen while getting location or events
+  if (locationLoading || (!userLocation) || eventsLoading) {
+    return (
+      <SafeAreaView style={styles.container} edges={['top']}>
         <View style={[styles.header]}>
           <View style={styles.headerTop}>
             <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
@@ -198,15 +226,15 @@ export const FindEventsNearYouScreen: React.FC = () => {
         <View style={[styles.centerContent, { flex: 1 }]}>
           <ActivityIndicator size="large" color={colors.primary} />
           <Text style={[themedStyles.text, styles.loadingText]}>
-            {locationLoading ? 'Getting your location...' : 'Loading events...'}
+            {locationLoading || !userLocation ? 'Getting your location...' : 'Loading events...'}
           </Text>
         </View>
-      </View>
+      </SafeAreaView>
     )
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={['top']}>
       <View style={[styles.header]}>
         <View style={styles.headerTop}>
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
@@ -235,14 +263,15 @@ export const FindEventsNearYouScreen: React.FC = () => {
           <View style={styles.stat}>
             <Feather name="map-pin" size={scale(14)} color={colors.primary} />
             <Text style={styles.statText}>
-              {eventsWithDistance.length} events {maxDistance === 0 ? 'sorted by distance' : `within ${maxDistance}km`}
+              {eventsWithDistance.length} events{' '}
+              {maxDistance === 0 ? 'sorted by distance' : `within ${maxDistance}km`}
             </Text>
           </View>
         </View>
       </View>
 
       {viewMode === 'map' ? renderMapView() : renderListView()}
-    </View>
+    </SafeAreaView>
   )
 }
 
@@ -337,26 +366,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#000000',
   },
   cardWrapper: {
-    position: 'relative',
     marginHorizontal: scale(16),
     marginBottom: verticalScale(16),
-  },
-  distanceBadge: {
-    position: 'absolute',
-    top: verticalScale(12),
-    right: scale(12),
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.7)',
-    paddingHorizontal: scale(8),
-    paddingVertical: verticalScale(4),
-    borderRadius: scale(12),
-  },
-  distanceText: {
-    color: '#FFFFFF',
-    fontSize: moderateScale(12),
-    fontWeight: '600',
-    marginLeft: scale(4),
   },
   emptyState: {
     alignItems: 'center',
@@ -377,5 +388,26 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: verticalScale(16),
+  },
+  errorText: {
+    marginTop: verticalScale(8),
+    textAlign: 'center',
+    fontSize: moderateScale(12),
+    color: 'rgba(255, 100, 100, 0.8)',
+  },
+  retryButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#B967FF',
+    paddingHorizontal: scale(24),
+    paddingVertical: verticalScale(12),
+    borderRadius: scale(25),
+    marginTop: verticalScale(24),
+    gap: scale(8),
+  },
+  retryButtonText: {
+    color: '#FFFFFF',
+    fontSize: moderateScale(16),
+    fontWeight: '600',
   },
 })

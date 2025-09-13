@@ -1,10 +1,12 @@
 import { Feather, Ionicons } from '@expo/vector-icons'
 import { useNavigation } from '@react-navigation/native'
 import type React from 'react'
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import {
+  ActivityIndicator,
   Alert,
-  SafeAreaView,
+  KeyboardAvoidingView,
+  Platform,
   ScrollView,
   StyleSheet,
   Text,
@@ -12,6 +14,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { OrganizerOnboarding } from '../components/onboarding/OrganizerOnboarding'
 import { ProfileForm } from '../components/profile/ProfileForm'
 import { useAuth } from '../contexts/AuthContext'
@@ -37,17 +40,29 @@ export const EditProfileScreen: React.FC = () => {
   const { theme } = useTheme()
   const { user, updateProfile } = useAuth()
   const [showOrganizerForm, setShowOrganizerForm] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [hasChanges, setHasChanges] = useState(false)
+  const [profileFormData, setProfileFormData] = useState<any>(null)
   const [organizerData, setOrganizerData] = useState({
     company_name: user?.company_name || '',
     website_url: user?.website_url || '',
     organizer_bio: user?.organizer_bio || '',
     event_types: user?.event_types || [],
   })
+  const [originalOrganizerData] = useState({
+    company_name: user?.company_name || '',
+    website_url: user?.website_url || '',
+    organizer_bio: user?.organizer_bio || '',
+    event_types: user?.event_types || [],
+  })
 
-  const handleSave = async (userData: any) => {
+  const handleSave = async () => {
+    if (!profileFormData?.data) return
+
     try {
+      setSaving(true)
       // Include organizer data if user is an organizer (approved or not)
-      const profileData = { ...userData }
+      const profileData = { ...profileFormData.data }
       if (user?.role === 'organizer') {
         profileData.company_name = organizerData.company_name
         profileData.website_url = organizerData.website_url
@@ -55,7 +70,7 @@ export const EditProfileScreen: React.FC = () => {
         profileData.event_types = organizerData.event_types
         // Note: invited_by is not updated after initial application
       }
-      
+
       // Update profile will now properly update the AppContext state
       await updateProfile(profileData)
 
@@ -63,7 +78,9 @@ export const EditProfileScreen: React.FC = () => {
       navigation.goBack()
     } catch (error) {
       console.error('Failed to update profile:', error)
-      throw error
+      Alert.alert('Error', 'Failed to update profile')
+    } finally {
+      setSaving(false)
     }
   }
 
@@ -96,12 +113,37 @@ export const EditProfileScreen: React.FC = () => {
     navigation.goBack()
   }
 
+  // Check for changes in organizer data
+  useEffect(() => {
+    if (user?.role === 'organizer') {
+      const organizerChanged =
+        organizerData.company_name !== originalOrganizerData.company_name ||
+        organizerData.website_url !== originalOrganizerData.website_url ||
+        organizerData.organizer_bio !== originalOrganizerData.organizer_bio ||
+        JSON.stringify(organizerData.event_types) !== JSON.stringify(originalOrganizerData.event_types)
+
+      setHasChanges(organizerChanged || (profileFormData?.hasChanges ?? false))
+    } else {
+      setHasChanges(profileFormData?.hasChanges ?? false)
+    }
+  }, [organizerData, originalOrganizerData, profileFormData?.hasChanges, user?.role])
+
+  // Stable callback for ProfileForm
+  const handleProfileDataChange = useCallback((data: any) => {
+    setProfileFormData(data)
+  }, [])
+
   return (
     <LinearGradient
       colors={[theme.colors.background, theme.colors.surface]}
       style={styles.container}
     >
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <KeyboardAvoidingView
+          style={styles.keyboardView}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={0}
+        >
         <View style={styles.header}>
           <TouchableOpacity
             style={styles.backButton}
@@ -127,7 +169,13 @@ export const EditProfileScreen: React.FC = () => {
             }}
           />
         ) : (
-          <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false}>
+          <>
+          <ScrollView
+            style={{ flex: 1 }}
+            showsVerticalScrollIndicator={false}
+            keyboardShouldPersistTaps="handled"
+            nestedScrollEnabled={true}
+          >
             {/* Organizer Section - show for regular users who want to become organizers */}
             {user?.role === 'user' && (
               <View style={styles.organizerSection}>
@@ -260,9 +308,42 @@ export const EditProfileScreen: React.FC = () => {
               </View>
             )}
 
-            <ProfileForm initialData={user || {}} onComplete={handleSave} isOnboarding={false} />
+            <ProfileForm
+              initialData={user || {}}
+              onComplete={async (data) => {
+                // This won't be called since we're hiding the internal save button
+                // All saves go through the handleSave function
+              }}
+              onDataChange={handleProfileDataChange}
+              isOnboarding={false}
+              hideSubmitButton={true}
+            />
+            <View style={{ height: 120 }} />
           </ScrollView>
+          {/* Sticky Save Button */}
+          {!showOrganizerForm && (
+            <View style={styles.footer}>
+              <TouchableOpacity
+                style={[styles.saveButton, (!hasChanges || saving) && styles.disabledButton]}
+                onPress={handleSave}
+                disabled={!hasChanges || saving}
+              >
+                <LinearGradient
+                  colors={!hasChanges ? [theme.colors.surface, theme.colors.background] : [theme.colors.primary, theme.colors.secondary]}
+                  style={styles.saveButtonGradient}
+                >
+                  {saving ? (
+                    <ActivityIndicator color="white" />
+                  ) : (
+                    <Text style={styles.saveButtonText}>Save Changes</Text>
+                  )}
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          )}
+          </>
         )}
+        </KeyboardAvoidingView>
       </SafeAreaView>
     </LinearGradient>
   )
@@ -273,6 +354,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   safeArea: {
+    flex: 1,
+  },
+  keyboardView: {
     flex: 1,
   },
   header: {
@@ -441,5 +525,33 @@ const styles = StyleSheet.create({
   eventTypeText: {
     fontSize: 13,
     fontWeight: '500',
+  },
+  footer: {
+    position: 'absolute',
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 20,
+    paddingBottom: Platform.OS === 'ios' ? 20 : 30,
+    borderTopWidth: 1,
+    borderTopColor: 'rgba(255, 255, 255, 0.1)',
+    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+  },
+  saveButton: {
+    borderRadius: 24,
+    overflow: 'hidden',
+  },
+  disabledButton: {
+    opacity: 0.6,
+  },
+  saveButtonGradient: {
+    paddingVertical: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  saveButtonText: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: 'white',
   },
 })

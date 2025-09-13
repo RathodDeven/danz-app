@@ -19,7 +19,6 @@ export type RootStackParamList = {
   UserEvents: undefined
 
   // Modal screens
-  FacilitatorSupport: { eventId?: string }
   CryptoPayment: { amount?: number; purpose?: string }
   AccessibilitySettings: undefined
   DanceScreen: { sessionId?: string }

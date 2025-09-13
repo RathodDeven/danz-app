@@ -7,7 +7,6 @@ import {
   Alert,
   FlatList,
   RefreshControl,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -90,15 +89,6 @@ export const UserProfileScreen: React.FC = () => {
     navigation.navigate('EditProfile')
   }
 
-  const handleFollowToggle = () => {
-    // TODO: Implement follow/unfollow functionality
-    Alert.alert('Follow', 'Follow functionality coming soon!')
-  }
-
-  const handleMessage = () => {
-    // TODO: Navigate to message screen
-    Alert.alert('Message', 'Messaging functionality coming soon!')
-  }
 
   const handleBack = () => {
     navigation.goBack()
@@ -110,14 +100,12 @@ export const UserProfileScreen: React.FC = () => {
         colors={[theme.colors.background, theme.colors.surface]}
         style={styles.container}
       >
-        <SafeAreaView style={styles.safeArea}>
-          <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color={theme.colors.primary} />
-            <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>
-              Loading profile...
-            </Text>
-          </View>
-        </SafeAreaView>
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={theme.colors.primary} />
+          <Text style={[styles.loadingText, { color: theme.colors.textSecondary }]}>
+            Loading profile...
+          </Text>
+        </View>
       </LinearGradient>
     )
   }
@@ -128,13 +116,11 @@ export const UserProfileScreen: React.FC = () => {
         colors={[theme.colors.background, theme.colors.surface]}
         style={styles.container}
       >
-        <SafeAreaView style={styles.safeArea}>
-          <View style={styles.emptyContainer}>
-            <Text style={[styles.emptyText, { color: theme.colors.textSecondary }]}>
-              User profile not found
-            </Text>
-          </View>
-        </SafeAreaView>
+        <View style={styles.emptyContainer}>
+          <Text style={[styles.emptyText, { color: theme.colors.textSecondary }]}>
+            User profile not found
+          </Text>
+        </View>
       </LinearGradient>
     )
   }
@@ -148,6 +134,8 @@ export const UserProfileScreen: React.FC = () => {
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled={true}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -327,26 +315,6 @@ export const UserProfileScreen: React.FC = () => {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.eventsListContent}
             />
-          </View>
-        )}
-
-        {!isOwnProfile && (
-          <View style={styles.actionButtons}>
-            <TouchableOpacity
-              style={[styles.followButton, { backgroundColor: theme.colors.primary }]}
-              onPress={handleFollowToggle}
-            >
-              <Text style={styles.followButtonText}>Follow</Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              style={[styles.messageButton, { borderColor: theme.colors.primary }]}
-              onPress={handleMessage}
-            >
-              <Feather name="message-circle" size={20} color={theme.colors.primary} />
-              <Text style={[styles.messageButtonText, { color: theme.colors.primary }]}>
-                Message
-              </Text>
-            </TouchableOpacity>
           </View>
         )}
 

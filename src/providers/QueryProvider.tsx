@@ -24,10 +24,17 @@ const createAuthenticatedFetch = (getAccessToken: () => Promise<string | null>) 
         if (token) {
           config.headers.Authorization = `Bearer ${token}`
         }
-        
-        // Handle FormData - don't set Content-Type, let browser set it with boundary
-        if (config.data instanceof FormData) {
-          delete config.headers['Content-Type']
+
+        // Handle FormData - check if Content-Type is already multipart
+        // or if data has _parts (React Native FormData structure)
+        if (config.headers['Content-Type']?.includes('multipart/form-data') ||
+            config.data instanceof FormData ||
+            (config.data && config.data._parts)) {
+          // If Content-Type is multipart/form-data, remove it to let axios set boundary
+          if (config.headers['Content-Type']?.includes('multipart/form-data')) {
+            delete config.headers['Content-Type']
+            console.log('Multipart form-data detected, letting axios set boundary')
+          }
         }
       } catch (error) {
         console.warn('Failed to get auth token:', error)

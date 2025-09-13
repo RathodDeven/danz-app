@@ -6,7 +6,7 @@ import { useLocation } from '../../contexts/LocationContext'
 import type { Event } from '../../hooks/queries/useEventQueries'
 import { designSystem } from '../../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../../styles/responsive'
-import { getDifficultyColor } from '../../utils/eventHelpers'
+import { getCategoryEmoji, getDifficultyColor } from '../../utils/eventHelpers'
 import { isEventOngoing } from '../../utils/eventStatusHelpers'
 import { formatEventDate, formatTime } from '../../utils/formatters/dateFormatter'
 import { getTimeUntilEvent } from '../../utils/formatters/timeFormatter'
@@ -32,7 +32,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, isAttendin
         latitude: Number(event.location_latitude),
         longitude: Number(event.location_longitude),
       }
-      
+
       // Only calculate if we have valid coordinates
       if (!Number.isNaN(eventLocation.latitude) && !Number.isNaN(eventLocation.longitude)) {
         const dist = calculateDistance(userLocation, eventLocation)
@@ -53,7 +53,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, isAttendin
   const isPastEvent = new Date(event.end_date_time) < new Date()
   const isOngoing = isEventOngoing(event.start_date_time, event.end_date_time)
   const timeRemaining = !isPastEvent && !isOngoing ? getTimeUntilEvent(event.start_date_time) : null
-  
+
   // Determine attendance status
   const isRegistered = isAttending || event.is_registered
   const hasAttended = isRegistered && isPastEvent
@@ -70,35 +70,22 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, isAttendin
             />
           ) : (
             <View style={[styles.eventImage, styles.eventImagePlaceholder]}>
-              <Text style={styles.eventEmoji}>
-                {event.category === 'salsa'
-                  ? '💃'
-                  : event.category === 'hip-hop'
-                    ? '🎤'
-                    : event.category === 'contemporary'
-                      ? '🩰'
-                      : '🕺'}
-              </Text>
+              <Text style={styles.eventEmoji}>{getCategoryEmoji(event.category)}</Text>
             </View>
           )}
-          
+
           {/* Attending/Attended Indicator */}
           {isRegistered && (
-            <View style={[
-              styles.attendingBadge,
-              hasAttended && styles.attendedBadge
-            ]}>
-              <Ionicons 
-                name={hasAttended ? "checkmark-done" : "calendar-outline"} 
-                size={16} 
-                color="#FFFFFF" 
+            <View style={[styles.attendingBadge, hasAttended && styles.attendedBadge]}>
+              <Ionicons
+                name={hasAttended ? 'checkmark-done' : 'calendar-outline'}
+                size={16}
+                color="#FFFFFF"
               />
-              <Text style={styles.attendingText}>
-                {hasAttended ? 'Attended' : 'Attending'}
-              </Text>
+              <Text style={styles.attendingText}>{hasAttended ? 'Attended' : 'Attending'}</Text>
             </View>
           )}
-          
+
           {/* Distance Badge */}
           {displayDistance !== null && displayDistance !== undefined && (
             <View style={styles.distanceBadge}>
@@ -168,9 +155,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, isAttendin
                   { backgroundColor: `${getDifficultyColor(event.skill_level)}15` },
                 ]}
               >
-                <Text
-                  style={[styles.skillText, { color: getDifficultyColor(event.skill_level) }]}
-                >
+                <Text style={[styles.skillText, { color: getDifficultyColor(event.skill_level) }]}>
                   {event.skill_level.charAt(0).toUpperCase() + event.skill_level.slice(1)}
                 </Text>
               </View>
@@ -330,8 +315,8 @@ const styles = StyleSheet.create({
   },
   distanceBadge: {
     position: 'absolute',
-    top: verticalScale(12),
-    right: scale(12),
+    bottom: verticalScale(12),
+    left: scale(12),
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: 'rgba(0, 0, 0, 0.7)',

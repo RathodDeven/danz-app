@@ -11,7 +11,6 @@ import {
   Alert,
   KeyboardAvoidingView,
   Platform,
-  SafeAreaView,
   ScrollView,
   StyleSheet,
   Switch,
@@ -20,6 +19,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import Toast from 'react-native-toast-message'
 import { ImageLoader } from '../components/ui/ImageLoader'
 import {
@@ -60,6 +60,8 @@ export const EditEventScreen: React.FC = () => {
   const { eventId } = route.params
 
   const [saving, setSaving] = useState(false)
+  const [hasChanges, setHasChanges] = useState(false)
+  const [originalData, setOriginalData] = useState<EventFormData | null>(null)
   const [showStartDateTimePicker, setShowStartDateTimePicker] = useState(false)
   const [showEndDateTimePicker, setShowEndDateTimePicker] = useState(false)
   const [tempStartDateTime, setTempStartDateTime] = useState(new Date())
@@ -102,7 +104,7 @@ export const EditEventScreen: React.FC = () => {
       setTempStartDateTime(startDateTime)
       setTempEndDateTime(endDateTime)
 
-      setFormData({
+      const newFormData = {
         title: event.title || '',
         description: event.description || '',
         start_date_time: startDateTime,
@@ -120,7 +122,9 @@ export const EditEventScreen: React.FC = () => {
         dance_styles: event.dance_styles || [],
         requirements: event.requirements || '',
         image_url: event.image_url || '',
-      })
+      }
+      setFormData(newFormData)
+      setOriginalData(newFormData)
       
       // Set the current image if exists
       if (event.image_url) {
@@ -128,6 +132,31 @@ export const EditEventScreen: React.FC = () => {
       }
     }
   }, [eventData])
+
+  // Check for changes whenever formData or imageFile changes
+  useEffect(() => {
+    if (!originalData) return
+
+    const dataChanged =
+      formData.title !== originalData.title ||
+      formData.description !== originalData.description ||
+      formData.start_date_time.getTime() !== originalData.start_date_time.getTime() ||
+      formData.end_date_time.getTime() !== originalData.end_date_time.getTime() ||
+      formData.location_name !== originalData.location_name ||
+      formData.location_address !== originalData.location_address ||
+      formData.location_city !== originalData.location_city ||
+      formData.is_virtual !== originalData.is_virtual ||
+      formData.virtual_link !== originalData.virtual_link ||
+      formData.max_capacity !== originalData.max_capacity ||
+      formData.price_usd !== originalData.price_usd ||
+      formData.category !== originalData.category ||
+      formData.skill_level !== originalData.skill_level ||
+      JSON.stringify(formData.dance_styles) !== JSON.stringify(originalData.dance_styles) ||
+      formData.requirements !== originalData.requirements ||
+      (imageFile && selectedImage !== originalData.image_url)
+
+    setHasChanges(dataChanged)
+  }, [formData, originalData, imageFile, selectedImage])
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -282,16 +311,16 @@ export const EditEventScreen: React.FC = () => {
   }
 
   return (
-    <KeyboardAvoidingView
+    <LinearGradient
+      colors={[designSystem.colors.dark, '#0a0a0a']}
       style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
     >
-      <LinearGradient
-        colors={[designSystem.colors.dark, '#0a0a0a']}
-        style={StyleSheet.absoluteFillObject}
-      />
-      
-      <SafeAreaView style={styles.safeArea}>
+      <SafeAreaView style={styles.safeArea} edges={['top']}>
+        <KeyboardAvoidingView
+          style={styles.keyboardView}
+          behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+          keyboardVerticalOffset={0}
+        >
         <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <Ionicons name="arrow-back" size={24} color={designSystem.colors.white} />
@@ -306,6 +335,8 @@ export const EditEventScreen: React.FC = () => {
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        nestedScrollEnabled={true}
       >
         {/* Image Section */}
         <View style={styles.imageSection}>
@@ -371,7 +402,7 @@ export const EditEventScreen: React.FC = () => {
                     formData.category === cat && styles.pickerOptionTextActive,
                   ]}
                 >
-                  {EVENT_CATEGORIES_DISPLAY[cat]}
+                  {EVENT_CATEGORIES_DISPLAY[cat]?.name || cat}
                 </Text>
               </TouchableOpacity>
             ))}
@@ -702,26 +733,27 @@ export const EditEventScreen: React.FC = () => {
         </View>
       </ScrollView>
 
-      <View style={styles.footer}>
-        <TouchableOpacity
-          style={[styles.saveButton, saving && styles.disabledButton]}
-          onPress={handleSave}
-          disabled={saving}
-        >
-          <LinearGradient
-            colors={designSystem.colors.gradients.primary}
-            style={styles.saveButtonGradient}
+        <View style={styles.footer}>
+          <TouchableOpacity
+            style={[styles.saveButton, (!hasChanges || saving) && styles.disabledButton]}
+            onPress={handleSave}
+            disabled={!hasChanges || saving}
           >
-            {saving ? (
-              <ActivityIndicator color={designSystem.colors.white} />
-            ) : (
-              <Text style={styles.saveButtonText}>Save Changes</Text>
-            )}
-          </LinearGradient>
-        </TouchableOpacity>
-      </View>
+            <LinearGradient
+              colors={!hasChanges ? ['#666', '#444'] : designSystem.colors.gradients.primary}
+              style={styles.saveButtonGradient}
+            >
+              {saving ? (
+                <ActivityIndicator color={designSystem.colors.white} />
+              ) : (
+                <Text style={styles.saveButtonText}>Save Changes</Text>
+              )}
+            </LinearGradient>
+          </TouchableOpacity>
+        </View>
+        </KeyboardAvoidingView>
       </SafeAreaView>
-    </KeyboardAvoidingView>
+    </LinearGradient>
   )
 }
 
@@ -730,12 +762,18 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: designSystem.colors.dark,
   },
+  safeArea: {
+    flex: 1,
+  },
+  gradient: {
+    flex: 1,
+  },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
   },
-  safeArea: {
+  keyboardView: {
     flex: 1,
   },
   header: {
@@ -756,7 +794,7 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     paddingHorizontal: scale(20),
-    paddingBottom: verticalScale(100),
+    paddingBottom: verticalScale(120),
   },
   section: {
     marginBottom: verticalScale(20),
@@ -899,8 +937,10 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     padding: scale(20),
-    paddingBottom: verticalScale(40),
-    backgroundColor: designSystem.colors.dark,
+    paddingBottom: Platform.OS === 'ios' ? verticalScale(20) : verticalScale(30),
+    backgroundColor: 'rgba(0, 0, 0, 0.9)',
+    borderTopWidth: 1,
+    borderTopColor: `${designSystem.colors.white}10`,
   },
   saveButton: {
     borderRadius: moderateScale(24),
