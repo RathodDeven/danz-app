@@ -286,7 +286,7 @@ export const useUploadImage = (
       console.log('Uploading file:', {
         name: fileToUpload.name,
         type: fileToUpload.type,
-        uri: fileToUpload.uri.substring(0, 50) + '...',
+        uri: `${fileToUpload.uri.substring(0, 50)}...`,
         apiUrl: `${API_BASE_URL}/api/upload/image?type=${type}`
       })
 
@@ -305,6 +305,7 @@ export const useUploadImage = (
               console.log('Upload successful:', response)
               resolve(response)
             } catch (e) {
+              console.error('Failed to parse upload response:', e)
               reject(new Error('Invalid response from server'))
             }
           } else {
