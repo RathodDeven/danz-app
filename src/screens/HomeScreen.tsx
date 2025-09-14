@@ -296,7 +296,7 @@ export const HomeScreen = () => {
                     <View style={styles.eventCardWrapper}>
                       <EventCard
                         event={item}
-                        onPress={() => navigation.navigate('EventDetails', { eventId: item.id })}
+                        onPress={() => navigation.navigate('EventDetails', { eventId: item.id, event: item })}
                         isAttending={item.is_registered}
                       />
                     </View>

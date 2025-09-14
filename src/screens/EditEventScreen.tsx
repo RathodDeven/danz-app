@@ -161,7 +161,7 @@ export const EditEventScreen: React.FC = () => {
 
   const pickImage = async () => {
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: 'images' as any,
       allowsEditing: true,
       aspect: [16, 9],
       quality: 1, // Get original quality, we'll compress later
@@ -553,7 +553,7 @@ export const EditEventScreen: React.FC = () => {
                       value={tempStartDateTime}
                       mode="datetime"
                       display="spinner"
-                      onChange={(event, selectedDateTime) => {
+                      onChange={(_event, selectedDateTime) => {
                         if (selectedDateTime) setTempStartDateTime(selectedDateTime)
                       }}
                       minimumDate={new Date()}
@@ -564,7 +564,7 @@ export const EditEventScreen: React.FC = () => {
                     value={tempStartDateTime}
                     mode="datetime"
                     display="default"
-                    onChange={(event, selectedDateTime) => {
+                    onChange={(_event, selectedDateTime) => {
                       setShowStartDateTimePicker(false)
                       if (selectedDateTime) {
                         setTempStartDateTime(selectedDateTime)
@@ -623,7 +623,7 @@ export const EditEventScreen: React.FC = () => {
                       value={tempEndDateTime}
                       mode="datetime"
                       display="spinner"
-                      onChange={(event, selectedDateTime) => {
+                      onChange={(_event, selectedDateTime) => {
                         if (selectedDateTime) setTempEndDateTime(selectedDateTime)
                       }}
                       minimumDate={formData.start_date_time}
@@ -634,7 +634,7 @@ export const EditEventScreen: React.FC = () => {
                     value={tempEndDateTime}
                     mode="datetime"
                     display="default"
-                    onChange={(event, selectedDateTime) => {
+                    onChange={(_event, selectedDateTime) => {
                       setShowEndDateTimePicker(false)
                       if (selectedDateTime) {
                         if (selectedDateTime <= formData.start_date_time) {
@@ -731,7 +731,7 @@ export const EditEventScreen: React.FC = () => {
                   style={styles.input}
                   value={formData.price_usd.toString()}
                   onChangeText={text =>
-                    setFormData({ ...formData, price_usd: parseFloat(text) || 0 })
+                    setFormData({ ...formData, price_usd: parseFloat(text || '0') || 0 })
                   }
                   placeholder="0"
                   placeholderTextColor={designSystem.colors.textSecondary}

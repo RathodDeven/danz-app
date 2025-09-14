@@ -60,8 +60,8 @@ export const UserEventsScreen: React.FC = () => {
   }, [refetch])
 
   const handleEventPress = useCallback(
-    (eventId: string) => {
-      navigation.navigate('EventDetails', { eventId })
+    (eventId: string, event?: any) => {
+      navigation.navigate('EventDetails', { eventId, event })
     },
     [navigation],
   )
@@ -83,7 +83,7 @@ export const UserEventsScreen: React.FC = () => {
   const renderEventItem = useCallback(
     ({ item }: { item: any }) => (
       <View style={styles.eventCardWrapper}>
-        <EventCard event={item} onPress={() => handleEventPress(item.id)} isAttending={true} />
+        <EventCard event={item} onPress={() => handleEventPress(item.id, item)} isAttending={true} />
       </View>
     ),
     [handleEventPress],

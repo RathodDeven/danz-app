@@ -73,7 +73,7 @@ export const FindEventsNearYouScreen: React.FC = () => {
     <View style={styles.cardWrapper}>
       <EventCard
         event={item.event}
-        onPress={() => navigation.navigate('EventDetails', { eventId: item.event.id })}
+        onPress={() => navigation.navigate('EventDetails', { eventId: item.event.id, event: item.event })}
         distance={item.distance}
       />
     </View>
@@ -132,7 +132,7 @@ export const FindEventsNearYouScreen: React.FC = () => {
               }}
               title={event.title}
               description={`${formatDistance(distance)} away`}
-              onCalloutPress={() => navigation.navigate('EventDetails', { eventId: event.id })}
+              onCalloutPress={() => navigation.navigate('EventDetails', { eventId: event.id, event })}
             />
           )
         })}

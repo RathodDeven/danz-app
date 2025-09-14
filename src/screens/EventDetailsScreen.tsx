@@ -7,6 +7,7 @@ import { useEffect, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -36,23 +37,35 @@ import { getTimeUntilEvent } from '../utils/formatters/timeFormatter'
 import { calculateDistance, formatDistance } from '../utils/locationUtils'
 import { getCoverUrl } from '../utils/supabaseTransforms'
 
+interface Participant {
+  privy_id: string
+  avatar_url?: string
+  display_name?: string
+  username?: string
+}
+
 export const EventDetailsScreen: React.FC = () => {
   const { user } = useAuth()
   const { userLocation } = useLocation()
   const navigation = useNavigation<any>()
   const route = useRoute<any>()
-  const { eventId } = route.params // Only need eventId now
-  const {top} = useSafeAreaInsets()
+  const { eventId, event: passedEvent } = route.params // Get both eventId and optional event
+  const { top } = useSafeAreaInsets()
 
   const [actionLoading, setActionLoading] = useState(false)
   const [calculatedDistance, setCalculatedDistance] = useState<number | null>(null)
+  const [refreshing, setRefreshing] = useState(false)
 
-  // Use TanStack Query to fetch event
-  const { data: eventData, isLoading: loading } = useEvent(eventId)
+  // Use TanStack Query to fetch event - use passed event as initial data if available
+  const {
+    data: eventData,
+    isLoading: loading,
+    refetch,
+  } = useEvent(eventId, passedEvent ? { initialData: { event: passedEvent } } : undefined)
   const registerMutation = useRegisterForEvent()
   const cancelRegistrationMutation = useCancelRegistration()
 
-  const event = eventData?.event || null
+  const event = eventData?.event || passedEvent || null
 
   useEffect(() => {
     // Calculate distance if user location is available and event has coordinates
@@ -195,18 +208,26 @@ export const EventDetailsScreen: React.FC = () => {
   const isOngoing = isEventOngoing(event.start_date_time, event.end_date_time)
   const isUpcoming = isEventUpcoming(event.start_date_time)
 
-
-
   return (
     <View style={styles.container}>
-
-
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
         nestedScrollEnabled={true}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={async () => {
+              setRefreshing(true)
+              await refetch()
+              setRefreshing(false)
+            }}
+            tintColor={designSystem.colors.primary}
+            colors={[designSystem.colors.primary]}
+          />
+        }
       >
         {/* Header with Image */}
         <View style={styles.imageContainer}>
@@ -228,7 +249,9 @@ export const EventDetailsScreen: React.FC = () => {
           )}
 
           {/* Header Actions */}
-          <View style={[styles.headerActions, { paddingTop:  top + DIMENSIONS.headerButtonPadding }]}>
+          <View
+            style={[styles.headerActions, { paddingTop: top + DIMENSIONS.headerButtonPadding }]}
+          >
             <TouchableOpacity onPress={() => navigation.goBack()}>
               <View style={styles.actionButtonCircle}>
                 <Ionicons name="arrow-back" size={24} color={designSystem.colors.white} />
@@ -317,7 +340,7 @@ export const EventDetailsScreen: React.FC = () => {
 
           {event.dance_styles && event.dance_styles.length > 0 && (
             <View style={styles.danceStylesRow}>
-              {event.dance_styles.map((style, index) => (
+              {event.dance_styles.map((style: string, index: number) => (
                 <View key={index} style={styles.danceStyleTag}>
                   <Text style={styles.danceStyleText}>{style}</Text>
                 </View>
@@ -455,7 +478,7 @@ export const EventDetailsScreen: React.FC = () => {
             <View style={styles.participantsSection}>
               <Text style={styles.sectionTitle}>Attendees</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                {event.participants.slice(0, 10).map((participant: any, index: number) => (
+                {event.participants.slice(0, 10).map((participant: Participant, index: number) => (
                   <TouchableOpacity
                     key={participant.privy_id || index}
                     style={styles.participantItem}
