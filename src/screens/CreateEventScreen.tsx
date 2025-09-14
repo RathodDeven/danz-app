@@ -32,6 +32,7 @@ import { useUploadImage } from '../hooks/queries/useUploadQueries'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
 import { getCoverUrl } from '../utils/supabaseTransforms'
+import { compressImage, formatFileSize } from '../utils/imageUtils'
 
 export const CreateEventScreen: React.FC = () => {
   const { user } = useAuth()
@@ -155,7 +156,9 @@ export const CreateEventScreen: React.FC = () => {
       mediaTypes: 'images' as any,
       allowsEditing: true,
       aspect: [16, 9],
-      quality: 0.8,
+      quality: 1, // Get original quality, we'll compress later
+      base64: false,
+      exif: false,
     })
 
     if (!result.canceled && result.assets[0]) {
@@ -168,7 +171,24 @@ export const CreateEventScreen: React.FC = () => {
       setEventData(prev => ({ ...prev, uploadingImage: true }))
 
       try {
-        const response = await uploadImageMutation.mutateAsync({ file: asset, type: 'event' })
+        // Compress the image to ~1MB
+        const compressed = await compressImage(asset, 'cover')
+        console.log(
+          `Compressed event image from ${formatFileSize(asset.width * asset.height * 4)} to ~${formatFileSize(compressed.fileSize || 0)}`,
+        )
+
+        // Create a new asset object with compressed URI
+        const compressedAsset = {
+          ...asset,
+          uri: compressed.uri,
+          width: compressed.width,
+          height: compressed.height,
+          type: 'image/jpeg', // Ensure proper MIME type
+          name: `event-${Date.now()}.jpg`, // Add proper filename
+        }
+
+        // Upload the compressed image
+        const response = await uploadImageMutation.mutateAsync({ file: compressedAsset, type: 'event' })
 
         setEventData(prev => ({
           ...prev,

@@ -33,6 +33,7 @@ import { useDeleteEvent, useEvent, useUpdateEvent } from '../hooks/queries/useEv
 import { useUploadImage } from '../hooks/queries/useUploadQueries'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
+import { compressImage, formatFileSize } from '../utils/imageUtils'
 
 type EventFormData = {
   title: string
@@ -163,12 +164,41 @@ export const EditEventScreen: React.FC = () => {
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsEditing: true,
       aspect: [16, 9],
-      quality: 0.8,
+      quality: 1, // Get original quality, we'll compress later
+      base64: false,
+      exif: false,
     })
 
     if (!result.canceled && result.assets[0]) {
-      setSelectedImage(result.assets[0].uri)
-      setImageFile(result.assets[0])
+      const asset = result.assets[0]
+
+      try {
+        // Compress the image to ~1MB
+        const compressed = await compressImage(asset, 'cover')
+        console.log(
+          `Compressed event image from ${formatFileSize(asset.width * asset.height * 4)} to ~${formatFileSize(compressed.fileSize || 0)}`,
+        )
+
+        // Set the compressed image for preview
+        setSelectedImage(compressed.uri)
+
+        // Create a new asset object with compressed URI
+        const compressedAsset = {
+          ...asset,
+          uri: compressed.uri,
+          width: compressed.width,
+          height: compressed.height,
+          type: 'image/jpeg', // Ensure proper MIME type
+          name: `event-${Date.now()}.jpg`, // Add proper filename
+        }
+
+        setImageFile(compressedAsset)
+      } catch (error) {
+        console.error('Error compressing image:', error)
+        // Fall back to original if compression fails
+        setSelectedImage(asset.uri)
+        setImageFile(asset)
+      }
     }
   }
 
