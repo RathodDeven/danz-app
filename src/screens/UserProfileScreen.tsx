@@ -318,7 +318,7 @@ export const UserProfileScreen: React.FC = () => {
                   <View style={styles.eventCardWrapper}>
                     <EventCard
                       event={item}
-                      onPress={() => navigation.navigate('EventDetails', { eventId: item.id })}
+                      onPress={() => navigation.navigate('EventDetails', { eventId: item.id, event: item })}
                       isAttending={true}
                     />
                   </View>

@@ -10,7 +10,7 @@ export type RootStackParamList = {
   TabNavigator: undefined
 
   // Stack screens
-  EventDetails: { eventId: string }
+  EventDetails: { eventId: string; event: Event }
   EditEvent: { eventId: string }
   CreateEvent: undefined
   EditProfile: undefined
@@ -39,6 +39,7 @@ import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs'
 import type { RouteProp } from '@react-navigation/native'
 // Type helpers for navigation props
 import type { StackNavigationProp } from '@react-navigation/stack'
+import type { Event } from '../hooks/queries'
 
 // Stack navigation props
 export type RootStackNavigationProp<T extends keyof RootStackParamList> = StackNavigationProp<
