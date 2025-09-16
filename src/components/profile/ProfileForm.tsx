@@ -250,8 +250,9 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
           name: `${type}-${Date.now()}.jpg`, // Add proper filename
         }
 
-        // Upload the compressed image
-        const uploadResult = await uploadImageMutation.mutateAsync({ file: compressedAsset, type })
+        // Upload the compressed image - map 'cover' to 'event' for upload type
+        const uploadType = type === 'cover' ? 'event' : type
+        const uploadResult = await uploadImageMutation.mutateAsync({ file: compressedAsset, type: uploadType })
 
         // Update form data with uploaded URL
         if (type === 'avatar') {

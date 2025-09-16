@@ -10,30 +10,30 @@ export interface CompressedImage {
 }
 
 /**
- * Calculate quality based on file size to target ~1MB
- * More aggressive compression to ensure files stay under 1MB
+ * Calculate quality based on file size to target ~800KB-1MB
+ * Balanced compression to avoid over-compressing to 10KB
  */
 const calculateQuality = (fileSize: number): number => {
   const targetSize = 1024 * 1024 // 1MB in bytes
 
-  if (fileSize <= targetSize * 0.5) {
-    // If under 500KB, light compression
-    return 0.7
+  if (fileSize <= targetSize * 0.8) {
+    // If under 800KB, no compression needed
+    return 1.0
   } else if (fileSize <= targetSize) {
-    // 500KB-1MB: moderate compression
-    return 0.5
+    // 800KB-1MB: very light compression
+    return 0.95
   } else if (fileSize <= targetSize * 2) {
-    // 1-2MB: compress to 40%
-    return 0.4
+    // 1-2MB: moderate compression
+    return 0.85
   } else if (fileSize <= targetSize * 4) {
-    // 2-4MB: compress to 30%
-    return 0.3
+    // 2-4MB: compress to 70%
+    return 0.7
   } else if (fileSize <= targetSize * 8) {
-    // 4-8MB: compress to 20%
-    return 0.2
+    // 4-8MB: compress to 60%
+    return 0.6
   } else {
-    // >8MB: very heavy compression
-    return 0.15
+    // >8MB: heavier compression but not too aggressive
+    return 0.5
   }
 }
 
@@ -43,7 +43,7 @@ const calculateQuality = (fileSize: number): number => {
  */
 export const compressImage = async (
   imageAsset: ImagePickerAsset,
-  type: 'avatar' | 'cover' = 'avatar',
+  type: 'avatar' | 'cover' | 'event' | 'post' | 'general' = 'avatar',
 ): Promise<CompressedImage> => {
   try {
     // First, get actual file size if possible
@@ -59,11 +59,20 @@ export const compressImage = async (
     // Log the actual/estimated size for debugging
     console.log(`Original image size: ${formatFileSize(actualSize)}`)
 
-    // Different max dimensions based on type
-    const maxDimensions =
-      type === 'avatar'
-        ? { width: 600, height: 600 } // Smaller for avatar to ensure under 1MB
-        : { width: 1200, height: 675 } // Smaller for cover to ensure under 1MB
+    // Different max dimensions based on type - increased for better quality
+    let maxDimensions: { width: number; height: number }
+    switch (type) {
+      case 'avatar':
+        maxDimensions = { width: 800, height: 800 } // Good quality for avatars
+        break
+      case 'cover':
+      case 'event':
+      case 'post':
+      case 'general':
+      default:
+        maxDimensions = { width: 1920, height: 1080 } // Full HD for covers and posts
+        break
+    }
 
     // Calculate resize dimensions maintaining aspect ratio
     const aspectRatio = imageAsset.width / imageAsset.height
@@ -90,12 +99,13 @@ export const compressImage = async (
 
     // Start with calculated quality based on size
     let quality = calculateQuality(actualSize)
-    const targetSizeBytes = 900 * 1024 // Target 900KB to leave some buffer
+    const targetSizeBytes = 1024 * 1024 // Target 1MB
+    const minSizeBytes = 100 * 1024 // Minimum 100KB to avoid over-compression
     let manipResult = null
     let attempts = 0
     const maxAttempts = 3
 
-    // Multi-pass compression to ensure we get under target size
+    // Multi-pass compression to ensure we get proper size (not too small, not too large)
     while (attempts < maxAttempts) {
       manipResult = await ImageManipulator.manipulateAsync(
         imageAsset.uri,
@@ -124,8 +134,8 @@ export const compressImage = async (
 
       console.log(`Attempt ${attempts + 1}: Compressed to ${formatFileSize(compressedSize)} with quality ${quality}`)
 
-      // If under target size, we're done
-      if (compressedSize <= targetSizeBytes) {
+      // If size is in the acceptable range, we're done
+      if (compressedSize <= targetSizeBytes && compressedSize >= minSizeBytes) {
         console.log(`Successfully compressed ${type} from ${formatFileSize(actualSize)} to ${formatFileSize(compressedSize)}`)
         return {
           uri: manipResult.uri,
@@ -135,10 +145,19 @@ export const compressImage = async (
         }
       }
 
-      // Otherwise, reduce quality and dimensions for next attempt
-      quality = Math.max(0.1, quality * 0.7) // Reduce quality by 30%
-      targetWidth = Math.round(targetWidth * 0.9) // Reduce dimensions by 10%
-      targetHeight = Math.round(targetHeight * 0.9)
+      // If file is too small (over-compressed), increase quality
+      if (compressedSize < minSizeBytes) {
+        quality = Math.min(1.0, quality * 1.2) // Increase quality by 20%
+        console.log(`File too small (${formatFileSize(compressedSize)}), increasing quality to ${quality}`)
+      }
+      // If file is too large, reduce quality
+      else if (compressedSize > targetSizeBytes) {
+        quality = Math.max(0.5, quality * 0.85) // Reduce quality by 15%
+        targetWidth = Math.round(targetWidth * 0.95) // Slightly reduce dimensions
+        targetHeight = Math.round(targetHeight * 0.95)
+        console.log(`File too large (${formatFileSize(compressedSize)}), reducing quality to ${quality}`)
+      }
+
       attempts++
     }
 
