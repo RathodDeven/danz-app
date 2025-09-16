@@ -16,7 +16,7 @@ export interface PresignedUrlResponse {
 }
 
 export interface UploadOptions {
-  type: 'avatar' | 'event' | 'post' | 'general'
+  type: 'avatar' | 'cover' | 'event' | 'post' | 'general'
   compress?: boolean
 }
 
@@ -26,7 +26,7 @@ export const useUploadImage = (
   options?: UseMutationOptions<
     { url: string },
     Error,
-    { file: any; type: 'avatar' | 'event' | 'post' | 'general' }
+    { file: any; type: 'avatar' | 'cover' | 'event' | 'post' | 'general' }
   >,
 ) => {
   return useMutation({
@@ -206,7 +206,7 @@ export const useUploadAvatar = (options?: UseMutationOptions<{ user: any }, Erro
 // Upload cover image with profile update
 export const useUploadCoverImage = (options?: UseMutationOptions<{ user: any }, Error, void>) => {
   const imageUpload = useImageUpload({
-    type: 'event',  // Using 'event' type for cover images
+    type: 'cover',  // Using 'cover' type for cover images
     compress: true,
   })
 
