@@ -18,7 +18,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { EventCard } from '../components/events/EventCard'
-import { useGetEventsQuery } from '../generated/graphql'
+import { EventSortBy, EventStatus, useGetEventsQuery } from '../generated/graphql'
 import { fs, hs, ms, vs } from '../utils/responsive'
 
 // Move AnimatedCard component outside to avoid recreation on every render
@@ -66,8 +66,17 @@ export const HomeScreen = () => {
   const fadeAnim = useRef(new Animated.Value(0)).current
   const slideAnim = useRef(new Animated.Value(50)).current
   
-  // Fetch upcoming events
-  const { data: eventsData, loading: eventsLoading } = useGetEventsQuery()
+  // Fetch upcoming events (includes both upcoming and ongoing - events that haven't ended)
+  const { data: eventsData, loading: eventsLoading } = useGetEventsQuery({
+    variables: {
+      filter: {
+        status: EventStatus.Upcoming, // Backend now returns all events that haven't ended
+      },
+      sortBy: EventSortBy.DateAsc, // Sort by date ascending to get soonest events first
+    },
+  })
+
+  const upcomingEvents = eventsData?.events?.events || []
 
   // Calculate actual stats from dance sessions
   // These values are now placeholders - integrate with your dance tracking system
@@ -288,16 +297,16 @@ export const HomeScreen = () => {
                 <View style={styles.loadingContainer}>
                   <ActivityIndicator size="small" color="#B967FF" />
                 </View>
-              ) : eventsData?.events?.events && eventsData.events.events.length > 0 ? (
+              ) : upcomingEvents.length > 0 ? (
                 <FlatList
                   horizontal
-                  data={eventsData.events.events.slice(0, 5)}
+                  data={upcomingEvents.slice(0, 5)}
                   renderItem={({ item }) => (
                     <View style={styles.eventCardWrapper}>
                       <EventCard
                         event={item}
                         onPress={() => navigation.navigate('EventDetails', { eventId: item.id, event: item })}
-                        isAttending={item.is_registered}
+                        isAttending={!!item?.is_registered}
                       />
                     </View>
                   )}

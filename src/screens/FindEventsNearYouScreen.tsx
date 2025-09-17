@@ -12,9 +12,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { EventCard } from '../components/events/EventCard'
 import { MapViewCompat, MarkerCompat } from '../components/MapViewCompat'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocation } from '../contexts/LocationContext'
 import { useGetEventsNearLocationQuery } from '../generated/graphql'
 import { useThemedStyles } from '../hooks/useThemedStyles'
@@ -58,18 +58,12 @@ export const FindEventsNearYouScreen: React.FC = () => {
 
   const events = eventsData?.events?.events
 
-  // Events are already filtered and sorted by distance from the backend
+  // Events are already filtered by backend (status: upcoming includes non-ended events)
   const eventsWithDistance = useMemo(() => {
     if (!events) return []
 
-    // Additional client-side filtering to ensure only future/ongoing events
-    const now = new Date()
-    const futureEvents = events.filter(event => {
-      const endDateTime = new Date(event.end_date_time)
-      return endDateTime >= now
-    })
-
-    return futureEvents.map(event => ({
+    // Backend already filters for non-ended events via status: upcoming in the query
+    return events.map(event => ({
       event,
       distance: event.distance || 0,
     }))
@@ -85,7 +79,9 @@ export const FindEventsNearYouScreen: React.FC = () => {
     <View style={styles.cardWrapper}>
       <EventCard
         event={item.event}
-        onPress={() => navigation.navigate('EventDetails', { eventId: item.event.id, event: item.event })}
+        onPress={() =>
+          navigation.navigate('EventDetails', { eventId: item.event.id, event: item.event })
+        }
         distance={item.distance}
       />
     </View>
@@ -144,7 +140,9 @@ export const FindEventsNearYouScreen: React.FC = () => {
               }}
               title={event.title}
               description={`${formatDistance(distance)} away`}
-              onCalloutPress={() => navigation.navigate('EventDetails', { eventId: event.id, event })}
+              onCalloutPress={() =>
+                navigation.navigate('EventDetails', { eventId: event.id, event })
+              }
             />
           )
         })}

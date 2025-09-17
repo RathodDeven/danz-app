@@ -44,7 +44,7 @@ export const EventsScreen = () => {
   } = useGetEventsQuery({
     variables: {
       filter: {
-        // Don't filter by status - we'll filter client-side to include both upcoming and ongoing
+        status: EventStatus.Upcoming, // Backend now returns all events that haven't ended (upcoming + ongoing)
       },
       sortBy: EventSortBy.DateAsc,
     },
@@ -88,12 +88,8 @@ export const EventsScreen = () => {
     },
   })
 
-  // Extract data from queries and filter to show upcoming and ongoing events
-  const now = new Date()
-  const events = (eventsData?.events?.events || []).filter(event => {
-    const endDateTime = new Date(event.end_date_time)
-    return endDateTime >= now // Include events that haven't ended yet (upcoming + ongoing)
-  })
+  // Extract data from queries - backend already filters for upcoming + ongoing
+  const events = eventsData?.events?.events || []
   const joinedEvents = userEventsData?.events?.events || []
   const pastEvents = pastEventsData?.events?.events || []
   const createdEvents = createdEventsData?.events?.events || []
