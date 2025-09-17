@@ -44,7 +44,7 @@ export const SKILL_LEVELS_DISPLAY = {
 } as const
 
 // For profile forms that don't include 'all'
-export const PROFILE_SKILL_LEVELS = ['Beginner', 'Intermediate', 'Advanced', 'Professional'] as const
+export const PROFILE_SKILL_LEVELS = ['beginner', 'intermediate', 'advanced'] as const
 
 export const DANCE_STYLES = [
   'Hip Hop',

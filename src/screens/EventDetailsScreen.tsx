@@ -20,10 +20,13 @@ import { DIMENSIONS } from '../constants/dimensions'
 import { useAuth } from '../contexts/AuthContext'
 import { useLocation } from '../contexts/LocationContext'
 import {
-  useCancelRegistration,
-  useEvent,
-  useRegisterForEvent,
-} from '../hooks/queries/useEventQueries'
+  useGetEventQuery,
+  useRegisterForEventMutation,
+  useCancelEventRegistrationMutation,
+  GetMyRegisteredEventsDocument,
+} from '../generated/graphql'
+import { useApolloClient } from '@apollo/client/react'
+import Toast from 'react-native-toast-message'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
 import { formatEventTimes, getTimezone } from '../utils/eventDateHelpers'
@@ -56,16 +59,78 @@ export const EventDetailsScreen: React.FC = () => {
   const [calculatedDistance, setCalculatedDistance] = useState<number | null>(null)
   const [refreshing, setRefreshing] = useState(false)
 
-  // Use TanStack Query to fetch event - use passed event as initial data if available
+  // Use GraphQL to fetch event
+  const client = useApolloClient()
   const {
     data: eventData,
-    isLoading: loading,
+    loading,
     refetch,
-  } = useEvent(eventId, passedEvent ? { initialData: { event: passedEvent } } : undefined)
-  const registerMutation = useRegisterForEvent()
-  const cancelRegistrationMutation = useCancelRegistration()
+    networkStatus,
+  } = useGetEventQuery({
+    variables: { id: eventId },
+    fetchPolicy: 'cache-first', // Use cache first to prevent flashing
+    nextFetchPolicy: 'cache-and-network', // Then fetch in background for subsequent queries
+    notifyOnNetworkStatusChange: false, // Don't update loading state on background refetch
+  })
 
+  // Only show loading on initial load, not on refetch
+  const isInitialLoading = loading && networkStatus === 1
+
+  const [registerForEvent] = useRegisterForEventMutation({
+    onCompleted: async () => {
+      Toast.show({
+        type: 'success',
+        text1: 'Registered Successfully',
+        text2: 'You have been registered for this event',
+      })
+
+      // Refetch the event data and other affected queries
+      await refetch()
+      client.refetchQueries({
+        include: [GetMyRegisteredEventsDocument],
+      })
+    },
+    onError: (error) => {
+      Toast.show({
+        type: 'error',
+        text1: 'Registration Failed',
+        text2: error.message || 'Could not register for event',
+      })
+    },
+  })
+
+  const [cancelRegistration] = useCancelEventRegistrationMutation({
+    onCompleted: async () => {
+      Toast.show({
+        type: 'success',
+        text1: 'Registration Cancelled',
+        text2: 'Your registration has been cancelled',
+      })
+
+      // Refetch the event data and other affected queries
+      await refetch()
+      client.refetchQueries({
+        include: [GetMyRegisteredEventsDocument],
+      })
+    },
+    onError: (error) => {
+      Toast.show({
+        type: 'error',
+        text1: 'Cancellation Failed',
+        text2: error.message || 'Could not cancel registration',
+      })
+    },
+  })
+
+  // Use fetched event data if available, otherwise use passed event
+  // The fetched event will have participants data through EventWithParticipants fragment
   const event = eventData?.event || passedEvent || null
+
+  // Extract participants from the event data (handle different data structures)
+  // Only include participants with 'registered' or 'attended' status
+  const participants = event?.participants
+    ?.filter((p: any) => p.status === 'registered' || p.status === 'attended')
+    ?.map((p: any) => p.user || p) || []
 
   useEffect(() => {
     // Calculate distance if user location is available and event has coordinates
@@ -104,7 +169,7 @@ export const EventDetailsScreen: React.FC = () => {
 
     try {
       setActionLoading(true)
-      await registerMutation.mutateAsync(event.id)
+      await registerForEvent({ variables: { eventId: event.id } })
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
     } catch (error: any) {
       console.error('Error joining event:', error)
@@ -125,7 +190,7 @@ export const EventDetailsScreen: React.FC = () => {
 
           try {
             setActionLoading(true)
-            await cancelRegistrationMutation.mutateAsync(event.id)
+            await cancelRegistration({ variables: { eventId: event.id } })
             Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
           } catch (error: any) {
             console.error('Error leaving event:', error)
@@ -168,7 +233,7 @@ export const EventDetailsScreen: React.FC = () => {
     }
   }
 
-  if (loading) {
+  if (isInitialLoading) {
     return (
       <SafeAreaView style={styles.container}>
         <LinearGradient
@@ -457,28 +522,26 @@ export const EventDetailsScreen: React.FC = () => {
             <View style={styles.statItem}>
               <Ionicons name="people-outline" size={20} color={designSystem.colors.primary} />
               <Text style={styles.statText}>
-                {event.registration_count || event.current_capacity || 0}
-                {event.max_capacity && `/${event.max_capacity}`} attending
+                {event.registration_count ?? event.current_capacity ?? participants.length ?? 0}
+                {event.max_capacity ? `/${event.max_capacity}` : ''} attending
               </Text>
             </View>
-            {event.price_usd !== undefined && (
-              <View style={styles.statItem}>
-                <Ionicons name="pricetag-outline" size={20} color={designSystem.colors.primary} />
-                <Text style={styles.statText}>
-                  {event.price_usd === 0
-                    ? 'Free'
-                    : `$${event.price_usd} ${event.currency || 'USD'}`}
-                </Text>
-              </View>
-            )}
+            <View style={styles.statItem}>
+              <Ionicons name="pricetag-outline" size={20} color={designSystem.colors.primary} />
+              <Text style={styles.statText}>
+                {!event.price_usd || event.price_usd === 0
+                  ? 'Free'
+                  : `$${event.price_usd} ${event.currency || 'USD'}`}
+              </Text>
+            </View>
           </View>
 
           {/* Participants Preview */}
-          {event.participants && event.participants.length > 0 && (
+          {participants.length > 0 && (
             <View style={styles.participantsSection}>
               <Text style={styles.sectionTitle}>Attendees</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-                {event.participants.slice(0, 10).map((participant: Participant, index: number) => (
+                {participants.slice(0, 10).map((participant: Participant, index: number) => (
                   <TouchableOpacity
                     key={participant.privy_id || index}
                     style={styles.participantItem}
@@ -508,10 +571,10 @@ export const EventDetailsScreen: React.FC = () => {
                     </Text>
                   </TouchableOpacity>
                 ))}
-                {event.participants.length > 10 && (
+                {participants.length > 10 && (
                   <View style={styles.moreParticipants}>
                     <Text style={styles.moreParticipantsText}>
-                      +{event.participants.length - 10}
+                      +{participants.length - 10}
                     </Text>
                   </View>
                 )}

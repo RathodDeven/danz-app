@@ -1,9 +1,10 @@
 import { PrivyProvider } from '@privy-io/expo'
-import type React from 'react'
+import React from 'react'
 
 interface PrivyProviderWrapperProps {
   children: React.ReactNode
 }
+
 
 export const privyConfig = {
   appId: process.env.EXPO_PUBLIC_PRIVY_APP_ID,

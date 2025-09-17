@@ -14,17 +14,29 @@ import {
   View,
 } from 'react-native'
 import { useTheme } from '../../contexts/ThemeContext'
-import { useUploadImage } from '../../hooks/queries/useUploadQueries'
-import type { User } from '../../hooks/queries/useUserQueries'
-import { useCheckUsername } from '../../hooks/queries/useUserQueries'
+import type { User } from '../../generated/graphql'
+
+// Extended user type for profile form
+type ProfileFormUser = Partial<User> & {
+  cover_image_url?: string | null
+  website?: string | null
+  instagram?: string | null
+  tiktok?: string | null
+  youtube?: string | null
+  twitter?: string | null
+  pronouns?: string | null
+  invited_by?: string | null
+}
+import { useCheckUsernameQuery } from '../../generated/graphql'
+import { useUploadImage } from '../../hooks/graphql/useUploadQueries'
 import { compressImage, formatFileSize } from '../../utils/imageUtils'
 import { ImageLoader } from '../ui/ImageLoader'
 import { DANCE_STYLES, EVENT_TYPES, PROFILE_SKILL_LEVELS } from '../../constants/eventConstants'
 
 interface ProfileFormProps {
-  initialData?: Partial<User>
-  onComplete: (userData: Partial<User>) => Promise<void>
-  onDataChange?: (data: { hasChanges: boolean; data: Partial<User> }) => void
+  initialData?: ProfileFormUser
+  onComplete: (userData: ProfileFormUser) => Promise<void>
+  onDataChange?: (data: { hasChanges: boolean; data: ProfileFormUser }) => void
   isOnboarding?: boolean
   currentStep?: number
   onStepChange?: (step: number) => void
@@ -54,16 +66,14 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
   const [usernameDebounceTimer, setUsernameDebounceTimer] = useState<NodeJS.Timeout | null>(null)
   const [usernameToCheck, setUsernameToCheck] = useState('')
 
-  // Use TanStack Query hooks
+  // Use GraphQL hooks
   const uploadImageMutation = useUploadImage()
-  const { data: usernameCheckData, isLoading: checkingUsername } = useCheckUsername(
-    usernameToCheck,
-    {
-      enabled: !!usernameToCheck && usernameToCheck.length >= 3 && isOnboarding,
-    },
-  )
+  const { data: usernameCheckData, loading: checkingUsername } = useCheckUsernameQuery({
+    variables: { username: usernameToCheck },
+    skip: !usernameToCheck || usernameToCheck.length < 3 || !isOnboarding,
+  })
 
-  const [formData, setFormData] = useState<Partial<User>>({
+  const [formData, setFormData] = useState<ProfileFormUser>({
     username: initialData.username || '',
     display_name: initialData.display_name ?? '', // Use nullish coalescing to preserve empty string
     bio: initialData.bio || '',
@@ -77,8 +87,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
     youtube: initialData.youtube || '',
     twitter: initialData.twitter || '',
     dance_styles: initialData.dance_styles || [],
-    skill_level: initialData.skill_level || 'Beginner', // Default to Beginner
-    age: initialData.age,
+    skill_level: initialData.skill_level || (isOnboarding ? 'beginner' : null), // Default to beginner during onboarding
     pronouns: initialData.pronouns || '',
     // Organizer fields
     company_name: initialData.company_name || '',
@@ -104,8 +113,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
     youtube: initialData.youtube || '',
     twitter: initialData.twitter || '',
     dance_styles: initialData.dance_styles || [],
-    skill_level: initialData.skill_level || 'Beginner',
-    age: initialData.age,
+    skill_level: initialData.skill_level || null,
     pronouns: initialData.pronouns || '',
     company_name: initialData.company_name || '',
     event_types: initialData.event_types || [],
@@ -139,7 +147,6 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
       formData.twitter !== originalData.twitter ||
       JSON.stringify(formData.dance_styles) !== JSON.stringify(originalData.dance_styles) ||
       formData.skill_level !== originalData.skill_level ||
-      formData.age !== originalData.age ||
       formData.pronouns !== originalData.pronouns ||
       localAvatarUri !== null ||
       localCoverUri !== null
@@ -160,7 +167,6 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
     formData.twitter,
     formData.dance_styles,
     formData.skill_level,
-    formData.age,
     formData.pronouns,
     localAvatarUri,
     localCoverUri,
@@ -184,8 +190,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
         youtube: initialData.youtube || '',
         twitter: initialData.twitter || '',
         dance_styles: initialData.dance_styles || [],
-        skill_level: initialData.skill_level || 'Beginner', // Default to Beginner if not set
-        age: initialData.age,
+        skill_level: initialData.skill_level || (isOnboarding ? 'beginner' : null), // Default to beginner during onboarding
         pronouns: initialData.pronouns || '',
         // Organizer fields - preserve these if isOrganizer is true
         company_name: initialData.company_name || '',
@@ -255,10 +260,10 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
 
         // Update form data with uploaded URL
         if (type === 'avatar') {
-          setFormData((prev: Partial<User>) => ({ ...prev, avatar_url: uploadResult.url }))
+          setFormData((prev: ProfileFormUser) => ({ ...prev, avatar_url: uploadResult.url }))
           // Keep local preview until we confirm upload
         } else {
-          setFormData((prev: Partial<User>) => ({ ...prev, cover_image_url: uploadResult.url }))
+          setFormData((prev: ProfileFormUser) => ({ ...prev, cover_image_url: uploadResult.url }))
         }
 
         setUploadProgress({ ...uploadProgress, [type]: undefined })
@@ -309,7 +314,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
   // Update availability status when check completes
   useEffect(() => {
     if (usernameCheckData && usernameToCheck === formData.username) {
-      if (usernameCheckData.available) {
+      if (usernameCheckData.checkUsername) {
         setUsernameError('')
         setUsernameAvailable(true)
       } else {
@@ -385,12 +390,8 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
 
     setLoading(true)
     try {
-      // If submitting as organizer, add role and request timestamp
-      const dataToSubmit = isOrganizer
-        ? { ...formData, role: 'organizer' as const, organizer_requested_at: new Date().toISOString() }
-        : formData
-        
-      await onComplete(dataToSubmit)
+      // The backend will automatically set role to 'organizer' when company_name is provided
+      await onComplete(formData)
       
       // Show success message for organizer applications
       if (isOrganizer && isOnboarding) {
@@ -411,12 +412,12 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
   const toggleDanceStyle = (style: string) => {
     const currentStyles = formData.dance_styles || []
     if (currentStyles.includes(style)) {
-      setFormData((prev: Partial<User>) => ({
+      setFormData((prev: ProfileFormUser) => ({
         ...prev,
         dance_styles: currentStyles.filter((s: string) => s !== style),
       }))
     } else {
-      setFormData((prev: Partial<User>) => ({
+      setFormData((prev: ProfileFormUser) => ({
         ...prev,
         dance_styles: [...currentStyles, style],
       }))
@@ -476,7 +477,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
   const handleUsernameChange = (text: string) => {
     // Force lowercase and remove spaces
     const formattedUsername = text.toLowerCase().replace(/\s/g, '')
-    setFormData((prev: Partial<User>) => ({ ...prev, username: formattedUsername }))
+    setFormData((prev: ProfileFormUser) => ({ ...prev, username: formattedUsername }))
     setUsernameError('')
     setUsernameAvailable(false)
 
@@ -528,7 +529,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             <TextInput
               ref={usernameInputRef}
               style={[styles.input, { color: theme.colors.text }]}
-              value={formData.username}
+              value={formData.username || ''}
               onChangeText={shouldDisableUsername ? undefined : handleUsernameChange}
               placeholder="username"
               placeholderTextColor={theme.colors.textSecondary}
@@ -588,9 +589,9 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
               styles.textInput,
               { color: theme.colors.text, backgroundColor: theme.colors.surface },
             ]}
-            value={formData.display_name}
+            value={formData.display_name || ''}
             onChangeText={text =>
-              setFormData((prev: Partial<User>) => ({ ...prev, display_name: text }))
+              setFormData((prev: ProfileFormUser) => ({ ...prev, display_name: text }))
             }
             placeholder="How should we call you?"
             placeholderTextColor={theme.colors.textSecondary}
@@ -707,8 +708,8 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             styles.textArea,
             { color: theme.colors.text, backgroundColor: theme.colors.surface },
           ]}
-          value={formData.bio}
-          onChangeText={text => setFormData((prev: Partial<User>) => ({ ...prev, bio: text }))}
+          value={formData.bio || ''}
+          onChangeText={text => setFormData((prev: ProfileFormUser) => ({ ...prev, bio: text }))}
           placeholder="Share your dance journey..."
           placeholderTextColor={theme.colors.textSecondary}
           multiline
@@ -727,8 +728,8 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             styles.textInput,
             { color: theme.colors.text, backgroundColor: theme.colors.surface },
           ]}
-          value={formData.city}
-          onChangeText={text => setFormData((prev: Partial<User>) => ({ ...prev, city: text }))}
+          value={formData.city || ''}
+          onChangeText={text => setFormData((prev: ProfileFormUser) => ({ ...prev, city: text }))}
           placeholder="City, Country"
           placeholderTextColor={theme.colors.textSecondary}
         />
@@ -741,9 +742,9 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             styles.textInput,
             { color: theme.colors.text, backgroundColor: theme.colors.surface },
           ]}
-          value={formData.pronouns}
+          value={formData.pronouns || ''}
           onChangeText={text =>
-            setFormData((prev: Partial<User>) => ({ ...prev, pronouns: text.toLowerCase() }))
+            setFormData((prev: ProfileFormUser) => ({ ...prev, pronouns: text.toLowerCase() }))
           }
           placeholder="he/him, she/her, they/them"
           placeholderTextColor={theme.colors.textSecondary}
@@ -807,7 +808,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                 formData.skill_level === level && { backgroundColor: theme.colors.primary },
               ]}
               onPress={() =>
-                setFormData((prev: Partial<User>) => ({ ...prev, skill_level: level }))
+                setFormData((prev: ProfileFormUser) => ({ ...prev, skill_level: level }))
               }
             >
               <Text
@@ -817,7 +818,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                   formData.skill_level === level && { color: '#fff' },
                 ]}
               >
-                {level}
+                {level.charAt(0).toUpperCase() + level.slice(1)}
               </Text>
             </TouchableOpacity>
           ))}
@@ -830,12 +831,12 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
   const toggleEventType = (eventType: string) => {
     const currentTypes = formData.event_types || []
     if (currentTypes.includes(eventType)) {
-      setFormData((prev: Partial<User>) => ({
+      setFormData((prev: ProfileFormUser) => ({
         ...prev,
         event_types: currentTypes.filter((t: string) => t !== eventType),
       }))
     } else {
-      setFormData((prev: Partial<User>) => ({
+      setFormData((prev: ProfileFormUser) => ({
         ...prev,
         event_types: [...currentTypes, eventType],
       }))
@@ -863,9 +864,9 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             styles.textInput,
             { color: theme.colors.text, backgroundColor: theme.colors.surface },
           ]}
-          value={formData.company_name}
+          value={formData.company_name || ''}
           onChangeText={text =>
-            setFormData((prev: Partial<User>) => ({ ...prev, company_name: text }))
+            setFormData((prev: ProfileFormUser) => ({ ...prev, company_name: text }))
           }
           placeholder="Enter your company or organization name"
           placeholderTextColor={theme.colors.textSecondary}
@@ -913,9 +914,9 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             styles.textArea,
             { color: theme.colors.text, backgroundColor: theme.colors.surface },
           ]}
-          value={formData.organizer_bio}
+          value={formData.organizer_bio || ''}
           onChangeText={text =>
-            setFormData((prev: Partial<User>) => ({ ...prev, organizer_bio: text }))
+            setFormData((prev: ProfileFormUser) => ({ ...prev, organizer_bio: text }))
           }
           placeholder="Describe your events, experience, and what makes them special..."
           placeholderTextColor={theme.colors.textSecondary}
@@ -935,9 +936,9 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             styles.textInput,
             { color: theme.colors.text, backgroundColor: theme.colors.surface },
           ]}
-          value={formData.invited_by}
+          value={formData.invited_by || ''}
           onChangeText={text =>
-            setFormData((prev: Partial<User>) => ({ ...prev, invited_by: text }))
+            setFormData((prev: ProfileFormUser) => ({ ...prev, invited_by: text }))
           }
           placeholder="Name of person or organization"
           placeholderTextColor={theme.colors.textSecondary}
@@ -951,9 +952,9 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
             styles.textInput,
             { color: theme.colors.text, backgroundColor: theme.colors.surface },
           ]}
-          value={formData.website_url}
+          value={formData.website_url || ''}
           onChangeText={text =>
-            setFormData((prev: Partial<User>) => ({ ...prev, website_url: text }))
+            setFormData((prev: ProfileFormUser) => ({ ...prev, website_url: text }))
           }
           placeholder="https://www.example.com"
           placeholderTextColor={theme.colors.textSecondary}
@@ -985,7 +986,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
               style={[styles.socialTextInput, { color: theme.colors.text }]}
               value={formData[social.key as keyof User] as string}
               onChangeText={text =>
-                setFormData((prev: Partial<User>) => ({ ...prev, [social.key]: text }))
+                setFormData((prev: ProfileFormUser) => ({ ...prev, [social.key]: text }))
               }
               placeholder={social.placeholder}
               placeholderTextColor={theme.colors.textSecondary}

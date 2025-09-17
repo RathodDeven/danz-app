@@ -1,4 +1,4 @@
-import type { User } from '../hooks/queries/useUserQueries'
+import type { User } from '../generated/graphql'
 
 // Root Stack Navigator param list
 export type RootStackParamList = {

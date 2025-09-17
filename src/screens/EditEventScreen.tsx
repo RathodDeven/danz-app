@@ -29,8 +29,9 @@ import {
   SKILL_LEVELS,
   SKILL_LEVELS_DISPLAY,
 } from '../constants/eventConstants'
-import { useDeleteEvent, useEvent, useUpdateEvent } from '../hooks/queries/useEventQueries'
-import { useUploadImage } from '../hooks/queries/useUploadQueries'
+import { useGetEventQuery, useUpdateEventMutation, useDeleteEventMutation, GetEventsDocument, GetEventDocument, GetMyCreatedEventsDocument } from '../generated/graphql'
+import { useUploadImage } from '../hooks/graphql/useUploadQueries'
+import { useApolloClient } from '@apollo/client/react'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
 import { compressImage, formatFileSize } from '../utils/imageUtils'
@@ -69,6 +70,8 @@ export const EditEventScreen: React.FC = () => {
   const [tempEndDateTime, setTempEndDateTime] = useState(new Date())
   const [selectedImage, setSelectedImage] = useState<string | null>(null)
   const [imageFile, setImageFile] = useState<any>(null)
+  const [uploadingImage, setUploadingImage] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState<string | undefined>(undefined)
   const [formData, setFormData] = useState<EventFormData>({
     title: '',
     description: '',
@@ -88,10 +91,56 @@ export const EditEventScreen: React.FC = () => {
     requirements: '',
   })
 
-  // Use TanStack Query to fetch event
-  const { data: eventData, isLoading: loading } = useEvent(eventId)
-  const updateEventMutation = useUpdateEvent()
-  const deleteEventMutation = useDeleteEvent()
+  // Use GraphQL to fetch event
+  const client = useApolloClient()
+  const { data: eventData, loading } = useGetEventQuery({
+    variables: { id: eventId },
+  })
+  const [updateEvent] = useUpdateEventMutation({
+    refetchQueries: [
+      { query: GetEventsDocument },
+      { query: GetMyCreatedEventsDocument },
+      { query: GetEventDocument, variables: { id: eventId } }, // Refetch the full event with participants
+    ],
+    onCompleted: (data) => {
+      Toast.show({
+        type: 'success',
+        text1: 'Event Updated',
+        text2: 'Your changes have been saved',
+      })
+    },
+    onError: (error) => {
+      Toast.show({
+        type: 'error',
+        text1: 'Failed to update event',
+        text2: error.message || 'Something went wrong',
+      })
+    },
+  })
+  const [deleteEvent] = useDeleteEventMutation({
+    refetchQueries: [
+      { query: GetEventsDocument },
+      { query: GetMyCreatedEventsDocument },
+    ],
+    onCompleted: (data, { variables }) => {
+      if (variables?.id) {
+        client.cache.evict({ id: `Event:${variables.id}` })
+        client.cache.gc()
+      }
+      Toast.show({
+        type: 'success',
+        text1: 'Event Deleted',
+        text2: 'The event has been deleted successfully',
+      })
+    },
+    onError: (error) => {
+      Toast.show({
+        type: 'error',
+        text1: 'Failed to delete event',
+        text2: error.message || 'Something went wrong',
+      })
+    },
+  })
   const uploadImageMutation = useUploadImage()
 
   useEffect(() => {
@@ -172,12 +221,19 @@ export const EditEventScreen: React.FC = () => {
     if (!result.canceled && result.assets[0]) {
       const asset = result.assets[0]
 
+      // Show local preview immediately
+      setSelectedImage(asset.uri)
+      setUploadingImage(true)
+      setUploadProgress('Compressing...')
+
       try {
         // Compress the image to ~1MB
         const compressed = await compressImage(asset, 'cover')
         console.log(
           `Compressed event image from ${formatFileSize(asset.width * asset.height * 4)} to ~${formatFileSize(compressed.fileSize || 0)}`,
         )
+
+        setUploadProgress('Processing...')
 
         // Set the compressed image for preview
         setSelectedImage(compressed.uri)
@@ -193,11 +249,15 @@ export const EditEventScreen: React.FC = () => {
         }
 
         setImageFile(compressedAsset)
+        setUploadingImage(false)
+        setUploadProgress(undefined)
       } catch (error) {
         console.error('Error compressing image:', error)
         // Fall back to original if compression fails
         setSelectedImage(asset.uri)
         setImageFile(asset)
+        setUploadingImage(false)
+        setUploadProgress(undefined)
       }
     }
   }
@@ -267,7 +327,7 @@ export const EditEventScreen: React.FC = () => {
         image_url: imageUrl || undefined,
       }
 
-      await updateEventMutation.mutateAsync({ id: eventId, data: updateData })
+      await updateEvent({ variables: { id: eventId, input: updateData } })
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
 
@@ -311,7 +371,7 @@ export const EditEventScreen: React.FC = () => {
           onPress: async () => {
             try {
               setSaving(true)
-              await deleteEventMutation.mutateAsync(eventId)
+              await deleteEvent({ variables: { id: eventId } })
 
               Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
 
@@ -370,26 +430,44 @@ export const EditEventScreen: React.FC = () => {
             {/* Image Section */}
             <View style={styles.imageSection}>
               <Text style={styles.label}>Event Image</Text>
-              <TouchableOpacity style={styles.imageContainer} onPress={pickImage}>
+              <TouchableOpacity style={styles.imageContainer} onPress={pickImage} disabled={uploadingImage}>
                 {selectedImage ? (
-                  <ImageLoader
-                    source={{ uri: selectedImage }}
-                    style={styles.eventImage}
-                    placeholderColor={`${designSystem.colors.white}10`}
-                  />
+                  <>
+                    <ImageLoader
+                      source={{ uri: selectedImage }}
+                      style={styles.eventImage}
+                      placeholderColor={`${designSystem.colors.white}10`}
+                    />
+                    {uploadingImage ? (
+                      <View style={styles.uploadOverlay}>
+                        <ActivityIndicator size="small" color={designSystem.colors.white} />
+                        <Text style={styles.uploadProgressText}>{uploadProgress || 'Processing...'}</Text>
+                      </View>
+                    ) : (
+                      <View style={styles.imageEditButton}>
+                        <Ionicons name="camera" size={20} color={designSystem.colors.white} />
+                      </View>
+                    )}
+                  </>
                 ) : (
                   <View style={styles.imagePlaceholder}>
-                    <Ionicons
-                      name="image-outline"
-                      size={48}
-                      color={designSystem.colors.textSecondary}
-                    />
-                    <Text style={styles.imagePlaceholderText}>Tap to add image</Text>
+                    {uploadingImage ? (
+                      <>
+                        <ActivityIndicator size="large" color={designSystem.colors.primary} />
+                        <Text style={styles.imagePlaceholderText}>{uploadProgress || 'Processing...'}</Text>
+                      </>
+                    ) : (
+                      <>
+                        <Ionicons
+                          name="image-outline"
+                          size={48}
+                          color={designSystem.colors.textSecondary}
+                        />
+                        <Text style={styles.imagePlaceholderText}>Tap to add image</Text>
+                      </>
+                    )}
                   </View>
                 )}
-                <View style={styles.imageEditButton}>
-                  <Ionicons name="camera" size={20} color={designSystem.colors.white} />
-                </View>
               </TouchableOpacity>
             </View>
 
@@ -1013,5 +1091,22 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  uploadOverlay: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: 'rgba(0, 0, 0, 0.7)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    borderRadius: moderateScale(12),
+  },
+  uploadProgressText: {
+    color: designSystem.colors.white,
+    fontSize: moderateScale(14),
+    marginTop: verticalScale(8),
+    fontWeight: '600',
   },
 })

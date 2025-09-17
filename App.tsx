@@ -30,6 +30,7 @@ import { ThemeProvider, useTheme } from './src/contexts/ThemeContext'
 // Context Providers
 import { PrivyProviderWrapper } from './src/providers/PrivyProvider'
 import { QueryProvider } from './src/providers/QueryProvider'
+import { ApolloProvider } from './src/providers/ApolloProvider'
 
 // import { StripeProviderWrapper } from './src/config/stripe';
 
@@ -258,20 +259,22 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <PrivyProviderWrapper>
-        <QueryProvider>
-          <ThemeProvider>
-            <AccessibilityProvider>
-              <AuthProvider>
-                <LocationProvider>
-                  {/* this app provider is temp, will be removed soon */}
-                  <AppProvider>
-                    <AppContent />
-                  </AppProvider>
-                </LocationProvider>
-              </AuthProvider>
-            </AccessibilityProvider>
-          </ThemeProvider>
-        </QueryProvider>
+        <ApolloProvider>
+          <QueryProvider>
+            <ThemeProvider>
+              <AccessibilityProvider>
+                <AuthProvider>
+                  <LocationProvider>
+                    {/* this app provider is temp, will be removed soon */}
+                    <AppProvider>
+                      <AppContent />
+                    </AppProvider>
+                  </LocationProvider>
+                </AuthProvider>
+              </AccessibilityProvider>
+            </ThemeProvider>
+          </QueryProvider>
+        </ApolloProvider>
       </PrivyProviderWrapper>
     </SafeAreaProvider>
   )

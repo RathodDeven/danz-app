@@ -114,7 +114,7 @@ export const UserScreen: React.FC = () => {
         <ProfileStats
           wallet={wallet}
           bonds={danceBonds}
-          achievements={user.achievements || []}
+          achievements={[]}
           totalSessions={sessionHistory.length}
         />
 

@@ -3,10 +3,10 @@ import type React from 'react'
 import { useEffect, useState } from 'react'
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useLocation } from '../../contexts/LocationContext'
-import type { Event } from '../../hooks/queries/useEventQueries'
+import type { Event } from '../../generated/graphql'
 import { designSystem } from '../../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../../styles/responsive'
-import { getCategoryEmoji, getDifficultyColor } from '../../utils/eventHelpers'
+import { getCategoryEmoji } from '../../utils/eventHelpers'
 import { isEventOngoing } from '../../utils/eventStatusHelpers'
 import { formatEventDate, formatTime } from '../../utils/formatters/dateFormatter'
 import { getTimeUntilEvent } from '../../utils/formatters/timeFormatter'
@@ -70,7 +70,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, isAttendin
             />
           ) : (
             <View style={[styles.eventImage, styles.eventImagePlaceholder]}>
-              <Text style={styles.eventEmoji}>{getCategoryEmoji(event.category)}</Text>
+              <Text style={styles.eventEmoji}>{getCategoryEmoji(event.category || '')}</Text>
             </View>
           )}
 
@@ -103,7 +103,9 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, isAttendin
               <Text style={styles.eventTitle} numberOfLines={2}>
                 {event.title}
               </Text>
-              {isOngoing ? (
+              {isPastEvent ? (
+                <Text style={styles.pastEventStatus}>Event Ended</Text>
+              ) : isOngoing ? (
                 <Text style={styles.ongoingStatus}>Ongoing</Text>
               ) : (
                 timeRemaining && <Text style={styles.timeRemaining}>{timeRemaining}</Text>
@@ -146,21 +148,6 @@ export const EventCard: React.FC<EventCardProps> = ({ event, onPress, isAttendin
             </Text>
           </View>
 
-          {/* Footer with Skill Level */}
-          {event.skill_level && event.skill_level !== 'all' && (
-            <View style={styles.eventFooter}>
-              <View
-                style={[
-                  styles.skillBadge,
-                  { backgroundColor: `${getDifficultyColor(event.skill_level)}15` },
-                ]}
-              >
-                <Text style={[styles.skillText, { color: getDifficultyColor(event.skill_level) }]}>
-                  {event.skill_level.charAt(0).toUpperCase() + event.skill_level.slice(1)}
-                </Text>
-              </View>
-            </View>
-          )}
         </View>
       </View>
     </TouchableOpacity>
@@ -243,6 +230,12 @@ const styles = StyleSheet.create({
     fontSize: moderateScale(13),
     color: designSystem.colors.success,
     fontWeight: '600',
+    marginTop: verticalScale(2),
+  },
+  pastEventStatus: {
+    fontSize: moderateScale(13),
+    color: designSystem.colors.textSecondary,
+    fontWeight: '500',
     marginTop: verticalScale(2),
   },
   participantsTag: {

@@ -1,0 +1,36 @@
+overwrite: true
+schema:
+  - http://localhost:8080/graphql
+documents: "src/graphql/**/*.gql"
+generates:
+  src/generated/graphql.tsx:
+    plugins:
+      - add:
+          content: "import { gql } from '@apollo/client';"
+      - typescript
+      - typescript-operations
+      - typescript-react-apollo
+    config:
+      withHooks: true
+      withComponent: false
+      withHOC: false
+      withResultType: true
+      withMutationFn: false
+      withRefetchFn: true
+      apolloReactHooksImportFrom: "@apollo/client/react"
+      apolloReactCommonImportFrom: "@apollo/client/react"
+      documentMode: "gql"
+      gqlImport: "@apollo/client#gql"
+      skipTypename: false
+      enumsAsTypes: false
+      dedupeFragments: true
+      preResolveTypes: true
+      avoidOptionals:
+        field: false
+        inputValue: false
+        object: false
+        defaultValue: false
+      scalars:
+        DateTime: string
+        JSON: any
+        Upload: any

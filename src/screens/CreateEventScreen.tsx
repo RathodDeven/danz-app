@@ -27,8 +27,9 @@ import {
   SKILL_LEVELS_DISPLAY,
 } from '../constants/eventConstants'
 import { useAuth } from '../contexts/AuthContext'
-import { type CreateEventData, useCreateEvent } from '../hooks/queries/useEventQueries'
-import { useUploadImage } from '../hooks/queries/useUploadQueries'
+import { useCreateEventMutation, type CreateEventInput } from '../generated/graphql'
+import { useUploadImage } from '../hooks/graphql/useUploadQueries'
+import Toast from 'react-native-toast-message'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
 import { getCoverUrl } from '../utils/supabaseTransforms'
@@ -37,7 +38,22 @@ import { compressImage, formatFileSize } from '../utils/imageUtils'
 export const CreateEventScreen: React.FC = () => {
   const { user } = useAuth()
   const navigation = useNavigation<any>()
-  const createEventMutation = useCreateEvent()
+  const [createEvent, { loading: createLoading }] = useCreateEventMutation({
+    onCompleted: () => {
+      Toast.show({
+        type: 'success',
+        text1: 'Event Created',
+        text2: 'Your event has been created successfully',
+      })
+    },
+    onError: (error) => {
+      Toast.show({
+        type: 'error',
+        text1: 'Failed to create event',
+        text2: error.message || 'Something went wrong',
+      })
+    },
+  })
   const uploadImageMutation = useUploadImage()
 
   // Check if user has permission - include approved organizers
@@ -112,6 +128,7 @@ export const CreateEventScreen: React.FC = () => {
   })
 
   const [localImageUri, setLocalImageUri] = useState<string | null>(null)
+  const [uploadProgress, setUploadProgress] = useState<string | undefined>(undefined)
 
   React.useEffect(() => {
     if (!canCreateEvents) {
@@ -169,6 +186,7 @@ export const CreateEventScreen: React.FC = () => {
 
       // Show uploading state
       setEventData(prev => ({ ...prev, uploadingImage: true }))
+      setUploadProgress('Compressing...')
 
       try {
         // Compress the image to ~1MB
@@ -176,6 +194,8 @@ export const CreateEventScreen: React.FC = () => {
         console.log(
           `Compressed event image from ${formatFileSize(asset.width * asset.height * 4)} to ~${formatFileSize(compressed.fileSize || 0)}`,
         )
+
+        setUploadProgress('Uploading...')
 
         // Create a new asset object with compressed URI
         const compressedAsset = {
@@ -196,8 +216,9 @@ export const CreateEventScreen: React.FC = () => {
           uploadingImage: false,
         }))
 
-        // Clear local URI after successful upload
-        setLocalImageUri(null)
+        setUploadProgress(undefined)
+        // Keep local preview to show the uploaded image
+        // setLocalImageUri(null)
 
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
       } catch (error) {
@@ -207,6 +228,7 @@ export const CreateEventScreen: React.FC = () => {
         // Remove local preview on error
         setLocalImageUri(null)
         setEventData(prev => ({ ...prev, uploadingImage: false }))
+        setUploadProgress(undefined)
 
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error)
       }
@@ -270,7 +292,7 @@ export const CreateEventScreen: React.FC = () => {
 
     try {
       // Format the data for backend - using ISO 8601 datetime format
-      const formattedData: CreateEventData = {
+      const formattedData: CreateEventInput = {
         title: eventData.title,
         description: eventData.description || undefined,
         category: eventData.category,
@@ -295,8 +317,12 @@ export const CreateEventScreen: React.FC = () => {
 
       console.log('formatttedData event', formattedData)
 
-      const response = await createEventMutation.mutateAsync(formattedData)
-      const eventId = response.event.id
+      const response = await createEvent({ variables: { input: formattedData } })
+      const eventId = response.data?.createEvent?.id
+
+      if (!eventId) {
+        throw new Error('Event created but no ID returned')
+      }
 
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)
 
@@ -442,11 +468,6 @@ export const CreateEventScreen: React.FC = () => {
 
             <View style={styles.imageSection}>
               <Text style={styles.label}>Cover Image</Text>
-              {(eventData.image_url || localImageUri) && !eventData.uploadingImage && (
-                <TouchableOpacity onPress={handleImagePick} style={styles.changeCoverButton}>
-                  <Text style={styles.changeCoverText}>Change Cover</Text>
-                </TouchableOpacity>
-              )}
             </View>
             <TouchableOpacity
               style={styles.imageUploadBox}
@@ -465,10 +486,15 @@ export const CreateEventScreen: React.FC = () => {
                     style={styles.uploadedImage}
                     placeholderColor={`${designSystem.colors.white}10`}
                   />
-                  {eventData.uploadingImage && (
+                  {eventData.uploadingImage ? (
                     <View style={styles.uploadOverlay}>
-                      <ActivityIndicator size="large" color={designSystem.colors.white} />
-                      <Text style={styles.uploadProgressText}>Uploading...</Text>
+                      <ActivityIndicator size="small" color={designSystem.colors.white} />
+                      <Text style={styles.uploadProgressText}>{uploadProgress || 'Processing...'}</Text>
+                    </View>
+                  ) : (
+                    <View style={styles.imageEditOverlay}>
+                      <Ionicons name="camera" size={30} color={designSystem.colors.white} />
+                      <Text style={styles.imageEditText}>Change Cover</Text>
                     </View>
                   )}
                 </View>
@@ -477,7 +503,7 @@ export const CreateEventScreen: React.FC = () => {
                   {eventData.uploadingImage ? (
                     <>
                       <ActivityIndicator size="large" color={designSystem.colors.primary} />
-                      <Text style={styles.uploadText}>Uploading...</Text>
+                      <Text style={styles.uploadText}>{uploadProgress || 'Processing...'}</Text>
                     </>
                   ) : (
                     <>
@@ -906,7 +932,7 @@ const styles = StyleSheet.create({
   },
   contentContainer: {
     paddingHorizontal: scale(20),
-    paddingBottom: verticalScale(100),
+    paddingBottom: verticalScale(120), // Increased padding to prevent overlap with footer buttons
   },
   stepContent: {
     flex: 1,
@@ -1125,17 +1151,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     marginBottom: verticalScale(8),
-  },
-  changeCoverButton: {
-    paddingHorizontal: scale(12),
-    paddingVertical: verticalScale(6),
-    backgroundColor: designSystem.colors.primary,
-    borderRadius: moderateScale(16),
-  },
-  changeCoverText: {
-    fontSize: moderateScale(13),
-    fontWeight: '600',
-    color: designSystem.colors.white,
   },
   footer: {
     position: 'absolute',

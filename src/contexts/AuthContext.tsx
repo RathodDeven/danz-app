@@ -1,9 +1,17 @@
+import { useApolloClient } from '@apollo/client/react'
 import { usePrivy } from '@privy-io/expo'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import { useQueryClient } from '@tanstack/react-query'
 import type React from 'react'
 import { createContext, type ReactNode, useContext, useMemo } from 'react'
-import { type User, useUpdateProfile, useUserProfile } from '../hooks/queries/useUserQueries'
+import Toast from 'react-native-toast-message'
+import {
+  GetMyProfileDocument,
+  type UpdateProfileInput,
+  type UpdateProfileMutation,
+  type User,
+  useGetMyProfileQuery,
+  useUpdateProfileMutation,
+} from '../generated/graphql'
 
 // Re-export User type for convenience
 export type { User }
@@ -15,7 +23,7 @@ interface AuthContextType {
   isLoading: boolean
   error: string | null
   logout: () => Promise<void>
-  updateProfile: (updates: Partial<User>) => Promise<void>
+  updateProfile: (updates: UpdateProfileInput) => Promise<void>
   refreshUser: () => Promise<void>
 }
 
@@ -25,57 +33,73 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined)
 export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const privy = usePrivy()
   const { user: privyUser, logout: privyLogout, isReady } = privy
-  const queryClient = useQueryClient()
 
-  // Use TanStack Query for user profile
+  // Use GraphQL for user profile
+  const client = useApolloClient()
   const {
     data: profileData,
-    isLoading: profileLoading,
+    loading: profileLoading,
     error: profileError,
     refetch: refetchProfile,
-  } = useUserProfile({
-    enabled: !!privyUser && isReady,
+  } = useGetMyProfileQuery({
+    skip: !privyUser || !isReady,
   })
 
-  const updateProfileMutation = useUpdateProfile()
+  const [updateProfileMutation] = useUpdateProfileMutation({
+    onCompleted: (data: UpdateProfileMutation) => {
+      if (data?.updateProfile) {
+        client.cache.writeQuery({
+          query: GetMyProfileDocument,
+          data: { me: data.updateProfile },
+        })
+      }
+      Toast.show({
+        type: 'success',
+        text1: 'Profile Updated',
+        text2: 'Your changes have been saved',
+      })
+    },
+    onError: (error: any) => {
+      Toast.show({
+        type: 'error',
+        text1: 'Update Failed',
+        text2: error.message || 'Could not update profile',
+      })
+    },
+  })
 
   // Compute user object from profile data
   const user = useMemo(() => {
-    if (!profileData?.user) {
+    if (!profileData?.me) {
       // If no profile data but we have a Privy user, create fallback
       if (privyUser && !profileLoading) {
-        return {
-          privy_id: privyUser.id || '',
-          email: (privyUser as any).email?.address || (privyUser as any).email || undefined,
-          display_name: undefined,
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        } as User
+        // Return null - user should be created via GraphQL mutation
+        return null
       }
       return null
     }
 
     // Directly use the user from backend without transformation
-    return profileData.user
+    return profileData.me
   }, [profileData, privyUser, profileLoading])
 
   const logout = async () => {
     try {
       await privyLogout()
       await AsyncStorage.multiRemove(['@danz_wallet', '@danz_sessions'])
-      // Clear all queries when logging out
-      queryClient.clear()
+      // Clear Apollo cache when logging out
+      await client.clearStore()
     } catch (error) {
       console.error('Logout error:', error)
     }
   }
 
-  const updateProfile = async (updates: Partial<User>) => {
+  const updateProfile = async (updates: UpdateProfileInput) => {
     if (!user) return
 
     try {
       // Use the mutation to update profile
-      await updateProfileMutation.mutateAsync(updates as any)
+      await updateProfileMutation({ variables: { input: updates } })
     } catch (error) {
       console.error('Error updating profile:', error)
       throw error

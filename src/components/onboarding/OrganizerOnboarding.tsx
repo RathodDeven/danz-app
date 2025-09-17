@@ -11,7 +11,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { useUpdateProfile } from '../../hooks/queries/useUserQueries'
+import { useUpdateProfileMutation } from '../../generated/graphql'
+import Toast from 'react-native-toast-message'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 
 interface OrganizerOnboardingProps {
@@ -51,7 +52,7 @@ export const OrganizerOnboarding: React.FC<OrganizerOnboardingProps> = ({
   initialData,
 }) => {
   const { styles, colors } = useThemedStyles()
-  const updateProfileMutation = useUpdateProfile()
+  const [updateProfile, { loading: mutationLoading }] = useUpdateProfileMutation()
 
   const [formData, setFormData] = useState({
     // Basic info from attendee onboarding
@@ -122,11 +123,16 @@ export const OrganizerOnboarding: React.FC<OrganizerOnboardingProps> = ({
     setLoading(true)
     try {
       // Update profile with organizer information
-      await updateProfileMutation.mutateAsync({
-        ...formData,
-        role: 'organizer', // Set role to organizer
-        organizer_requested_at: new Date().toISOString(),
-      } as any)
+      // Note: The backend will automatically set role to 'organizer' when company_name is provided
+      await updateProfile({
+        variables: formData,
+      })
+
+      Toast.show({
+        type: 'success',
+        text1: 'Application Submitted',
+        text2: 'Your application will be reviewed within 24-48 hours',
+      })
 
       Alert.alert(
         'Application Submitted',

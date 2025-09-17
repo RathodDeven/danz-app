@@ -20,8 +20,7 @@ import { ProfileStats } from '../components/profile/ProfileStats'
 import type { DanceBond } from '../contexts/AppContext'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
-import { useOrganizerEvents, useUserEvents } from '../hooks/queries/useEventQueries'
-import { useUser } from '../hooks/queries/useUserQueries'
+import { useGetOrganizerEventsQuery, useGetMyRegisteredEventsQuery, useGetUserByIdQuery } from '../generated/graphql'
 import designSystem from '../styles/designSystem'
 import type { RootStackNavigationProp, RootStackRouteProp } from '../types/navigation'
 import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
@@ -33,13 +32,15 @@ export const UserProfileScreen: React.FC = () => {
   const { user: currentUser } = useAuth()
   const [refreshing, setRefreshing] = useState(false)
 
-  // Use TanStack Query to fetch user profile
+  // Use GraphQL to fetch user profile
   const {
     data: userData,
-    isLoading: loading,
+    loading,
     refetch,
-  } = useUser(route.params?.userId || '', {
-    enabled: !!route.params?.userId && !route.params?.user,
+  } = useGetUserByIdQuery({
+    variables: { id: route.params?.userId || '' },
+    skip: !route.params?.userId || !!route.params?.user,
+    fetchPolicy: 'cache-first',
   })
 
   // Use provided user or fetched user
@@ -48,16 +49,19 @@ export const UserProfileScreen: React.FC = () => {
   const isOwnProfile = currentUser?.privy_id === profileUser?.privy_id
 
   // Fetch user's joined events
-  const { data: userEventsData } = useUserEvents({
-    enabled: isOwnProfile,
+  const { data: userEventsData, refetch: refetchUserEvents } = useGetMyRegisteredEventsQuery({
+    skip: !isOwnProfile,
+    fetchPolicy: 'cache-first',
   })
 
   // Fetch events created by organizer
-  const { data: organizerEventsData } = useOrganizerEvents(profileUser?.privy_id || '', {
-    enabled:
-      !!profileUser?.privy_id &&
-      profileUser?.role === 'organizer' &&
-      profileUser?.is_organizer_approved === true,
+  const { data: organizerEventsData, refetch: refetchOrganizerEvents } = useGetOrganizerEventsQuery({
+    variables: { organizerId: profileUser?.privy_id || '' },
+    skip:
+      !profileUser?.privy_id ||
+      profileUser?.role !== 'organizer' ||
+      profileUser?.is_organizer_approved !== true,
+    fetchPolicy: 'cache-first',
   })
 
   // Placeholder values - integrate with your app's data management
@@ -82,8 +86,18 @@ export const UserProfileScreen: React.FC = () => {
 
   const handleRefresh = async () => {
     setRefreshing(true)
-    await refetch()
-    setRefreshing(false)
+    try {
+      // Refresh all queries with network-only to force fresh data
+      await Promise.all([
+        refetch(),
+        isOwnProfile && refetchUserEvents ? refetchUserEvents() : Promise.resolve(),
+        profileUser?.role === 'organizer' && refetchOrganizerEvents ? refetchOrganizerEvents() : Promise.resolve(),
+      ])
+    } catch (error) {
+      console.error('Error refreshing data:', error)
+    } finally {
+      setRefreshing(false)
+    }
   }
 
   const handleEditProfile = () => {
@@ -232,7 +246,7 @@ export const UserProfileScreen: React.FC = () => {
                 <View style={styles.organizerStats}>
                   <View style={styles.organizerStat}>
                     <Text style={[styles.organizerStatValue, { color: theme.colors.primary }]}>
-                      {organizerEventsData?.events?.length || 0}
+                      {organizerEventsData?.events?.events?.length || 0}
                     </Text>
                     <Text
                       style={[styles.organizerStatLabel, { color: theme.colors.textSecondary }]}
@@ -259,7 +273,7 @@ export const UserProfileScreen: React.FC = () => {
           {/* Events Created by Organizer */}
           {profileUser?.role === 'organizer' &&
             profileUser?.is_organizer_approved &&
-            organizerEventsData?.events && (
+            organizerEventsData?.events?.events && (
               <View style={styles.eventsSection}>
                 <View style={styles.sectionHeader}>
                   <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>
@@ -281,7 +295,7 @@ export const UserProfileScreen: React.FC = () => {
                 </View>
                 <FlatList
                   horizontal
-                  data={organizerEventsData.events?.slice(0, 5) || []}
+                  data={organizerEventsData.events?.events?.slice(0, 5) || []}
                   renderItem={({ item }) => (
                     <View style={styles.eventCardWrapper}>
                       <EventCard
@@ -303,7 +317,7 @@ export const UserProfileScreen: React.FC = () => {
             )}
 
           {/* Joined Events Section - Only show for own profile */}
-          {isOwnProfile && userEventsData?.events && userEventsData.events.length > 0 && (
+          {isOwnProfile && userEventsData?.events?.events && userEventsData.events.events.length > 0 && (
             <View style={styles.eventsSection}>
               <View style={styles.sectionHeader}>
                 <Text style={[styles.sectionTitle, { color: theme.colors.text }]}>Your Events</Text>
@@ -313,7 +327,7 @@ export const UserProfileScreen: React.FC = () => {
               </View>
               <FlatList
                 horizontal
-                data={userEventsData.events.slice(0, 5)}
+                data={userEventsData.events.events.slice(0, 5)}
                 renderItem={({ item }) => (
                   <View style={styles.eventCardWrapper}>
                     <EventCard

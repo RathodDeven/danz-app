@@ -61,18 +61,63 @@ export const EditProfileScreen: React.FC = () => {
 
     try {
       setSaving(true)
-      // Include organizer data if user is an organizer (approved or not)
-      const profileData = { ...profileFormData.data }
-      if (user?.role === 'organizer') {
-        profileData.company_name = organizerData.company_name
-        profileData.website_url = organizerData.website_url
-        profileData.organizer_bio = organizerData.organizer_bio
-        profileData.event_types = organizerData.event_types
-        // Note: invited_by is not updated after initial application
+
+      // Only include fields that have actually changed
+      const changedFields: any = {}
+
+      // Compare each field with original user data and only include changed ones
+      if (user) {
+        const formData = profileFormData.data
+
+        // Check each field for changes
+        if (formData.username !== user.username) changedFields.username = formData.username
+        if (formData.display_name !== user.display_name) changedFields.display_name = formData.display_name
+        if (formData.bio !== user.bio) changedFields.bio = formData.bio
+        if (formData.avatar_url !== user.avatar_url) changedFields.avatar_url = formData.avatar_url
+        if (formData.cover_image_url !== user.cover_image_url) changedFields.cover_image_url = formData.cover_image_url
+        if (formData.location !== user.location) changedFields.location = formData.location
+        if (formData.city !== user.city) changedFields.city = formData.city
+        if (formData.website !== user.website) changedFields.website = formData.website
+        if (formData.website_url !== user.website_url) changedFields.website_url = formData.website_url
+        if (formData.instagram !== user.instagram) changedFields.instagram = formData.instagram
+        if (formData.instagram_handle !== user.instagram_handle) changedFields.instagram_handle = formData.instagram_handle
+        if (formData.tiktok !== user.tiktok) changedFields.tiktok = formData.tiktok
+        if (formData.youtube !== user.youtube) changedFields.youtube = formData.youtube
+        if (formData.twitter !== user.twitter) changedFields.twitter = formData.twitter
+        if (formData.twitter_handle !== user.twitter_handle) changedFields.twitter_handle = formData.twitter_handle
+        if (formData.pronouns !== user.pronouns) changedFields.pronouns = formData.pronouns
+        if (formData.skill_level !== user.skill_level) changedFields.skill_level = formData.skill_level
+
+        // Check array fields with proper comparison
+        if (JSON.stringify(formData.dance_styles) !== JSON.stringify(user.dance_styles)) {
+          changedFields.dance_styles = formData.dance_styles
+        }
+
+        // Include organizer data if user is an organizer and fields have changed
+        if (user.role === 'organizer') {
+          if (organizerData.company_name !== user.company_name) {
+            changedFields.company_name = organizerData.company_name
+          }
+          if (organizerData.website_url !== user.website_url) {
+            changedFields.website_url = organizerData.website_url
+          }
+          if (organizerData.organizer_bio !== user.organizer_bio) {
+            changedFields.organizer_bio = organizerData.organizer_bio
+          }
+          if (JSON.stringify(organizerData.event_types) !== JSON.stringify(user.event_types)) {
+            changedFields.event_types = organizerData.event_types
+          }
+        }
       }
 
-      // Update profile will now properly update the AppContext state
-      await updateProfile(profileData)
+      // Only update if there are changes
+      if (Object.keys(changedFields).length === 0) {
+        navigation.goBack()
+        return
+      }
+
+      // Update profile with only changed fields
+      await updateProfile(changedFields)
 
       // Navigate back after successful update
       navigation.goBack()

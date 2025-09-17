@@ -14,7 +14,7 @@ import {
 import { EventCard } from '../components/events/EventCard'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useTheme } from '../contexts/ThemeContext'
-import { useOrganizerEvents } from '../hooks/queries/useEventQueries'
+import { useGetOrganizerEventsQuery } from '../generated/graphql'
 import type { RootStackNavigationProp, RootStackRouteProp } from '../types/navigation'
 import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
 
@@ -27,8 +27,11 @@ export const OrganizerEventsScreen: React.FC = () => {
   const { organizerId, organizerName } = route.params
 
   // Fetch events by organizer
-  const { data, isLoading, refetch } = useOrganizerEvents(organizerId, {
-    enabled: !!organizerId,
+  const { data, loading: isLoading, refetch } = useGetOrganizerEventsQuery({
+    variables: { organizerId },
+    skip: !organizerId,
+    fetchPolicy: 'cache-first', // Use cached data if available
+    nextFetchPolicy: 'cache-first', // Keep using cache after first fetch
   })
 
   const handleRefresh = useCallback(async () => {
@@ -99,7 +102,7 @@ export const OrganizerEventsScreen: React.FC = () => {
 
         {/* Events List */}
         <FlatList
-          data={data?.events || []}
+          data={data?.events?.events || []}
           renderItem={renderEventItem}
           keyExtractor={item => item.id}
           contentContainerStyle={styles.listContent}

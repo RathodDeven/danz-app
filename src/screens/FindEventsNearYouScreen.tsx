@@ -16,7 +16,7 @@ import { EventCard } from '../components/events/EventCard'
 import { MapViewCompat, MarkerCompat } from '../components/MapViewCompat'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useLocation } from '../contexts/LocationContext'
-import { useEventsNearLocation } from '../hooks/queries/useEventQueries'
+import { useGetEventsNearLocationQuery } from '../generated/graphql'
 import { useThemedStyles } from '../hooks/useThemedStyles'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
 import { formatDistance } from '../utils/locationUtils'
@@ -45,19 +45,31 @@ export const FindEventsNearYouScreen: React.FC = () => {
 
   const {
     data: eventsData,
-    isLoading: eventsLoading,
+    loading: eventsLoading,
     refetch,
-  } = useEventsNearLocation(userLocation?.latitude, userLocation?.longitude, maxDistance, {
-    enabled: !!userLocation, // Only fetch when we have a location
+  } = useGetEventsNearLocationQuery({
+    variables: {
+      latitude: userLocation?.latitude!,
+      longitude: userLocation?.longitude!,
+      radius: maxDistance === 0 ? 10000 : maxDistance, // Use 10000km for "All"
+    },
+    skip: !userLocation, // Only fetch when we have a location
   })
 
-  const events = eventsData?.events
+  const events = eventsData?.events?.events
 
   // Events are already filtered and sorted by distance from the backend
   const eventsWithDistance = useMemo(() => {
     if (!events) return []
 
-    return events.map(event => ({
+    // Additional client-side filtering to ensure only future/ongoing events
+    const now = new Date()
+    const futureEvents = events.filter(event => {
+      const endDateTime = new Date(event.end_date_time)
+      return endDateTime >= now
+    })
+
+    return futureEvents.map(event => ({
       event,
       distance: event.distance || 0,
     }))

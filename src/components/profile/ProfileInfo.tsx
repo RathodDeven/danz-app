@@ -1,7 +1,7 @@
 import { FontAwesome5, Ionicons, MaterialCommunityIcons } from '@expo/vector-icons'
 import type React from 'react'
 import { Linking, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import type { User } from '../../hooks/queries/useUserQueries'
+import type { User } from '../../generated/graphql'
 import { useTheme } from '../../contexts/ThemeContext'
 
 interface ProfileInfoProps {

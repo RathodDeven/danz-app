@@ -18,7 +18,7 @@ import {
 } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { EventCard } from '../components/events/EventCard'
-import { useEvents } from '../hooks/queries/useEventQueries'
+import { useGetEventsQuery } from '../generated/graphql'
 import { fs, hs, ms, vs } from '../utils/responsive'
 
 // Move AnimatedCard component outside to avoid recreation on every render
@@ -67,7 +67,7 @@ export const HomeScreen = () => {
   const slideAnim = useRef(new Animated.Value(50)).current
   
   // Fetch upcoming events
-  const { data: eventsData, isLoading: eventsLoading } = useEvents()
+  const { data: eventsData, loading: eventsLoading } = useGetEventsQuery()
 
   // Calculate actual stats from dance sessions
   // These values are now placeholders - integrate with your dance tracking system
@@ -288,10 +288,10 @@ export const HomeScreen = () => {
                 <View style={styles.loadingContainer}>
                   <ActivityIndicator size="small" color="#B967FF" />
                 </View>
-              ) : eventsData?.events && eventsData.events.length > 0 ? (
+              ) : eventsData?.events?.events && eventsData.events.events.length > 0 ? (
                 <FlatList
                   horizontal
-                  data={eventsData.events.slice(0, 5)}
+                  data={eventsData.events.events.slice(0, 5)}
                   renderItem={({ item }) => (
                     <View style={styles.eventCardWrapper}>
                       <EventCard

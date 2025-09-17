@@ -1,0 +1,37 @@
+# import "../fragments/user.gql"
+
+mutation UpdateProfile($input: UpdateProfileInput!) {
+  updateProfile(input: $input) {
+    ...UserFullInfo
+  }
+}
+
+mutation CreateDanceBond($userId: String!) {
+  createDanceBond(userId: $userId) {
+    id
+    user1_id
+    user2_id
+    bond_level
+    shared_sessions
+    created_at
+    updated_at
+    otherUser {
+      ...UserBasicInfo
+    }
+  }
+}
+
+mutation UpdateDanceBond($userId: String!, $level: Int!) {
+  updateDanceBond(userId: $userId, level: $level) {
+    id
+    user1_id
+    user2_id
+    bond_level
+    shared_sessions
+    created_at
+    updated_at
+    otherUser {
+      ...UserBasicInfo
+    }
+  }
+}

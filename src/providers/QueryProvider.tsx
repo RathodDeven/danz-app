@@ -21,6 +21,7 @@ const createAuthenticatedFetch = (getAccessToken: () => Promise<string | null>) 
     async config => {
       try {
         const token = await getAccessToken()
+        console.log('Adding auth token to request:', token)
         if (token) {
           config.headers.Authorization = `Bearer ${token}`
         }

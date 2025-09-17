@@ -14,7 +14,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { EventCard } from '../components/events/EventCard'
 import { useTheme } from '../contexts/ThemeContext'
-import { useUserEvents } from '../hooks/queries/useEventQueries'
+import { useGetMyRegisteredEventsQuery } from '../generated/graphql'
 import type { RootStackNavigationProp } from '../types/navigation'
 import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
 
@@ -51,7 +51,7 @@ export const UserEventsScreen: React.FC = () => {
   const [filter, setFilter] = useState<'all' | 'upcoming' | 'past'>('all')
 
   // Fetch user's events
-  const { data, isLoading, refetch } = useUserEvents()
+  const { data, loading: isLoading, refetch } = useGetMyRegisteredEventsQuery()
 
   const handleRefresh = useCallback(async () => {
     setRefreshing(true)
@@ -71,7 +71,7 @@ export const UserEventsScreen: React.FC = () => {
   }, [navigation])
 
   // Filter events based on selected filter
-  const filteredEvents = data?.events?.filter(event => {
+  const filteredEvents = data?.events?.events?.filter(event => {
     if (filter === 'all') return true
     const now = new Date()
     const eventEnd = new Date(event.end_date_time)

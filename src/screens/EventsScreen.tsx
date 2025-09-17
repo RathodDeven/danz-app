@@ -16,11 +16,8 @@ import { EventTabs, type EventTabType } from '../components/events/EventTabs'
 import { useAuth } from '../contexts/AuthContext'
 import {
   type Event as EventType,
-  useEvents,
-  useMyCreatedEvents,
-  usePastEvents,
-  useUserEvents,
-} from '../hooks/queries/useEventQueries'
+  useGetEventsQuery,
+} from '../generated/graphql'
 import { designSystem } from '../styles/designSystem'
 import { verticalScale } from '../styles/responsive'
 
@@ -37,38 +34,68 @@ export const EventsScreen = () => {
   const scrollY = useRef(new Animated.Value(0)).current
 
   // Check if user can create events (manager, admin, or approved organizer)
-  const canCreateEvents = 
+  const canCreateEvents =
     user?.role === 'admin' ||
     user?.role === 'manager' ||
     (user?.role === 'organizer' && user?.is_organizer_approved === true)
 
-  // Use TanStack Query hooks
-  const { data: eventsData, isLoading: eventsLoading, refetch: refetchEvents } = useEvents()
+  // Use GraphQL hooks
+  const { data: eventsData, loading: eventsLoading, refetch: refetchEvents } = useGetEventsQuery({
+    variables: {
+      filter: {
+        // Don't filter by status - we'll filter client-side to include both upcoming and ongoing
+      },
+      sortBy: 'date_desc' as const, // Sort by date descending (newest first)
+    },
+  })
   const {
     data: userEventsData,
-    isLoading: userEventsLoading,
+    loading: userEventsLoading,
     refetch: refetchUserEvents,
-  } = useUserEvents({
-    enabled: !!user,
+  } = useGetEventsQuery({
+    skip: !user,
+    variables: {
+      filter: {
+        registered_by_me: true,
+      },
+      sortBy: 'date_desc' as const, // Sort by date descending
+    },
   })
   const {
     data: pastEventsData,
-    isLoading: pastEventsLoading,
+    loading: pastEventsLoading,
     refetch: refetchPastEvents,
-  } = usePastEvents()
+  } = useGetEventsQuery({
+    variables: {
+      filter: {
+        status: 'past' as const,
+      },
+      sortBy: 'date_desc' as const, // Sort by date descending
+    },
+  })
   const {
     data: createdEventsData,
-    isLoading: createdEventsLoading,
+    loading: createdEventsLoading,
     refetch: refetchCreatedEvents,
-  } = useMyCreatedEvents({
-    enabled: !!user, // Enable for all logged in users to check if they have created events
+  } = useGetEventsQuery({
+    skip: !user || !canCreateEvents, // Only run for users who can create events
+    variables: {
+      filter: {
+        created_by_me: true,
+      },
+      sortBy: 'date_desc' as const, // Sort by date descending
+    },
   })
 
-  // Extract data from queries
-  const events = eventsData?.events || []
-  const joinedEvents = userEventsData?.events || []
-  const pastEvents = pastEventsData?.events || []
-  const createdEvents = createdEventsData?.events || []
+  // Extract data from queries and filter to show upcoming and ongoing events
+  const now = new Date()
+  const events = (eventsData?.events?.events || []).filter(event => {
+    const endDateTime = new Date(event.end_date_time)
+    return endDateTime >= now // Include events that haven't ended yet (upcoming + ongoing)
+  })
+  const joinedEvents = userEventsData?.events?.events || []
+  const pastEvents = pastEventsData?.events?.events || []
+  const createdEvents = createdEventsData?.events?.events || []
 
   // Combine loading states
   const loading =
@@ -143,7 +170,7 @@ export const EventsScreen = () => {
       <EventTabs
         selectedTab={selectedTab}
         onTabChange={switchTab}
-        showCreatedTab={canCreateEvents || createdEvents.length > 0}
+        showCreatedTab={canCreateEvents}
       />
 
       {/* Content */}
