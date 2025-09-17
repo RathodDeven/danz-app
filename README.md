@@ -167,6 +167,7 @@ eas build --platform ios --profile production --auto-submit
 
 ### Android Build & Submission
 
+#### EAS Cloud Build
 ```bash
 # Build for different environments
 eas build --platform android --profile development    # Development APK
@@ -179,6 +180,36 @@ eas build --platform android --clear-cache
 # Submit to Google Play Store
 eas submit --platform android --latest
 ```
+
+#### Local APK Build
+Build Android APK locally without using EAS cloud services:
+
+```bash
+# Prerequisites: Android Studio, Java 17+, Android SDK installed
+
+# First time setup - generate Android project
+npm run prebuild:android
+
+# Build Debug APK (for testing)
+npm run build:android:apk:debug
+# Output: android/app/build/outputs/apk/debug/app-debug.apk
+
+# Build Release APK (optimized)
+npm run build:android:apk
+# Output: android/app/build/outputs/apk/release/app-release.apk
+
+# Build AAB for Play Store
+npm run build:android:bundle
+# Output: android/app/build/outputs/bundle/release/app-release.aab
+
+# Clean build artifacts
+npm run build:android:clean
+
+# Install APK on connected device
+adb install android/app/build/outputs/apk/debug/app-debug.apk
+```
+
+**Note:** For release builds, you'll need to configure signing keys in `android/app/keystore.properties`
 
 ## Testing
 
