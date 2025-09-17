@@ -11,8 +11,8 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { useUpdateProfileMutation } from '../../generated/graphql'
 import Toast from 'react-native-toast-message'
+import { useUpdateProfileMutation, SkillLevel } from '../../generated/graphql'
 import { useThemedStyles } from '../../hooks/useThemedStyles'
 
 interface OrganizerOnboardingProps {
@@ -52,7 +52,7 @@ export const OrganizerOnboarding: React.FC<OrganizerOnboardingProps> = ({
   initialData,
 }) => {
   const { styles, colors } = useThemedStyles()
-  const [updateProfile, { loading: mutationLoading }] = useUpdateProfileMutation()
+  const [updateProfile] = useUpdateProfileMutation()
 
   const [formData, setFormData] = useState({
     // Basic info from attendee onboarding
@@ -60,7 +60,7 @@ export const OrganizerOnboarding: React.FC<OrganizerOnboardingProps> = ({
     display_name: initialData?.display_name || '',
     bio: initialData?.bio || '',
     dance_styles: initialData?.dance_styles || [],
-    skill_level: initialData?.skill_level || 'Intermediate',
+    skill_level: (initialData?.skill_level || SkillLevel.Intermediate) as SkillLevel,
 
     // Organizer specific fields
     company_name: '',
@@ -125,7 +125,7 @@ export const OrganizerOnboarding: React.FC<OrganizerOnboardingProps> = ({
       // Update profile with organizer information
       // Note: The backend will automatically set role to 'organizer' when company_name is provided
       await updateProfile({
-        variables: formData,
+        variables: { input: formData },
       })
 
       Toast.show({
@@ -154,14 +154,18 @@ export const OrganizerOnboarding: React.FC<OrganizerOnboardingProps> = ({
     >
       <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
         <View style={{ padding: 20 }}>
-          <Text style={[styles.text, { fontSize: 28, fontWeight: 'bold', marginBottom: 10 }]}>Organizer Application</Text>
+          <Text style={[styles.text, { fontSize: 28, fontWeight: 'bold', marginBottom: 10 }]}>
+            Organizer Application
+          </Text>
           <Text style={[styles.text, { marginBottom: 30, opacity: 0.7 }]}>
             Tell us about your events and organization
           </Text>
 
           {/* Company/Organization Name */}
           <View style={{ marginBottom: 25 }}>
-            <Text style={[styles.text, { fontSize: 16, fontWeight: '600', marginBottom: 10 }]}>Company/Organization Name *</Text>
+            <Text style={[styles.text, { fontSize: 16, fontWeight: '600', marginBottom: 10 }]}>
+              Company/Organization Name *
+            </Text>
             <TextInput
               style={[
                 styles.input,
@@ -175,7 +179,9 @@ export const OrganizerOnboarding: React.FC<OrganizerOnboardingProps> = ({
                 },
               ]}
               value={formData.company_name}
-              onChangeText={(text: string) => setFormData(prev => ({ ...prev, company_name: text }))}
+              onChangeText={(text: string) =>
+                setFormData(prev => ({ ...prev, company_name: text }))
+              }
               placeholder="Enter your company or organization name"
               placeholderTextColor={`${colors.text}50`}
             />
@@ -183,7 +189,9 @@ export const OrganizerOnboarding: React.FC<OrganizerOnboardingProps> = ({
 
           {/* Who Invited You */}
           <View style={{ marginBottom: 25 }}>
-            <Text style={[styles.text, { fontSize: 16, fontWeight: '600', marginBottom: 10 }]}>Who invited you to DANZ? (optional)</Text>
+            <Text style={[styles.text, { fontSize: 16, fontWeight: '600', marginBottom: 10 }]}>
+              Who invited you to DANZ? (optional)
+            </Text>
             <TextInput
               style={[
                 styles.input,
@@ -243,7 +251,9 @@ export const OrganizerOnboarding: React.FC<OrganizerOnboardingProps> = ({
 
           {/* Website */}
           <View style={{ marginBottom: 25 }}>
-            <Text style={[styles.text, { fontSize: 16, fontWeight: '600', marginBottom: 10 }]}>Website (optional)</Text>
+            <Text style={[styles.text, { fontSize: 16, fontWeight: '600', marginBottom: 10 }]}>
+              Website (optional)
+            </Text>
             <TextInput
               style={[
                 styles.input,
@@ -267,7 +277,9 @@ export const OrganizerOnboarding: React.FC<OrganizerOnboardingProps> = ({
 
           {/* Social Media Links */}
           <View style={{ marginBottom: 25 }}>
-            <Text style={[styles.text, { fontSize: 16, fontWeight: '600', marginBottom: 10 }]}>Social Media (optional)</Text>
+            <Text style={[styles.text, { fontSize: 16, fontWeight: '600', marginBottom: 10 }]}>
+              Social Media (optional)
+            </Text>
             {SOCIAL_PLATFORMS.map(platform => (
               <View key={platform.key} style={{ marginBottom: 15 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 5 }}>
@@ -316,7 +328,9 @@ export const OrganizerOnboarding: React.FC<OrganizerOnboardingProps> = ({
                 },
               ]}
               value={formData.organizer_bio}
-              onChangeText={(text: string) => setFormData(prev => ({ ...prev, organizer_bio: text }))}
+              onChangeText={(text: string) =>
+                setFormData(prev => ({ ...prev, organizer_bio: text }))
+              }
               placeholder="Describe your events, experience, and what makes them special..."
               placeholderTextColor={`${colors.text}50`}
               multiline

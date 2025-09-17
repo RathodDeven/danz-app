@@ -39,7 +39,7 @@ export const stripeTheme = {
 }
 
 // Export a configured StripeProvider component
-export const StripeProviderWrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+export const StripeProviderWrapper: React.FC<{ children?: React.ReactNode }> = ({ children }) => {
   return (
     <StripeProvider
       publishableKey={stripeConfig.publishableKey}

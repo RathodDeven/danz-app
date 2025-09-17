@@ -14,10 +14,7 @@ import { EventEmptyState } from '../components/events/EventEmptyState'
 import { EventsHeader } from '../components/events/EventsHeader'
 import { EventTabs, type EventTabType } from '../components/events/EventTabs'
 import { useAuth } from '../contexts/AuthContext'
-import {
-  type Event as EventType,
-  useGetEventsQuery,
-} from '../generated/graphql'
+import { EventSortBy, EventStatus, type Event as EventType, useGetEventsQuery } from '../generated/graphql'
 import { designSystem } from '../styles/designSystem'
 import { verticalScale } from '../styles/responsive'
 
@@ -40,12 +37,16 @@ export const EventsScreen = () => {
     (user?.role === 'organizer' && user?.is_organizer_approved === true)
 
   // Use GraphQL hooks
-  const { data: eventsData, loading: eventsLoading, refetch: refetchEvents } = useGetEventsQuery({
+  const {
+    data: eventsData,
+    loading: eventsLoading,
+    refetch: refetchEvents,
+  } = useGetEventsQuery({
     variables: {
       filter: {
         // Don't filter by status - we'll filter client-side to include both upcoming and ongoing
       },
-      sortBy: 'date_desc' as const, // Sort by date descending (newest first)
+      sortBy: EventSortBy.DateAsc,
     },
   })
   const {
@@ -58,7 +59,7 @@ export const EventsScreen = () => {
       filter: {
         registered_by_me: true,
       },
-      sortBy: 'date_desc' as const, // Sort by date descending
+      sortBy: EventSortBy.DateDesc,
     },
   })
   const {
@@ -68,9 +69,9 @@ export const EventsScreen = () => {
   } = useGetEventsQuery({
     variables: {
       filter: {
-        status: 'past' as const,
+        status: EventStatus.Past
       },
-      sortBy: 'date_desc' as const, // Sort by date descending
+      sortBy: EventSortBy.DateDesc,
     },
   })
   const {
@@ -83,7 +84,7 @@ export const EventsScreen = () => {
       filter: {
         created_by_me: true,
       },
-      sortBy: 'date_desc' as const, // Sort by date descending
+      sortBy: EventSortBy.DateDesc,
     },
   })
 
@@ -98,11 +99,7 @@ export const EventsScreen = () => {
   const createdEvents = createdEventsData?.events?.events || []
 
   // Combine loading states
-  const loading =
-    eventsLoading ||
-    userEventsLoading ||
-    pastEventsLoading ||
-    createdEventsLoading
+  const loading = eventsLoading || userEventsLoading || pastEventsLoading || createdEventsLoading
 
   const onRefresh = async () => {
     setRefreshing(true)
@@ -142,10 +139,10 @@ export const EventsScreen = () => {
   }
 
   const renderEventCard = ({ item }: { item: EventType }) => (
-    <EventCard 
-      event={item} 
-      onPress={() => handleEventPress(item)} 
-      isAttending={item.is_registered}
+    <EventCard
+      event={item}
+      onPress={() => handleEventPress(item)}
+      isAttending={item.is_registered || false}
     />
   )
 

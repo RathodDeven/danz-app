@@ -1,8 +1,7 @@
 import { ApolloClient, ApolloLink, InMemoryCache } from '@apollo/client'
-import { CombinedGraphQLErrors } from '@apollo/client/errors'
-import { SetContextLink } from '@apollo/client/link/context'
-import { ErrorLink } from '@apollo/client/link/error'
-import { HttpLink } from '@apollo/client/link/http'
+import { setContext } from '@apollo/client/link/context'
+import { onError } from '@apollo/client/link/error'
+import { createHttpLink } from '@apollo/client/link/http'
 import { ApolloProvider as ApolloProviderBase } from '@apollo/client/react'
 import { usePrivy } from '@privy-io/expo'
 import type React from 'react'
@@ -95,32 +94,32 @@ export const ApolloProvider: React.FC<ApolloProviderProps> = ({ children }) => {
 
   const client = useMemo(() => {
     // HTTP link for GraphQL endpoint
-    const httpLink = new HttpLink({
+    const httpLink = createHttpLink({
       uri: `${API_BASE_URL}/graphql`,
     })
 
     // Authentication link
-    const authLink = new SetContextLink(async (prevContext) => {
+    const authLink = setContext(async (_, { headers }) => {
       try {
         const token = await getAccessToken()
         console.log('Retrieved auth token for Apollo:', token )
         return {
           headers: {
-            ...prevContext.headers,
+            ...headers,
             authorization: token ? `Bearer ${token}` : '',
           },
         }
       } catch (error) {
         console.warn('Failed to get auth token:', error)
-        return { headers: prevContext.headers }
+        return { headers }
       }
     })
 
     // Error handling link
-    const errorLink = new ErrorLink(({ error }) => {
+    const errorLink = onError(({ graphQLErrors, networkError }) => {
       // Check if it's a GraphQL error with errors array
-      if (CombinedGraphQLErrors.is(error)) {
-        error.errors.forEach(({ message, locations, path, extensions }: any) => {
+      if (graphQLErrors) {
+        graphQLErrors.forEach(({ message, locations, path, extensions }) => {
           console.error(
             `[GraphQL error]: Message: ${message}, Location: ${locations}, Path: ${path}`,
           )
@@ -140,12 +139,14 @@ export const ApolloProvider: React.FC<ApolloProviderProps> = ({ children }) => {
             })
           }
         })
-      } else {
+      }
+
+      if (networkError) {
         // It's a network error
-        console.error(`[Network error]: ${error}`)
+        console.error(`[Network error]: ${networkError}`)
 
         // Only show network error toast for non-401 errors
-        if ('statusCode' in error && (error as any).statusCode !== 401) {
+        if ('statusCode' in networkError && (networkError as any).statusCode !== 401) {
           Toast.show({
             type: 'error',
             text1: 'Network Error',

@@ -5,7 +5,7 @@ import { useState } from 'react'
 import { Alert, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { GradientButton } from '../components/ui/AnimatedComponents'
 import { subscriptionTiers } from '../config/stripe'
-import { useApp } from '../contexts/AppContext'
+import { useAuth } from '../contexts/AuthContext'
 import { useStripePayments } from '../services/stripePayments'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
@@ -17,7 +17,7 @@ interface StripeSubscriptionScreenProps {
 export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> = ({
   navigation,
 }) => {
-  const { state, updateUserSubscription } = useApp()
+  const { user } = useAuth()
   const [selectedTier, setSelectedTier] = useState<keyof typeof subscriptionTiers>('mover')
   const [isProcessing, setIsProcessing] = useState(false)
   const [showPaymentOptions, setShowPaymentOptions] = useState(false)
@@ -30,10 +30,10 @@ export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> =
     isGooglePaySupported,
   } = useStripePayments()
 
-  const currentTier = state.user?.subscription_tier || 'free'
+  const currentTier = 'free' // TODO: Get from user profile
 
   const handleSubscribe = async () => {
-    if (!state.user?.id) {
+    if (!user?.privy_id) {
       Alert.alert('Error', 'Please log in to subscribe')
       return
     }
@@ -62,11 +62,12 @@ export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> =
       }
 
       // Create subscription
-      const result = await subscribe(state.user!.id, selectedTier)
+      const result = await subscribe(user!.privy_id, selectedTier)
 
       if (result) {
         // Update local state
-        await updateUserSubscription(selectedTier)
+        // TODO: Update user subscription in backend
+        // await updateUserSubscription(selectedTier)
 
         Alert.alert(
           'Success! 🎉',
@@ -105,9 +106,12 @@ export const StripeSubscriptionScreen: React.FC<StripeSubscriptionScreenProps> =
             try {
               setIsProcessing(true)
 
-              if (state.user?.subscription_id) {
-                await cancelSubscription(state.user.subscription_id)
-                await updateUserSubscription('free')
+              // TODO: Get subscription_id from user profile
+              const subscriptionId = null // user?.subscription_id
+              if (subscriptionId) {
+                await cancelSubscription(subscriptionId)
+                // TODO: Update user subscription in backend
+                // await updateUserSubscription('free')
 
                 Alert.alert(
                   'Subscription Cancelled',

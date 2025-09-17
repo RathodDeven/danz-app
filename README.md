@@ -17,8 +17,12 @@ Move. Connect. Earn. - The first move-to-earn platform that rewards you for danc
 - **Navigation**: React Navigation
 - **State Management**: Zustand
 - **API Calls**: TanStack Query (React Query)
+- **GraphQL**: Apollo Client v3 (kept at v3 for @graphql-codegen/typescript-react-apollo compatibility to generate type-safe hooks)
 - **Payments**: Stripe & NOWPayments.io
 - **Styling**: Custom theme system with neon aesthetics
+
+### Important: Apollo Client Version
+We are intentionally keeping Apollo Client at v3 to maintain compatibility with `@graphql-codegen/typescript-react-apollo` which generates type-safe React hooks from our GraphQL schema. Apollo Client v4 has breaking changes that are not yet fully supported by the codegen tool.
 
 ## Getting Started
 

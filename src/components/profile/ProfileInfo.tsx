@@ -168,7 +168,7 @@ export const ProfileInfo: React.FC<ProfileInfoProps> = ({ user }) => {
               <TouchableOpacity
                 key={index}
                 style={[styles.socialItem, { backgroundColor: `${item.color}15` }]}
-                onPress={() => openSocial(item.platform, item.handle)}
+                onPress={() => openSocial(item.platform, item.handle || undefined)}
               >
                 <FontAwesome5 name={item.icon} size={24} color={item.color} />
                 <Text style={[styles.socialHandle, { color: theme.colors.text }]} numberOfLines={1}>

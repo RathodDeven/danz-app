@@ -14,7 +14,8 @@ import {
   View,
 } from 'react-native'
 import { useTheme } from '../../contexts/ThemeContext'
-import type { User } from '../../generated/graphql'
+import type { User, SkillLevel } from '../../generated/graphql'
+import { useCheckUsernameQuery } from '../../generated/graphql'
 
 // Extended user type for profile form
 type ProfileFormUser = Partial<User> & {
@@ -27,7 +28,6 @@ type ProfileFormUser = Partial<User> & {
   pronouns?: string | null
   invited_by?: string | null
 }
-import { useCheckUsernameQuery } from '../../generated/graphql'
 import { useUploadImage } from '../../hooks/graphql/useUploadQueries'
 import { compressImage, formatFileSize } from '../../utils/imageUtils'
 import { ImageLoader } from '../ui/ImageLoader'
@@ -87,7 +87,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
     youtube: initialData.youtube || '',
     twitter: initialData.twitter || '',
     dance_styles: initialData.dance_styles || [],
-    skill_level: initialData.skill_level || (isOnboarding ? 'beginner' : null), // Default to beginner during onboarding
+    skill_level: initialData.skill_level || (isOnboarding ? ('beginner' as SkillLevel) : undefined),
     pronouns: initialData.pronouns || '',
     // Organizer fields
     company_name: initialData.company_name || '',
@@ -190,7 +190,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
         youtube: initialData.youtube || '',
         twitter: initialData.twitter || '',
         dance_styles: initialData.dance_styles || [],
-        skill_level: initialData.skill_level || (isOnboarding ? 'beginner' : null), // Default to beginner during onboarding
+        skill_level: initialData.skill_level || (isOnboarding ? ('beginner' as SkillLevel) : undefined),
         pronouns: initialData.pronouns || '',
         // Organizer fields - preserve these if isOrganizer is true
         company_name: initialData.company_name || '',
@@ -808,7 +808,7 @@ export const ProfileForm: React.FC<ProfileFormProps> = ({
                 formData.skill_level === level && { backgroundColor: theme.colors.primary },
               ]}
               onPress={() =>
-                setFormData((prev: ProfileFormUser) => ({ ...prev, skill_level: level }))
+                setFormData((prev: ProfileFormUser) => ({ ...prev, skill_level: level as SkillLevel }))
               }
             >
               <Text
