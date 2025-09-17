@@ -448,26 +448,31 @@ export type UpdateEventInput = {
 }
 
 export type UpdateProfileInput = {
+  age?: InputMaybe<Scalars['Int']['input']>
+  allow_messages?: InputMaybe<Scalars['Boolean']['input']>
   avatar_url?: InputMaybe<Scalars['String']['input']>
   bio?: InputMaybe<Scalars['String']['input']>
   city?: InputMaybe<Scalars['String']['input']>
   company_name?: InputMaybe<Scalars['String']['input']>
-  country?: InputMaybe<Scalars['String']['input']>
   cover_image_url?: InputMaybe<Scalars['String']['input']>
   dance_styles?: InputMaybe<Array<Scalars['String']['input']>>
   display_name?: InputMaybe<Scalars['String']['input']>
   event_types?: InputMaybe<Array<Scalars['String']['input']>>
+  favorite_music?: InputMaybe<Array<Scalars['String']['input']>>
   instagram?: InputMaybe<Scalars['String']['input']>
-  instagram_handle?: InputMaybe<Scalars['String']['input']>
   invited_by?: InputMaybe<Scalars['String']['input']>
+  is_public?: InputMaybe<Scalars['Boolean']['input']>
+  latitude?: InputMaybe<Scalars['Float']['input']>
   location?: InputMaybe<Scalars['String']['input']>
+  longitude?: InputMaybe<Scalars['Float']['input']>
+  notification_preferences?: InputMaybe<Scalars['JSON']['input']>
   organizer_bio?: InputMaybe<Scalars['String']['input']>
-  phone?: InputMaybe<Scalars['String']['input']>
   pronouns?: InputMaybe<Scalars['String']['input']>
+  show_location?: InputMaybe<Scalars['Boolean']['input']>
   skill_level?: InputMaybe<SkillLevel>
+  social_media_links?: InputMaybe<Scalars['JSON']['input']>
   tiktok?: InputMaybe<Scalars['String']['input']>
   twitter?: InputMaybe<Scalars['String']['input']>
-  twitter_handle?: InputMaybe<Scalars['String']['input']>
   username?: InputMaybe<Scalars['String']['input']>
   website?: InputMaybe<Scalars['String']['input']>
   website_url?: InputMaybe<Scalars['String']['input']>
@@ -496,44 +501,55 @@ export type UploadUrl = {
 export type User = {
   __typename?: 'User'
   achievements?: Maybe<Array<Achievement>>
+  age?: Maybe<Scalars['Int']['output']>
+  allow_messages?: Maybe<Scalars['Boolean']['output']>
   avatar_url?: Maybe<Scalars['String']['output']>
   bio?: Maybe<Scalars['String']['output']>
   city?: Maybe<Scalars['String']['output']>
   company_name?: Maybe<Scalars['String']['output']>
-  country?: Maybe<Scalars['String']['output']>
   cover_image_url?: Maybe<Scalars['String']['output']>
   created_at?: Maybe<Scalars['DateTime']['output']>
   dance_bonds_count?: Maybe<Scalars['Int']['output']>
   dance_styles?: Maybe<Array<Scalars['String']['output']>>
   display_name?: Maybe<Scalars['String']['output']>
   event_types?: Maybe<Array<Scalars['String']['output']>>
+  favorite_music?: Maybe<Array<Scalars['String']['output']>>
   instagram?: Maybe<Scalars['String']['output']>
-  instagram_handle?: Maybe<Scalars['String']['output']>
   invited_by?: Maybe<Scalars['String']['output']>
   is_organizer_approved?: Maybe<Scalars['Boolean']['output']>
-  last_active?: Maybe<Scalars['DateTime']['output']>
-  lifetime_danz_earned?: Maybe<Scalars['Float']['output']>
+  is_public?: Maybe<Scalars['Boolean']['output']>
+  last_active_at?: Maybe<Scalars['DateTime']['output']>
+  latitude?: Maybe<Scalars['Float']['output']>
+  level?: Maybe<Scalars['Int']['output']>
   location?: Maybe<Scalars['String']['output']>
+  longest_streak?: Maybe<Scalars['Int']['output']>
+  longitude?: Maybe<Scalars['Float']['output']>
+  notification_preferences?: Maybe<Scalars['JSON']['output']>
+  organizer_approved_at?: Maybe<Scalars['DateTime']['output']>
+  organizer_approved_by?: Maybe<Scalars['String']['output']>
   organizer_bio?: Maybe<Scalars['String']['output']>
-  phone?: Maybe<Scalars['String']['output']>
+  organizer_rejection_reason?: Maybe<Scalars['String']['output']>
+  organizer_requested_at?: Maybe<Scalars['DateTime']['output']>
   privy_id: Scalars['String']['output']
   pronouns?: Maybe<Scalars['String']['output']>
-  referral_count?: Maybe<Scalars['Int']['output']>
-  referred_by?: Maybe<Scalars['String']['output']>
   role?: Maybe<UserRole>
+  show_location?: Maybe<Scalars['Boolean']['output']>
   skill_level?: Maybe<SkillLevel>
+  social_media_links?: Maybe<Scalars['JSON']['output']>
+  subscription_tier?: Maybe<Scalars['String']['output']>
   tiktok?: Maybe<Scalars['String']['output']>
   total_achievements?: Maybe<Scalars['Int']['output']>
+  total_dance_time?: Maybe<Scalars['Int']['output']>
   total_events_attended?: Maybe<Scalars['Int']['output']>
   total_events_created?: Maybe<Scalars['Int']['output']>
-  total_xp?: Maybe<Scalars['Int']['output']>
+  total_sessions?: Maybe<Scalars['Int']['output']>
   twitter?: Maybe<Scalars['String']['output']>
-  twitter_handle?: Maybe<Scalars['String']['output']>
   upcoming_events_count?: Maybe<Scalars['Int']['output']>
   updated_at?: Maybe<Scalars['DateTime']['output']>
   username?: Maybe<Scalars['String']['output']>
   website?: Maybe<Scalars['String']['output']>
   website_url?: Maybe<Scalars['String']['output']>
+  xp?: Maybe<Scalars['Int']['output']>
   youtube?: Maybe<Scalars['String']['output']>
 }
 
@@ -734,36 +750,47 @@ export type UserFullInfoFragment = {
   role?: UserRole | null
   location?: string | null
   city?: string | null
-  country?: string | null
-  phone?: string | null
+  latitude?: number | null
+  longitude?: number | null
   website?: string | null
   website_url?: string | null
   instagram?: string | null
-  instagram_handle?: string | null
   tiktok?: string | null
   youtube?: string | null
   twitter?: string | null
-  twitter_handle?: string | null
   pronouns?: string | null
   dance_styles?: Array<string> | null
   skill_level?: SkillLevel | null
+  favorite_music?: Array<string> | null
+  age?: number | null
+  is_public?: boolean | null
+  allow_messages?: boolean | null
+  show_location?: boolean | null
+  notification_preferences?: any | null
+  xp?: number | null
+  level?: number | null
+  subscription_tier?: string | null
+  total_dance_time?: number | null
+  total_sessions?: number | null
+  longest_streak?: number | null
   is_organizer_approved?: boolean | null
+  organizer_approved_by?: string | null
+  organizer_approved_at?: any | null
   company_name?: string | null
   organizer_bio?: string | null
   event_types?: Array<string> | null
   invited_by?: string | null
-  created_at?: any | null
-  updated_at?: any | null
-  last_active?: any | null
-  total_xp?: number | null
-  lifetime_danz_earned?: number | null
-  referral_count?: number | null
-  referred_by?: string | null
+  social_media_links?: any | null
+  organizer_requested_at?: any | null
+  organizer_rejection_reason?: string | null
   total_events_attended?: number | null
   total_events_created?: number | null
   upcoming_events_count?: number | null
   total_achievements?: number | null
   dance_bonds_count?: number | null
+  created_at?: any | null
+  updated_at?: any | null
+  last_active_at?: any | null
 }
 
 export type UserOrganizerInfoFragment = {
@@ -1019,36 +1046,47 @@ export type UpdateProfileMutation = {
     role?: UserRole | null
     location?: string | null
     city?: string | null
-    country?: string | null
-    phone?: string | null
+    latitude?: number | null
+    longitude?: number | null
     website?: string | null
     website_url?: string | null
     instagram?: string | null
-    instagram_handle?: string | null
     tiktok?: string | null
     youtube?: string | null
     twitter?: string | null
-    twitter_handle?: string | null
     pronouns?: string | null
     dance_styles?: Array<string> | null
     skill_level?: SkillLevel | null
+    favorite_music?: Array<string> | null
+    age?: number | null
+    is_public?: boolean | null
+    allow_messages?: boolean | null
+    show_location?: boolean | null
+    notification_preferences?: any | null
+    xp?: number | null
+    level?: number | null
+    subscription_tier?: string | null
+    total_dance_time?: number | null
+    total_sessions?: number | null
+    longest_streak?: number | null
     is_organizer_approved?: boolean | null
+    organizer_approved_by?: string | null
+    organizer_approved_at?: any | null
     company_name?: string | null
     organizer_bio?: string | null
     event_types?: Array<string> | null
     invited_by?: string | null
-    created_at?: any | null
-    updated_at?: any | null
-    last_active?: any | null
-    total_xp?: number | null
-    lifetime_danz_earned?: number | null
-    referral_count?: number | null
-    referred_by?: string | null
+    social_media_links?: any | null
+    organizer_requested_at?: any | null
+    organizer_rejection_reason?: string | null
     total_events_attended?: number | null
     total_events_created?: number | null
     upcoming_events_count?: number | null
     total_achievements?: number | null
     dance_bonds_count?: number | null
+    created_at?: any | null
+    updated_at?: any | null
+    last_active_at?: any | null
   }
 }
 
@@ -1696,36 +1734,47 @@ export type GetMyProfileQuery = {
     role?: UserRole | null
     location?: string | null
     city?: string | null
-    country?: string | null
-    phone?: string | null
+    latitude?: number | null
+    longitude?: number | null
     website?: string | null
     website_url?: string | null
     instagram?: string | null
-    instagram_handle?: string | null
     tiktok?: string | null
     youtube?: string | null
     twitter?: string | null
-    twitter_handle?: string | null
     pronouns?: string | null
     dance_styles?: Array<string> | null
     skill_level?: SkillLevel | null
+    favorite_music?: Array<string> | null
+    age?: number | null
+    is_public?: boolean | null
+    allow_messages?: boolean | null
+    show_location?: boolean | null
+    notification_preferences?: any | null
+    xp?: number | null
+    level?: number | null
+    subscription_tier?: string | null
+    total_dance_time?: number | null
+    total_sessions?: number | null
+    longest_streak?: number | null
     is_organizer_approved?: boolean | null
+    organizer_approved_by?: string | null
+    organizer_approved_at?: any | null
     company_name?: string | null
     organizer_bio?: string | null
     event_types?: Array<string> | null
     invited_by?: string | null
-    created_at?: any | null
-    updated_at?: any | null
-    last_active?: any | null
-    total_xp?: number | null
-    lifetime_danz_earned?: number | null
-    referral_count?: number | null
-    referred_by?: string | null
+    social_media_links?: any | null
+    organizer_requested_at?: any | null
+    organizer_rejection_reason?: string | null
     total_events_attended?: number | null
     total_events_created?: number | null
     upcoming_events_count?: number | null
     total_achievements?: number | null
     dance_bonds_count?: number | null
+    created_at?: any | null
+    updated_at?: any | null
+    last_active_at?: any | null
   } | null
 }
 
@@ -1746,36 +1795,47 @@ export type GetUserByIdQuery = {
     role?: UserRole | null
     location?: string | null
     city?: string | null
-    country?: string | null
-    phone?: string | null
+    latitude?: number | null
+    longitude?: number | null
     website?: string | null
     website_url?: string | null
     instagram?: string | null
-    instagram_handle?: string | null
     tiktok?: string | null
     youtube?: string | null
     twitter?: string | null
-    twitter_handle?: string | null
     pronouns?: string | null
     dance_styles?: Array<string> | null
     skill_level?: SkillLevel | null
+    favorite_music?: Array<string> | null
+    age?: number | null
+    is_public?: boolean | null
+    allow_messages?: boolean | null
+    show_location?: boolean | null
+    notification_preferences?: any | null
+    xp?: number | null
+    level?: number | null
+    subscription_tier?: string | null
+    total_dance_time?: number | null
+    total_sessions?: number | null
+    longest_streak?: number | null
     is_organizer_approved?: boolean | null
+    organizer_approved_by?: string | null
+    organizer_approved_at?: any | null
     company_name?: string | null
     organizer_bio?: string | null
     event_types?: Array<string> | null
     invited_by?: string | null
-    created_at?: any | null
-    updated_at?: any | null
-    last_active?: any | null
-    total_xp?: number | null
-    lifetime_danz_earned?: number | null
-    referral_count?: number | null
-    referred_by?: string | null
+    social_media_links?: any | null
+    organizer_requested_at?: any | null
+    organizer_rejection_reason?: string | null
     total_events_attended?: number | null
     total_events_created?: number | null
     upcoming_events_count?: number | null
     total_achievements?: number | null
     dance_bonds_count?: number | null
+    created_at?: any | null
+    updated_at?: any | null
+    last_active_at?: any | null
   } | null
 }
 
@@ -1962,36 +2022,47 @@ export const UserFullInfoFragmentDoc = gql`
   role
   location
   city
-  country
-  phone
+  latitude
+  longitude
   website
   website_url
   instagram
-  instagram_handle
   tiktok
   youtube
   twitter
-  twitter_handle
   pronouns
   dance_styles
   skill_level
+  favorite_music
+  age
+  is_public
+  allow_messages
+  show_location
+  notification_preferences
+  xp
+  level
+  subscription_tier
+  total_dance_time
+  total_sessions
+  longest_streak
   is_organizer_approved
+  organizer_approved_by
+  organizer_approved_at
   company_name
   organizer_bio
   event_types
   invited_by
-  created_at
-  updated_at
-  last_active
-  total_xp
-  lifetime_danz_earned
-  referral_count
-  referred_by
+  social_media_links
+  organizer_requested_at
+  organizer_rejection_reason
   total_events_attended
   total_events_created
   upcoming_events_count
   total_achievements
   dance_bonds_count
+  created_at
+  updated_at
+  last_active_at
 }
     `
 export const CreateEventDocument = gql`
