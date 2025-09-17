@@ -47,7 +47,7 @@ export const StripeProviderWrapper: React.FC<{ children?: React.ReactNode }> = (
       urlScheme={stripeConfig.urlScheme}
       setReturnUrlSchemeOnAndroid={stripeConfig.setReturnUrlSchemeOnAndroid}
     >
-      {children || <></>}
+      {children as React.ReactElement || <></>}
     </StripeProvider>
   )
 }

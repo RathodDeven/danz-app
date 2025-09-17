@@ -1,11 +1,11 @@
 import { ApolloClient, ApolloLink, InMemoryCache } from '@apollo/client'
-import { SetContextLink } from '@apollo/client/link/context'
-import { ErrorLink } from '@apollo/client/link/error'
-import { HttpLink } from '@apollo/client/link/http'
+import { setContext } from '@apollo/client/link/context'
+import { onError } from '@apollo/client/link/error'
+import { createHttpLink } from '@apollo/client/link/http'
 import { GRAPHQL_ENDPOINT } from '../config/api'
 
 // Create HTTP link
-const httpLink = new HttpLink({
+const httpLink = createHttpLink({
   uri: GRAPHQL_ENDPOINT,
 })
 
@@ -16,9 +16,8 @@ export const setAuthTokenGetter = (getter: () => Promise<string | null>) => {
   getAuthToken = getter
 }
 
-// Auth link to add token to headers using SetContextLink
-// SetContextLink takes prevContext as first argument
-const authLink = new SetContextLink(async (prevContext, _) => {
+// Auth link to add token to headers
+const authLink = setContext(async (_, { headers }) => {
   try {
     let token = null
 
@@ -31,20 +30,20 @@ const authLink = new SetContextLink(async (prevContext, _) => {
 
     return {
       headers: {
-        ...prevContext?.headers,
+        ...headers,
         authorization: token ? `Bearer ${token}` : '',
       },
     }
   } catch (error) {
     console.error('Error getting auth token:', error)
     return {
-      headers: prevContext?.headers || {},
+      headers: headers || {},
     }
   }
 })
 
-// Error handling link using ErrorLink
-const errorLink = new ErrorLink((error: any) => {
+// Error handling link
+const errorLink = onError((error) => {
   const { graphQLErrors, networkError } = error
 
   if (graphQLErrors) {

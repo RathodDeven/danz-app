@@ -4,7 +4,8 @@ import { StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DIMENSIONS } from '../../constants/dimensions'
 import { useTheme } from '../../contexts/ThemeContext'
-import type { User } from '../../hooks/queries'
+import type { User } from '../../generated/graphql'
+import { nullToUndefined } from '../../utils/nullUtils'
 import { LinearGradientCompat as LinearGradient } from '../../utils/platformUtils'
 import { transformPresets } from '../../utils/supabaseTransforms'
 import { ImageLoader } from '../ui/ImageLoader'
@@ -91,7 +92,7 @@ export const ProfileHeader: React.FC<ProfileHeaderProps> = ({
         ) : (
           <View style={[styles.profileImagePlaceholder, { backgroundColor: theme.colors.surface }]}>
             <Text style={[styles.initialsText, { color: theme.colors.primary }]}>
-              {getInitials(user.display_name || user.username)}
+              {getInitials(nullToUndefined(user.display_name) || nullToUndefined(user.username))}
             </Text>
           </View>
         )}

@@ -13,9 +13,9 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import QRCode from 'react-native-qrcode-svg'
-import { useApp } from '../contexts/AppContext'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
 import {
   CRYPTO_CONFIGS,
@@ -37,7 +37,7 @@ type RouteParams = {
 }
 
 export const CryptoPaymentScreen: React.FC = () => {
-  const { state } = useApp()
+  const { user } = useAuth()
   const { theme } = useTheme()
   const route = useRoute<RouteProp<RouteParams, 'CryptoPayment'>>()
   const navigation = useNavigation()
@@ -66,7 +66,7 @@ export const CryptoPaymentScreen: React.FC = () => {
     if (!paymentData) {
       createPayment()
     }
-  }, [createPayment, paymentData])
+  }, [paymentData])
 
   // Timer countdown
   useEffect(() => {
@@ -103,7 +103,7 @@ export const CryptoPaymentScreen: React.FC = () => {
         nowPaymentsService.stopPaymentStatusPolling()
       }
     }
-  }, [paymentData, paymentStatus, handlePaymentSuccess])
+  }, [paymentData, paymentStatus])
 
   const createPayment = async () => {
     setIsLoading(true)
@@ -116,8 +116,7 @@ export const CryptoPaymentScreen: React.FC = () => {
         payment = await nowPaymentsService.createSubscriptionPayment(
           subscriptionTier,
           selectedCrypto,
-          state.user?.id || '',
-          state.user?.email,
+          user?.privy_id || '',
         )
       } else if (facilitatorId && amount) {
         // Facilitator support payment
@@ -126,8 +125,7 @@ export const CryptoPaymentScreen: React.FC = () => {
           selectedCrypto,
           facilitatorId,
           supportType || 'tip',
-          state.user?.id || '',
-          state.user?.email,
+          user?.privy_id || ''
         )
       } else {
         throw new Error('Invalid payment parameters')

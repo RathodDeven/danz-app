@@ -1,5 +1,4 @@
 import { useNavigation } from '@react-navigation/native'
-import { useQueryClient } from '@tanstack/react-query'
 import type React from 'react'
 import { useState } from 'react'
 import { Alert, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native'
@@ -10,7 +9,6 @@ import { ProfileStats } from '../components/profile/ProfileStats'
 import type { DanceBond, WalletData } from '../contexts/AppContext'
 import { useAuth } from '../contexts/AuthContext'
 import { useTheme } from '../contexts/ThemeContext'
-import { queryKeys } from '../lib/queryKeys'
 import type { RootStackNavigationProp } from '../types/navigation'
 import { LinearGradientCompat as LinearGradient } from '../utils/platformUtils'
 
@@ -18,7 +16,6 @@ export const UserScreen: React.FC = () => {
   const navigation = useNavigation<RootStackNavigationProp<'TabNavigator'>>()
   const { theme } = useTheme()
   const { user, logout, refreshUser } = useAuth()
-  const queryClient = useQueryClient()
   const [refreshing, setRefreshing] = useState(false)
 
   // Placeholder values - integrate with your app's data management
@@ -39,10 +36,7 @@ export const UserScreen: React.FC = () => {
     try {
       // Refresh user profile
       await refreshUser()
-      // Invalidate related queries
-      await queryClient.invalidateQueries({ queryKey: queryKeys.userProfile() })
-      await queryClient.invalidateQueries({ queryKey: queryKeys.events() })
-      await queryClient.invalidateQueries({ queryKey: queryKeys.feedPosts() })
+      
     } catch (error) {
       console.error('Error refreshing data:', error)
     } finally {
