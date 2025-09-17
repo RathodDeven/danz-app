@@ -27,10 +27,9 @@ import { AccessibilityProvider } from './src/contexts/AccessibilityContext'
 import { AuthProvider, useAuth } from './src/contexts/AuthContext'
 import { LocationProvider } from './src/contexts/LocationContext'
 import { ThemeProvider, useTheme } from './src/contexts/ThemeContext'
+import { ApolloProvider } from './src/providers/ApolloProvider'
 // Context Providers
 import { PrivyProviderWrapper } from './src/providers/PrivyProvider'
-import { QueryProvider } from './src/providers/QueryProvider'
-import { ApolloProvider } from './src/providers/ApolloProvider'
 
 // import { StripeProviderWrapper } from './src/config/stripe';
 
@@ -95,9 +94,8 @@ function MainApp() {
         headerShown: false,
         gestureEnabled: false,
         presentation: 'modal',
-        animation: 'fade_from_bottom'
+        animation: 'fade_from_bottom',
       }}
-      
     >
       {!isAuthenticated ? (
         <Stack.Screen name="Login" component={AuthScreen} />
@@ -260,20 +258,18 @@ export default function App() {
     <SafeAreaProvider>
       <PrivyProviderWrapper>
         <ApolloProvider>
-          <QueryProvider>
-            <ThemeProvider>
-              <AccessibilityProvider>
-                <AuthProvider>
-                  <LocationProvider>
-                    {/* this app provider is temp, will be removed soon */}
-                    <AppProvider>
-                      <AppContent />
-                    </AppProvider>
-                  </LocationProvider>
-                </AuthProvider>
-              </AccessibilityProvider>
-            </ThemeProvider>
-          </QueryProvider>
+          <ThemeProvider>
+            <AccessibilityProvider>
+              <AuthProvider>
+                <LocationProvider>
+                  {/* this app provider is temp, will be removed soon */}
+                  <AppProvider>
+                    <AppContent />
+                  </AppProvider>
+                </LocationProvider>
+              </AuthProvider>
+            </AccessibilityProvider>
+          </ThemeProvider>
         </ApolloProvider>
       </PrivyProviderWrapper>
     </SafeAreaProvider>
