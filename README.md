@@ -101,13 +101,6 @@ danz-mobile/
 - BTC, ETH, USDT, and more
 - Real-time exchange rates
 
-## Subscription Plans
-
-| Plan | Price | Features |
-|------|-------|----------|
-| **Monthly** | $9.99 | Basic features, 100 $DANZ/day |
-| **Yearly** | $79.99 | Everything + 200 $DANZ/day + 1000 bonus |
-| **Lifetime Founder** | $199.99 | Unlimited earning + 5000 bonus + Founder perks |
 
 ## Building for Production
 
