@@ -18,27 +18,52 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { SafeAreaView } from 'react-native-safe-area-context'
+import Toast from 'react-native-toast-message'
 import { AddressAutocomplete, type PlaceDetails } from '../components/AddressAutocomplete'
 import { ImageLoader } from '../components/ui/ImageLoader'
-import { SafeAreaView } from 'react-native-safe-area-context'
 import {
   DANCE_STYLES,
   EVENT_CATEGORIES_DISPLAY,
   SKILL_LEVELS_DISPLAY,
 } from '../constants/eventConstants'
 import { useAuth } from '../contexts/AuthContext'
-import { useCreateEventMutation, type CreateEventInput } from '../generated/graphql'
+import {
+  type CreateEventInput,
+  EventCategory,
+  SkillLevel,
+  useCreateEventMutation,
+} from '../generated/graphql'
 import { useUploadImage } from '../hooks/graphql/useUploadQueries'
-import Toast from 'react-native-toast-message'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
-import { getCoverUrl } from '../utils/supabaseTransforms'
 import { compressImage, formatFileSize } from '../utils/imageUtils'
+import { getCoverUrl } from '../utils/supabaseTransforms'
+
+// Map string keys to EventCategory enum values
+const categoryMap: Record<string, EventCategory> = {
+  class: EventCategory.Class,
+  social: EventCategory.Other, // No 'social' in enum, using Other
+  workshop: EventCategory.Other, // No 'workshop' in enum, using Other
+  performance: EventCategory.Other, // No 'performance' in enum, using Other
+  battle: EventCategory.Battle,
+  cultural: EventCategory.Cultural,
+  fitness: EventCategory.Fitness,
+  other: EventCategory.Other,
+}
+
+// Map string keys to SkillLevel enum values
+const skillLevelMap: Record<string, SkillLevel> = {
+  all: SkillLevel.All,
+  beginner: SkillLevel.Beginner,
+  intermediate: SkillLevel.Intermediate,
+  advanced: SkillLevel.Advanced,
+}
 
 export const CreateEventScreen: React.FC = () => {
   const { user } = useAuth()
   const navigation = useNavigation<any>()
-  const [createEvent, { loading: createLoading }] = useCreateEventMutation({
+  const [createEvent] = useCreateEventMutation({
     onCompleted: () => {
       Toast.show({
         type: 'success',
@@ -46,7 +71,7 @@ export const CreateEventScreen: React.FC = () => {
         text2: 'Your event has been created successfully',
       })
     },
-    onError: (error) => {
+    onError: error => {
       Toast.show({
         type: 'error',
         text1: 'Failed to create event',
@@ -75,8 +100,8 @@ export const CreateEventScreen: React.FC = () => {
   const [eventData, setEventData] = useState<{
     title: string
     description: string
-    category: string
-    skill_level: 'all' | 'beginner' | 'intermediate' | 'advanced'
+    category: EventCategory
+    skill_level: SkillLevel
     dance_styles: string[]
     start_date_time: Date // Combined date and time
     end_date_time: Date // Combined date and time
@@ -107,8 +132,8 @@ export const CreateEventScreen: React.FC = () => {
     return {
       title: '',
       description: '',
-      category: 'class',
-      skill_level: 'all',
+      category: EventCategory.Class,
+      skill_level: SkillLevel.All,
       dance_styles: [],
       start_date_time: startDateTime,
       end_date_time: endDateTime,
@@ -208,7 +233,10 @@ export const CreateEventScreen: React.FC = () => {
         }
 
         // Upload the compressed image
-        const response = await uploadImageMutation.mutateAsync({ file: compressedAsset, type: 'event' })
+        const response = await uploadImageMutation.mutateAsync({
+          file: compressedAsset,
+          type: 'event',
+        })
 
         setEventData(prev => ({
           ...prev,
@@ -318,6 +346,8 @@ export const CreateEventScreen: React.FC = () => {
       console.log('formatttedData event', formattedData)
 
       const response = await createEvent({ variables: { input: formattedData } })
+
+      console.log('response createEvent', response?.data)
       const eventId = response.data?.createEvent?.id
 
       if (!eventId) {
@@ -385,15 +415,22 @@ export const CreateEventScreen: React.FC = () => {
                   key={cat.id}
                   style={[
                     styles.categoryOption,
-                    eventData.category === cat.id && styles.selectedOption,
+                    eventData.category === (categoryMap[cat.id] || EventCategory.Other) &&
+                      styles.selectedOption,
                   ]}
-                  onPress={() => setEventData({ ...eventData, category: cat.id as any })}
+                  onPress={() =>
+                    setEventData({
+                      ...eventData,
+                      category: categoryMap[cat.id] || EventCategory.Other,
+                    })
+                  }
                 >
                   <Text style={styles.categoryEmoji}>{cat.emoji}</Text>
                   <Text
                     style={[
                       styles.categoryText,
-                      eventData.category === cat.id && styles.selectedText,
+                      eventData.category === (categoryMap[cat.id] || EventCategory.Other) &&
+                        styles.selectedText,
                     ]}
                   >
                     {cat.title}
@@ -409,14 +446,23 @@ export const CreateEventScreen: React.FC = () => {
                   key={level.id}
                   style={[
                     styles.skillOption,
-                    eventData.skill_level === level.id && { backgroundColor: `${level.color}20` },
+                    eventData.skill_level === (skillLevelMap[level.id] || SkillLevel.All) && {
+                      backgroundColor: `${level.color}20`,
+                    },
                   ]}
-                  onPress={() => setEventData({ ...eventData, skill_level: level.id as any })}
+                  onPress={() =>
+                    setEventData({
+                      ...eventData,
+                      skill_level: skillLevelMap[level.id] || SkillLevel.All,
+                    })
+                  }
                 >
                   <Text
                     style={[
                       styles.skillText,
-                      eventData.skill_level === level.id && { color: level.color },
+                      eventData.skill_level === (skillLevelMap[level.id] || SkillLevel.All) && {
+                        color: level.color,
+                      },
                     ]}
                   >
                     {level.title}
@@ -489,7 +535,9 @@ export const CreateEventScreen: React.FC = () => {
                   {eventData.uploadingImage ? (
                     <View style={styles.uploadOverlay}>
                       <ActivityIndicator size="small" color={designSystem.colors.white} />
-                      <Text style={styles.uploadProgressText}>{uploadProgress || 'Processing...'}</Text>
+                      <Text style={styles.uploadProgressText}>
+                        {uploadProgress || 'Processing...'}
+                      </Text>
                     </View>
                   ) : (
                     <View style={styles.imageEditOverlay}>

@@ -1,3 +1,4 @@
+import { useApolloClient } from '@apollo/client/react'
 import { Ionicons } from '@expo/vector-icons'
 import DateTimePicker from '@react-native-community/datetimepicker'
 import { useNavigation, useRoute } from '@react-navigation/native'
@@ -29,9 +30,18 @@ import {
   SKILL_LEVELS,
   SKILL_LEVELS_DISPLAY,
 } from '../constants/eventConstants'
-import { useGetEventQuery, useUpdateEventMutation, useDeleteEventMutation, GetEventsDocument, GetEventDocument, GetMyCreatedEventsDocument } from '../generated/graphql'
+import {
+  type EventCategory,
+  GetEventDocument,
+  GetEventsDocument,
+  GetMyCreatedEventsDocument,
+  type SkillLevel,
+  type UpdateEventInput,
+  useDeleteEventMutation,
+  useGetEventQuery,
+  useUpdateEventMutation,
+} from '../generated/graphql'
 import { useUploadImage } from '../hooks/graphql/useUploadQueries'
-import { useApolloClient } from '@apollo/client/react'
 import { designSystem } from '../styles/designSystem'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
 import { compressImage, formatFileSize } from '../utils/imageUtils'
@@ -102,14 +112,14 @@ export const EditEventScreen: React.FC = () => {
       { query: GetMyCreatedEventsDocument },
       { query: GetEventDocument, variables: { id: eventId } }, // Refetch the full event with participants
     ],
-    onCompleted: (data) => {
+    onCompleted: () => {
       Toast.show({
         type: 'success',
         text1: 'Event Updated',
         text2: 'Your changes have been saved',
       })
     },
-    onError: (error) => {
+    onError: error => {
       Toast.show({
         type: 'error',
         text1: 'Failed to update event',
@@ -118,22 +128,19 @@ export const EditEventScreen: React.FC = () => {
     },
   })
   const [deleteEvent] = useDeleteEventMutation({
-    refetchQueries: [
-      { query: GetEventsDocument },
-      { query: GetMyCreatedEventsDocument },
-    ],
-    onCompleted: (data, { variables }) => {
-      if (variables?.id) {
-        client.cache.evict({ id: `Event:${variables.id}` })
-        client.cache.gc()
-      }
+    refetchQueries: [{ query: GetEventsDocument }, { query: GetMyCreatedEventsDocument }],
+    onCompleted: () => {
+      // Use the eventId from route params for cache eviction
+      client.cache.evict({ id: `Event:${eventId}` })
+      client.cache.gc()
+
       Toast.show({
         type: 'success',
         text1: 'Event Deleted',
         text2: 'The event has been deleted successfully',
       })
     },
-    onError: (error) => {
+    onError: error => {
       Toast.show({
         type: 'error',
         text1: 'Failed to delete event',
@@ -307,7 +314,7 @@ export const EditEventScreen: React.FC = () => {
         }
       }
 
-      const updateData = {
+      const updateData: UpdateEventInput = {
         title: formData.title,
         description: formData.description || undefined,
         start_date_time: formData.start_date_time.toISOString(),
@@ -320,8 +327,8 @@ export const EditEventScreen: React.FC = () => {
         max_capacity: formData.max_capacity || undefined,
         price_usd: formData.price_usd || undefined,
         currency: formData.currency || undefined,
-        category: formData.category || undefined,
-        skill_level: formData.skill_level || undefined,
+        category: (formData.category as EventCategory) || undefined,
+        skill_level: (formData.skill_level as SkillLevel) || undefined,
         dance_styles: formData.dance_styles.length > 0 ? formData.dance_styles : undefined,
         requirements: formData.requirements || undefined,
         image_url: imageUrl || undefined,
@@ -430,7 +437,11 @@ export const EditEventScreen: React.FC = () => {
             {/* Image Section */}
             <View style={styles.imageSection}>
               <Text style={styles.label}>Event Image</Text>
-              <TouchableOpacity style={styles.imageContainer} onPress={pickImage} disabled={uploadingImage}>
+              <TouchableOpacity
+                style={styles.imageContainer}
+                onPress={pickImage}
+                disabled={uploadingImage}
+              >
                 {selectedImage ? (
                   <>
                     <ImageLoader
@@ -441,7 +452,9 @@ export const EditEventScreen: React.FC = () => {
                     {uploadingImage ? (
                       <View style={styles.uploadOverlay}>
                         <ActivityIndicator size="small" color={designSystem.colors.white} />
-                        <Text style={styles.uploadProgressText}>{uploadProgress || 'Processing...'}</Text>
+                        <Text style={styles.uploadProgressText}>
+                          {uploadProgress || 'Processing...'}
+                        </Text>
                       </View>
                     ) : (
                       <View style={styles.imageEditButton}>
@@ -454,7 +467,9 @@ export const EditEventScreen: React.FC = () => {
                     {uploadingImage ? (
                       <>
                         <ActivityIndicator size="large" color={designSystem.colors.primary} />
-                        <Text style={styles.imagePlaceholderText}>{uploadProgress || 'Processing...'}</Text>
+                        <Text style={styles.imagePlaceholderText}>
+                          {uploadProgress || 'Processing...'}
+                        </Text>
                       </>
                     ) : (
                       <>
@@ -601,69 +616,69 @@ export const EditEventScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            {showStartDateTimePicker && (Platform.OS === 'ios' ? (
-                  <View style={styles.pickerModal}>
-                    <View style={styles.pickerHeader}>
-                      <TouchableOpacity onPress={() => setShowStartDateTimePicker(false)}>
-                        <Text style={styles.pickerCancel}>Cancel</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={() => {
-                          // Ensure end time is after start time
-                          if (tempStartDateTime >= formData.end_date_time) {
-                            const newEndDateTime = new Date(tempStartDateTime)
-                            newEndDateTime.setHours(newEndDateTime.getHours() + 1)
-                            setFormData({
-                              ...formData,
-                              start_date_time: tempStartDateTime,
-                              end_date_time: newEndDateTime,
-                            })
-                          } else {
-                            setFormData({ ...formData, start_date_time: tempStartDateTime })
-                          }
-                          setShowStartDateTimePicker(false)
-                        }}
-                      >
-                        <Text style={styles.pickerDone}>Done</Text>
-                      </TouchableOpacity>
-                    </View>
-                    <DateTimePicker
-                      value={tempStartDateTime}
-                      mode="datetime"
-                      display="spinner"
-                      onChange={(_event, selectedDateTime) => {
-                        if (selectedDateTime) setTempStartDateTime(selectedDateTime)
-                      }}
-                      minimumDate={new Date()}
-                    />
-                  </View>
-                ) : (
-                  <DateTimePicker
-                    value={tempStartDateTime}
-                    mode="datetime"
-                    display="default"
-                    onChange={(_event, selectedDateTime) => {
-                      setShowStartDateTimePicker(false)
-                      if (selectedDateTime) {
-                        setTempStartDateTime(selectedDateTime)
+            {showStartDateTimePicker &&
+              (Platform.OS === 'ios' ? (
+                <View style={styles.pickerModal}>
+                  <View style={styles.pickerHeader}>
+                    <TouchableOpacity onPress={() => setShowStartDateTimePicker(false)}>
+                      <Text style={styles.pickerCancel}>Cancel</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => {
                         // Ensure end time is after start time
-                        if (selectedDateTime >= formData.end_date_time) {
-                          const newEndDateTime = new Date(selectedDateTime)
+                        if (tempStartDateTime >= formData.end_date_time) {
+                          const newEndDateTime = new Date(tempStartDateTime)
                           newEndDateTime.setHours(newEndDateTime.getHours() + 1)
                           setFormData({
                             ...formData,
-                            start_date_time: selectedDateTime,
+                            start_date_time: tempStartDateTime,
                             end_date_time: newEndDateTime,
                           })
                         } else {
-                          setFormData({ ...formData, start_date_time: selectedDateTime })
+                          setFormData({ ...formData, start_date_time: tempStartDateTime })
                         }
-                      }
+                        setShowStartDateTimePicker(false)
+                      }}
+                    >
+                      <Text style={styles.pickerDone}>Done</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <DateTimePicker
+                    value={tempStartDateTime}
+                    mode="datetime"
+                    display="spinner"
+                    onChange={(_event, selectedDateTime) => {
+                      if (selectedDateTime) setTempStartDateTime(selectedDateTime)
                     }}
                     minimumDate={new Date()}
                   />
-                )
-            )}
+                </View>
+              ) : (
+                <DateTimePicker
+                  value={tempStartDateTime}
+                  mode="datetime"
+                  display="default"
+                  onChange={(_event, selectedDateTime) => {
+                    setShowStartDateTimePicker(false)
+                    if (selectedDateTime) {
+                      setTempStartDateTime(selectedDateTime)
+                      // Ensure end time is after start time
+                      if (selectedDateTime >= formData.end_date_time) {
+                        const newEndDateTime = new Date(selectedDateTime)
+                        newEndDateTime.setHours(newEndDateTime.getHours() + 1)
+                        setFormData({
+                          ...formData,
+                          start_date_time: selectedDateTime,
+                          end_date_time: newEndDateTime,
+                        })
+                      } else {
+                        setFormData({ ...formData, start_date_time: selectedDateTime })
+                      }
+                    }
+                  }}
+                  minimumDate={new Date()}
+                />
+              ))}
 
             <View style={styles.section}>
               <Text style={styles.label}>End Date & Time</Text>
@@ -678,54 +693,54 @@ export const EditEventScreen: React.FC = () => {
               </TouchableOpacity>
             </View>
 
-            {showEndDateTimePicker && (Platform.OS === 'ios' ? (
-                  <View style={styles.pickerModal}>
-                    <View style={styles.pickerHeader}>
-                      <TouchableOpacity onPress={() => setShowEndDateTimePicker(false)}>
-                        <Text style={styles.pickerCancel}>Cancel</Text>
-                      </TouchableOpacity>
-                      <TouchableOpacity
-                        onPress={() => {
-                          if (tempEndDateTime <= formData.start_date_time) {
-                            Alert.alert('Invalid Time', 'End time must be after start time')
-                            return
-                          }
-                          setFormData({ ...formData, end_date_time: tempEndDateTime })
-                          setShowEndDateTimePicker(false)
-                        }}
-                      >
-                        <Text style={styles.pickerDone}>Done</Text>
-                      </TouchableOpacity>
-                    </View>
-                    <DateTimePicker
-                      value={tempEndDateTime}
-                      mode="datetime"
-                      display="spinner"
-                      onChange={(_event, selectedDateTime) => {
-                        if (selectedDateTime) setTempEndDateTime(selectedDateTime)
-                      }}
-                      minimumDate={formData.start_date_time}
-                    />
-                  </View>
-                ) : (
-                  <DateTimePicker
-                    value={tempEndDateTime}
-                    mode="datetime"
-                    display="default"
-                    onChange={(_event, selectedDateTime) => {
-                      setShowEndDateTimePicker(false)
-                      if (selectedDateTime) {
-                        if (selectedDateTime <= formData.start_date_time) {
+            {showEndDateTimePicker &&
+              (Platform.OS === 'ios' ? (
+                <View style={styles.pickerModal}>
+                  <View style={styles.pickerHeader}>
+                    <TouchableOpacity onPress={() => setShowEndDateTimePicker(false)}>
+                      <Text style={styles.pickerCancel}>Cancel</Text>
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      onPress={() => {
+                        if (tempEndDateTime <= formData.start_date_time) {
                           Alert.alert('Invalid Time', 'End time must be after start time')
                           return
                         }
-                        setFormData({ ...formData, end_date_time: selectedDateTime })
-                      }
+                        setFormData({ ...formData, end_date_time: tempEndDateTime })
+                        setShowEndDateTimePicker(false)
+                      }}
+                    >
+                      <Text style={styles.pickerDone}>Done</Text>
+                    </TouchableOpacity>
+                  </View>
+                  <DateTimePicker
+                    value={tempEndDateTime}
+                    mode="datetime"
+                    display="spinner"
+                    onChange={(_event, selectedDateTime) => {
+                      if (selectedDateTime) setTempEndDateTime(selectedDateTime)
                     }}
                     minimumDate={formData.start_date_time}
                   />
-                )
-            )}
+                </View>
+              ) : (
+                <DateTimePicker
+                  value={tempEndDateTime}
+                  mode="datetime"
+                  display="default"
+                  onChange={(_event, selectedDateTime) => {
+                    setShowEndDateTimePicker(false)
+                    if (selectedDateTime) {
+                      if (selectedDateTime <= formData.start_date_time) {
+                        Alert.alert('Invalid Time', 'End time must be after start time')
+                        return
+                      }
+                      setFormData({ ...formData, end_date_time: selectedDateTime })
+                    }
+                  }}
+                  minimumDate={formData.start_date_time}
+                />
+              ))}
 
             <View style={styles.section}>
               <View style={styles.switchRow}>

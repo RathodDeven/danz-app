@@ -11,7 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { SafeAreaView } from 'react-native-safe-area-context'
 import { useThemedStyles } from '../hooks/useThemedStyles'
 import { moderateScale, scale, verticalScale } from '../styles/responsive'
 import { type Coordinates, geocodeAddress } from '../utils/locationUtils'
@@ -76,7 +76,6 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
   style,
 }) => {
   const { styles: themedStyles, colors } = useThemedStyles()
-  const insets = useSafeAreaInsets()
   const [showModal, setShowModal] = useState(false)
   const [searchQuery, setSearchQuery] = useState(value)
   const [suggestions, setSuggestions] = useState<PlaceDetails[]>([])
@@ -140,7 +139,10 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
         <Text style={[styles.suggestionTitle, { color: colors.text }]} numberOfLines={1}>
           {item.address.split(',')[0]}
         </Text>
-        <Text style={[styles.suggestionSubtitle, { color: colors.textSecondary }]} numberOfLines={1}>
+        <Text
+          style={[styles.suggestionSubtitle, { color: colors.textSecondary }]}
+          numberOfLines={1}
+        >
           {item.address}
         </Text>
       </View>
@@ -170,7 +172,7 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
         transparent={false}
         onRequestClose={() => setShowModal(false)}
       >
-        <View style={[styles.modalContainer, { paddingTop: insets.top, backgroundColor: colors.background }]}>
+        <SafeAreaView style={[styles.modalContainer, { backgroundColor: colors.background }]}>
           <View style={[styles.header, { borderBottomColor: colors.border }]}>
             <TouchableOpacity onPress={() => setShowModal(false)}>
               <Feather name="x" size={scale(24)} color={colors.text} />
@@ -211,22 +213,32 @@ export const AddressAutocomplete: React.FC<AddressAutocompleteProps> = ({
               renderItem={renderSuggestion}
               keyExtractor={item => item.placeId || item.address}
               contentContainerStyle={styles.suggestionsList}
-              ItemSeparatorComponent={() => <View style={[styles.separator, { backgroundColor: colors.border }]} />}
+              ItemSeparatorComponent={() => (
+                <View style={[styles.separator, { backgroundColor: colors.border }]} />
+              )}
             />
           ) : searchQuery.length >= 3 && !loading ? (
             <View style={styles.emptyState}>
               <Feather name="map" size={scale(48)} color={colors.textSecondary} />
-              <Text style={[themedStyles.text, styles.emptyText, { color: colors.text }]}>No locations found</Text>
-              <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>Try searching for a different address</Text>
+              <Text style={[themedStyles.text, styles.emptyText, { color: colors.text }]}>
+                No locations found
+              </Text>
+              <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
+                Try searching for a different address
+              </Text>
             </View>
           ) : (
             <View style={styles.emptyState}>
               <Feather name="search" size={scale(48)} color={colors.textSecondary} />
-              <Text style={[themedStyles.text, styles.emptyText, { color: colors.text }]}>Search for a location</Text>
-              <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>Enter at least 3 characters to search</Text>
+              <Text style={[themedStyles.text, styles.emptyText, { color: colors.text }]}>
+                Search for a location
+              </Text>
+              <Text style={[styles.emptySubtext, { color: colors.textSecondary }]}>
+                Enter at least 3 characters to search
+              </Text>
             </View>
           )}
-        </View>
+        </SafeAreaView>
       </Modal>
     </>
   )
